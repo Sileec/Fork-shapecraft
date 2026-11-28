@@ -193,6 +193,28 @@ pub struct Project {
     pub sketch_items: BTreeMap<i64, i64>,
     /// Construction planes and axes kept as their own rows (older projects only; later ones keep them as bodies).
     pub construction: Vec<Construction>,
+    /// Pictures placed in the model.
+    pub pictures: Vec<Picture>,
+}
+
+/// A picture placed in the model (Insert ▸ Image), in millimeters: a rectangle centred on `origin`, `width` along `x`
+/// and `height` along normal × x (the picture's up).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Picture {
+    /// Its id in the file (the folder tree lists it by this).
+    pub key: String,
+    pub name: String,
+    /// The image file (PNG as Shapr3D keeps them).
+    pub data: Vec<u8>,
+    pub origin: [f64; 3],
+    pub normal: [f64; 3],
+    pub x: [f64; 3],
+    pub width: f64,
+    pub height: f64,
+    /// 0–1 (Shapr3D keeps the face's translucency, 1 − opacity).
+    pub opacity: f64,
+    /// Fully see-through: Shapr3D's hidden picture.
+    pub hidden: bool,
 }
 
 /// A construction plane or axis of an older project, in millimeters.
@@ -522,6 +544,7 @@ impl Project {
                 .and_then(|b| String::from_utf8(b).ok());
         }
         p.items = items(c, &p.folders, &mut p.item_by_meta)?;
+        p.pictures = pictures(c);
         p.sketches = sketches(c)?;
         p.extrudes = extrudes(c, &p.steps, &p.items)?;
         let unreadable;
@@ -644,6 +667,109 @@ fn fixed_construction(c: &rusqlite::Connection, steps: &[Step], items: &[Item], 
         out.extend(made);
     }
     Ok(out)
+}
+
+/// The pictures in `ImageShapes`: each a one-face sheet (the rectangle) and its image (base64 in `Images`). One that
+/// doesn't read is left out.
+fn pictures(c: &rusqlite::Connection) -> Vec<Picture> {
+    if !has_table(c, "ImageShapes") || !has_table(c, "Images") {
+        return Vec::new();
+    }
+    let Ok(mut q) = c.prepare("SELECT s.ShapeID, s.ShapeData, s.ImageShapeName, i.ImageData FROM ImageShapes s JOIN Images i ON i.ImageID = s.ImageID ORDER BY s.OrderInList, s.rowid")
+    else {
+        return Vec::new();
+    };
+    let Ok(rows) = q.query_map([], |r| Ok((text(r.get(0)?), bytes_of(r.get(1)?), text(r.get(2)?), bytes_of(r.get(3)?)))) else {
+        return Vec::new();
+    };
+    rows.flatten().take(1000).filter_map(|(key, shape, name, image)| picture(key, &shape, name, &image)).collect()
+}
+
+fn bytes_of(c: Cell) -> Vec<u8> {
+    match c {
+        Cell::Bytes(b) => b,
+        _ => Vec::new(),
+    }
+}
+
+fn picture(key: String, shape: &[u8], name: String, image: &[u8]) -> Option<Picture> {
+    let data = base64_decode(image)?;
+    let body = shapecraft_xt::parse(shape).and_then(|f| shapecraft_xt::bodies(&f)).ok()?.into_iter().next()?;
+    let face = body.brep.faces.first()?;
+    let shapecraft_kernel::brep::Surface::Plane { normal, x, .. } = body.brep.surfaces.get(face.surface)? else { return None };
+    let n = normal.try_normalize()?;
+    let x = (*x - n * x.dot(n)).try_normalize()?;
+    let y = n.cross(x);
+    let pts = &body.brep.vertices;
+    if pts.len() < 3 {
+        return None;
+    }
+    let (mut lo, mut hi) = (glam::DVec2::splat(f64::INFINITY), glam::DVec2::splat(f64::NEG_INFINITY));
+    for p in pts {
+        let q = glam::DVec2::new(p.dot(x), p.dot(y));
+        (lo, hi) = (lo.min(q), hi.max(q));
+    }
+    let depth = pts[0].dot(n);
+    let mid = (lo + hi) / 2.0;
+    let origin = x * mid.x + y * mid.y + n * depth;
+    let (width, height) = (hi.x - lo.x, hi.y - lo.y);
+    let ok = origin.is_finite() && width > 1e-6 && height > 1e-6 && width < 1e7 && height < 1e7;
+    let see = body.face_translucency.first().copied().flatten().unwrap_or(0.0).clamp(0.0, 1.0);
+    let (opacity, hidden) = if see >= 0.999 { (1.0, true) } else { ((1.0 - see).max(0.05), false) };
+    ok.then(|| Picture {
+        key,
+        name,
+        data,
+        origin: origin.to_array(),
+        normal: n.to_array(),
+        x: x.to_array(),
+        width,
+        height,
+        opacity,
+        hidden,
+    })
+}
+
+const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+/// Standard base64 (padding optional, whitespace skipped).
+pub(crate) fn base64_decode(s: &[u8]) -> Option<Vec<u8>> {
+    let mut out = Vec::with_capacity(s.len() * 3 / 4);
+    let (mut acc, mut bits) = (0u32, 0u32);
+    for &ch in s {
+        let v = match ch {
+            b'A'..=b'Z' => ch - b'A',
+            b'a'..=b'z' => ch - b'a' + 26,
+            b'0'..=b'9' => ch - b'0' + 52,
+            b'+' | b'-' => 62,
+            b'/' | b'_' => 63,
+            b'=' | b'\n' | b'\r' | b' ' | b'\t' => continue,
+            _ => return None,
+        };
+        acc = (acc << 6) | u32::from(v);
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((acc >> bits) as u8);
+            acc &= (1 << bits) - 1;
+        }
+    }
+    Some(out)
+}
+
+pub(crate) fn base64_encode(b: &[u8]) -> String {
+    let mut out = String::with_capacity(b.len().div_ceil(3) * 4);
+    for chunk in b.chunks(3) {
+        let n = chunk.iter().enumerate().fold(0u32, |a, (i, &x)| a | (u32::from(x) << (16 - 8 * i)));
+        for i in 0..4 {
+            if i <= chunk.len() {
+                out.push(B64[((n >> (18 - 6 * i)) & 63) as usize] as char);
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
 }
 
 /// The names a step's parameter uses ([7, name] anywhere in it).

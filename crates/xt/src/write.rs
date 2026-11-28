@@ -108,6 +108,13 @@ const CIRCLE: u16 = 31;
 const ELLIPSE: u16 = 32;
 const BSPLINE_VERTICES: u16 = 45;
 const PLANE: u16 = 50;
+const LIST: u16 = 70;
+const POINTER_LIS_BLOCK: u16 = 74;
+const ATT_DEF_ID: u16 = 79;
+const ATTRIB_DEF: u16 = 80;
+const ATTRIBUTE: u16 = 81;
+const INT_VALUES: u16 = 82;
+const REAL_VALUES: u16 = 83;
 const CYLINDER: u16 = 51;
 const CONE: u16 = 52;
 const SPHERE: u16 = 53;
@@ -761,6 +768,109 @@ pub fn write_solids(parts: &[Brep], format: Format) -> Result<Vec<u8>> {
     }
     let (b, pieces) = merge(parts);
     let g = body_graph_pieces(&b, Some(&pieces))?;
+    let nodes: Vec<(u16, u32, &[Val])> = g.nodes.iter().enumerate().map(|(i, (ty, f))| (*ty, i as u32 + 1, f.as_slice())).collect();
+    Ok(encode(format, MODELLER, SCHEMA, Some(MAX_TYPES), &g.defs, &nodes))
+}
+
+/// An attribute to put on faces: its definition's name (`SDL/TYSA_COLOUR`, …), type id, the owner kinds it may sit
+/// on (Parasolid's owner indices: 4 face, 6 edge, …) and its one field's values.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FaceAttribute {
+    pub name: String,
+    pub type_id: i64,
+    pub owners: Vec<usize>,
+    pub value: AttrField,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum AttrField {
+    Ints(Vec<i64>),
+    Reals(Vec<f64>),
+}
+
+/// [`write_body`] with attributes on faces (`(face index, attribute)`), chained from each face and listed per
+/// definition in the body's attribute chains, as the format describes.
+pub fn write_body_with_attributes(b: &Brep, format: Format, attrs: &[(usize, FaceAttribute)]) -> Result<Vec<u8>> {
+    let mut g = body_graph(b)?;
+    let body = 1u32;
+    let face_nodes: Vec<u32> = g.nodes.iter().enumerate().filter(|(_, (ty, _))| *ty == FACE).map(|(i, _)| i as u32 + 1).collect();
+    // One definition per name, in first-use order.
+    let mut defs: Vec<(String, u32)> = Vec::new();
+    let mut by_def: HashMap<u32, Vec<u32>> = HashMap::new();
+    let mut by_face: HashMap<u32, Vec<u32>> = HashMap::new();
+    for (face, a) in attrs {
+        let Some(&owner) = face_nodes.get(*face) else { return Err(Error::Bad(format!("no face {face}"))) };
+        let def = match defs.iter().find(|(n, _)| *n == a.name) {
+            Some((_, d)) => *d,
+            None => {
+                let id = g.add(ATT_DEF_ID, &[("string", Val::Bytes(a.name.as_bytes().to_vec()))])?;
+                let field = match a.value {
+                    AttrField::Ints(_) => 1,
+                    AttrField::Reals(_) => 2,
+                };
+                let mut owners = vec![Val::Bool(false); 14];
+                for &o in &a.owners {
+                    if let Some(slot) = owners.get_mut(o) {
+                        *slot = Val::Bool(true);
+                    }
+                }
+                let actions = [0, 0, 0, 0, 3, 5, 0, 0].map(Val::Int).to_vec();
+                let d = g.add(
+                    ATTRIB_DEF,
+                    &[
+                        ("identifier", Val::Ptr(id)),
+                        ("type_id", Val::Int(a.type_id)),
+                        ("actions", Val::Arr(actions)),
+                        ("legal_owners", Val::Arr(owners)),
+                        ("fields", Val::Arr(vec![Val::Int(field)])),
+                    ],
+                )?;
+                defs.push((a.name.clone(), d));
+                d
+            }
+        };
+        let values = match &a.value {
+            AttrField::Ints(v) => g.add(INT_VALUES, &[("values", Val::Arr(v.iter().map(|&x| Val::Int(x)).collect()))])?,
+            AttrField::Reals(v) => g.add(REAL_VALUES, &[("values", Val::Arr(v.iter().map(|&x| Val::Real(x)).collect()))])?,
+        };
+        let at =
+            g.add(ATTRIBUTE, &[("definition", Val::Ptr(def)), ("owner", Val::Ptr(owner)), ("fields", Val::Arr(vec![Val::Ptr(values)]))])?;
+        by_def.entry(def).or_default().push(at);
+        by_face.entry(owner).or_default().push(at);
+    }
+    let d: Vec<u32> = defs.iter().map(|x| x.1).collect();
+    g.chain(&d, "next", None)?;
+    for (face, list) in &by_face {
+        let head = g.chain(list, "next", Some("previous"))?;
+        g.set(*face, "attributes_groups", Val::Ptr(head))?;
+    }
+    let mut heads = Vec::new();
+    for def in &d {
+        let list = by_def.get(def).cloned().unwrap_or_default();
+        heads.push(g.chain(&list, "next_of_type", Some("previous_of_type"))?);
+    }
+    if !heads.is_empty() {
+        let mut entries: Vec<Val> = heads.iter().map(|&h| Val::Ptr(h)).collect();
+        let block_length = entries.len().max(20);
+        entries.resize(block_length, Val::Ptr(0));
+        let block = g.add(POINTER_LIS_BLOCK, &[("n_entries", Val::Int(heads.len() as i64)), ("entries", Val::Arr(entries))])?;
+        let list = g.add(
+            LIST,
+            &[
+                ("owner", Val::Ptr(body)),
+                ("list_type", Val::Int(4)),
+                ("list_length", Val::Int(heads.len() as i64)),
+                ("block_length", Val::Int(block_length as i64)),
+                ("size_of_entry", Val::Int(1)),
+                ("list_block", Val::Ptr(block)),
+                ("finger_block", Val::Ptr(block)),
+                ("finger_index", Val::Int(1)),
+                ("notransmit", Val::Bool(true)),
+            ],
+        )?;
+        g.set(list, "node_id", Val::Int(0))?;
+        g.set(body, "attribute_chains", Val::Ptr(list))?;
+    }
     let nodes: Vec<(u16, u32, &[Val])> = g.nodes.iter().enumerate().map(|(i, (ty, f))| (*ty, i as u32 + 1, f.as_slice())).collect();
     Ok(encode(format, MODELLER, SCHEMA, Some(MAX_TYPES), &g.defs, &nodes))
 }

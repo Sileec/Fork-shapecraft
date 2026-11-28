@@ -692,3 +692,45 @@ fn shapr_planes_and_axes_go_out_and_come_back() {
     assert_eq!(again["construction"], 0);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A picture goes out as Shapr3D keeps one (an image and its rectangle) and comes back the same size, in the same
+/// place, as see-through and as hidden as it was.
+#[test]
+fn shapr_pictures_go_out_and_come_back() {
+    let dir = std::env::temp_dir().join(format!("shapecraft-shapr-pictures-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let img = image::RgbaImage::from_fn(20, 10, |x, y| {
+        if y < 2 {
+            image::Rgba([0, 0, 255, 255])
+        } else if x < 10 {
+            image::Rgba([255, 0, 0, 255])
+        } else {
+            image::Rgba([255; 4])
+        }
+    });
+    img.save(dir.join("flag.png")).unwrap();
+    let mut s = session();
+    s.execute("insert_image", &json!({"path": dir.join("flag.png"), "plane": "xz", "width": 80})).unwrap();
+    s.execute("insert_image", &json!({"path": dir.join("flag.png"), "plane": "yz", "width": 30})).unwrap();
+    let second = s.doc.images[1].id;
+    s.execute("image_settings", &json!({"image": s.doc.images[0].id.0, "opacity": 0.5})).unwrap();
+    s.execute("show_hide", &json!({"items": [second.0], "visible": false})).unwrap();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("circle", &json!({"center": [0, 0], "radius": 5})).unwrap();
+    s.execute("exit_sketching", &json!({})).unwrap();
+    let out = s.execute("export_shapr", &json!({"path": dir.join("a.shapr")})).unwrap().value;
+    assert_eq!(out["pictures"], 2);
+    let mut t = session();
+    t.execute("import_file", &json!({"path": dir.join("a.shapr")})).unwrap();
+    assert_eq!(t.doc.images.len(), 2);
+    for (a, b) in s.doc.images.iter().zip(&t.doc.images) {
+        assert!(
+            a.plane.origin.distance(b.plane.origin) < 1e-6 && a.plane.x.distance(b.plane.x) < 1e-9 && a.plane.y.distance(b.plane.y) < 1e-9
+        );
+        assert!((a.size - b.size).length() < 1e-6);
+        assert_eq!(b.pixels.0, 20);
+    }
+    assert!((t.doc.images[0].opacity - 0.5).abs() < 1e-6 && t.doc.images[0].visible);
+    assert!(!t.doc.images[1].visible);
+    let _ = std::fs::remove_dir_all(&dir);
+}

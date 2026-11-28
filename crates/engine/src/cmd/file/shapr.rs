@@ -123,6 +123,11 @@ pub(super) fn import_shapr(s: &mut Session, path: &std::path::Path) -> Result<Va
             }
         }
     }
+    for pic in project.pictures.iter().take(1000) {
+        if let Some(id) = import_picture(s, pic) {
+            construction_ids.push(id.0);
+        }
+    }
     for c in project.construction.iter().take(10_000) {
         if let Some((id, name_id)) = legacy_construction(s, c) {
             construction_ids.push(id.0);
@@ -1097,6 +1102,28 @@ fn contour_curve(contour: &[shapecraft_doc::text::TextSeg], construction: bool) 
     })
 }
 
+/// A picture from the file as ours (one whose image doesn't decode is left out).
+fn import_picture(s: &mut Session, pic: &shapecraft_shapr::Picture) -> Option<shapecraft_doc::ItemId> {
+    let bytes = shapecraft_doc::RefImage::normalize(pic.data.clone()).ok()?;
+    let (ext, pixels) = shapecraft_doc::RefImage::decode(&bytes).ok()?;
+    let v = glam::DVec3::from_array;
+    let n = v(pic.normal).try_normalize()?;
+    let x = v(pic.x).try_normalize()?;
+    let id = s.doc.alloc_id();
+    s.doc.images.push(shapecraft_doc::RefImage {
+        id,
+        name: pic.name.chars().take(200).collect(),
+        plane: SketchPlane { origin: v(pic.origin), x, y: n.cross(x) },
+        size: glam::DVec2::new(pic.width, pic.height),
+        opacity: pic.opacity as f32,
+        visible: !pic.hidden,
+        ext,
+        file: std::sync::Arc::new(bytes),
+        pixels: std::sync::Arc::new(pixels),
+    });
+    Some(id)
+}
+
 /// A body's colour and visibility as the file keeps them (hidden too when a folder above it is hidden).
 fn look(doc: &shapecraft_doc::Document, b: &shapecraft_doc::Body) -> shapecraft_shapr::Look {
     shapecraft_shapr::Look { color: b.appearance.as_ref().map(|a| a.color), hidden: !doc.item_shown(b.id) }
@@ -1339,6 +1366,23 @@ pub(super) fn export_shapr(s: &mut Session, p: &Params) -> Result<Value> {
         w.add_axis(&a.name, (a.origin - half).to_array(), (a.origin + half).to_array(), hidden, &folder).map_err(bad)?;
         construction += 1;
     }
+    // Pictures, as PNG (Shapr3D keeps them so).
+    let mut pictures = 0;
+    for img in s.doc.images.iter().filter(|i| !from_file.contains(&i.id)) {
+        let Some(png) = img.png() else { continue };
+        let n = img.plane.x.cross(img.plane.y).normalize_or_zero();
+        let folder = folder_path(s, img.id);
+        let frame = shapecraft_shapr::write::PictureFrame {
+            origin: img.plane.origin.to_array(),
+            normal: n.to_array(),
+            x: img.plane.x.to_array(),
+            width: img.size.x,
+            height: img.size.y,
+        };
+        if w.add_picture(&img.name, &png, frame, f64::from(img.opacity), !s.doc.item_shown(img.id), &folder).map_err(bad)? {
+            pictures += 1;
+        }
+    }
     let mut imported = 0;
     let bodies: Vec<_> = s
         .doc
@@ -1378,7 +1422,7 @@ pub(super) fn export_shapr(s: &mut Session, p: &Params) -> Result<Value> {
     let bytes = w.finish().map_err(bad)?;
     write_file(&path, &bytes)?;
     Ok(
-        json!({ "path": path, "imported": imported, "deleted": deleted, "renamed": renamed, "kept": kept.len(), "moved": moved, "restyled": restyled, "sketches_added": sketches_added, "sketches_updated": sketches_updated, "construction": construction, "linked": link.is_some(), "history": kept_history }),
+        json!({ "path": path, "imported": imported, "deleted": deleted, "renamed": renamed, "kept": kept.len(), "moved": moved, "restyled": restyled, "sketches_added": sketches_added, "sketches_updated": sketches_updated, "construction": construction, "pictures": pictures, "linked": link.is_some(), "history": kept_history }),
     )
 }
 

@@ -330,6 +330,18 @@ impl RefImage {
         Ok(png.into_inner())
     }
 
+    /// The picture as a PNG file: its own file when it is one, else its pixels written as one.
+    pub fn png(&self) -> Option<Vec<u8>> {
+        if self.ext == "png" {
+            return Some(self.file.to_vec());
+        }
+        let (w, h, rgba) = &*self.pixels;
+        let img = image::RgbaImage::from_raw(*w, *h, rgba.clone())?;
+        let mut out = std::io::Cursor::new(Vec::new());
+        img.write_to(&mut out, image::ImageFormat::Png).ok()?;
+        Some(out.into_inner())
+    }
+
     /// A picture file as projects keep it: PNG and JPEG as they are; TIFF, BMP, GIF (its first frame) and ICO
     /// turned into PNG.
     pub fn normalize(file: Vec<u8>) -> Result<Vec<u8>, String> {

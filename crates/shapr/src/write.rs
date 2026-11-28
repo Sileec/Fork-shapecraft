@@ -57,6 +57,16 @@ fn param(tagged: Value) -> Value {
     list(vec![list(vec![tagged])])
 }
 
+/// Where a picture sits, in millimeters: centred on `origin`, `width` along `x`, `height` along normal × x.
+#[derive(Clone, Copy, Debug)]
+pub struct PictureFrame {
+    pub origin: [f64; 3],
+    pub normal: [f64; 3],
+    pub x: [f64; 3],
+    pub width: f64,
+    pub height: f64,
+}
+
 /// Where a Move/Rotate frame sits: at a named topology's centre, or at a position (m; the target frame's is an
 /// offset from the start frame).
 enum Centre {
@@ -574,6 +584,71 @@ impl Writer {
         self.meta(1, if hidden { "1" } else { "0" }, anchor)?;
         let item = self.meta(3, "", anchor)?;
         self.file_under(folder, &item.to_string(), 6)
+    }
+
+    /// A picture placed in the model, as Shapr3D keeps one: the image (PNG, base64) in `Images` and its rectangle
+    /// as a one-face sheet in `ImageShapes`, centred on `origin` (mm), `width` along `x`, `height` along normal × x.
+    #[allow(clippy::too_many_arguments)]
+    /// `opacity` 0–1 goes as the face's translucency (1 − opacity); a hidden picture is fully translucent, as Shapr3D
+    /// keeps one.
+    pub fn add_picture(
+        &mut self,
+        name: &str,
+        png: &[u8],
+        frame: PictureFrame,
+        opacity: f64,
+        hidden: bool,
+        folder: &[String],
+    ) -> Result<bool> {
+        let PictureFrame { origin, normal, x, width, height } = frame;
+        use glam::DVec3;
+        use shapecraft_kernel::brep::{BodyKind, Brep, Curve, Edge, Face, Fin, Surface};
+        let (o, n) = (DVec3::from_array(origin), DVec3::from_array(normal));
+        let (Some(n), Some(x)) = (n.try_normalize(), DVec3::from_array(x).try_normalize()) else { return Ok(false) };
+        let y = n.cross(x);
+        if !(o.is_finite() && width > 0.0 && height > 0.0 && width.is_finite() && height.is_finite()) {
+            return Ok(false);
+        }
+        let (hx, hy) = (x * width / 2.0, y * height / 2.0);
+        let vertices = vec![o - hx - hy, o + hx - hy, o + hx + hy, o - hx + hy];
+        let curves = (0..4).map(|k| Curve::Line { origin: vertices[k], dir: (vertices[(k + 1) % 4] - vertices[k]).normalize() }).collect();
+        let edges =
+            (0..4).map(|k| Edge { curve: Some(k), reversed: false, start: Some(k), end: Some((k + 1) % 4), tolerance: None }).collect();
+        let fins = (0..4).map(|k| Fin { edge: k, forward: true, pcurve: None }).collect();
+        let brep = Brep {
+            kind: BodyKind::Sheet,
+            surfaces: vec![Surface::Plane { origin: o, normal: n, x }],
+            curves,
+            vertices,
+            edges,
+            faces: vec![Face { surface: 0, flip: false, loops: vec![fins], color: None }],
+            shells: vec![vec![0]],
+        };
+        let see = if hidden { 1.0 } else { (1.0 - opacity).clamp(0.0, 0.95) };
+        use shapecraft_xt::{AttrField, FaceAttribute};
+        let attrs = [
+            (0, FaceAttribute { name: "SDL/TYSA_TRANSLUCENCY".into(), type_id: 8015, owners: vec![4], value: AttrField::Reals(vec![see]) }),
+            (
+                0,
+                FaceAttribute {
+                    name: "SDL/TYSA_COLOUR".into(),
+                    type_id: 8001,
+                    owners: vec![4, 6],
+                    value: AttrField::Reals(vec![1.0, 1.0, 1.0]),
+                },
+            ),
+            (0, FaceAttribute { name: "SHAPR/IMAGE".into(), type_id: 9000, owners: vec![4], value: AttrField::Ints(vec![0]) }),
+        ];
+        let sheet = shapecraft_xt::write_body_with_attributes(&brep, shapecraft_xt::Format::Binary, &attrs)?;
+        let (image, shape) = (self.folder_id(), self.folder_id());
+        self.db.conn.execute("INSERT INTO Images (ImageID, ImageData) VALUES (?1, ?2)", (&image, crate::base64_encode(png)))?;
+        let order: i64 = self.db.conn.query_row("SELECT COALESCE(MAX(OrderInList) + 1, 0) FROM ImageShapes", [], |r| r.get(0))?;
+        self.db.conn.execute(
+            "INSERT INTO ImageShapes (ShapeID, ShapeData, ImageShapeName, OrderInList, ImageID) VALUES (?1, ?2, ?3, ?4, ?5)",
+            (&shape, &sheet, name, order, &image),
+        )?;
+        self.file_under(folder, &shape, 5)?;
+        Ok(true)
     }
 
     /// A parameter naming the body step `creator` made: [[[9, [[[7, name]]]]]].

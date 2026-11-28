@@ -28,6 +28,8 @@ pub struct Body {
     pub mesh: Option<Mesh>,
     /// Face node id → the material instance set on it (`SHAPR/MATERIAL_INSTANCE_ID`), where one is.
     pub face_materials: std::collections::BTreeMap<i64, i64>,
+    /// The see-through amount on each face (`SDL/TYSA_TRANSLUCENCY`, 0 opaque … 1 invisible), in `brep.faces` order.
+    pub face_translucency: Vec<Option<f64>>,
 }
 
 /// Triangles in millimeters; corners index `points`.
@@ -858,6 +860,7 @@ fn body(f: &XtFile, n: &Node) -> Result<Body> {
     }
     let mut mesh: Option<Mesh> = None;
     let mut face_ids = Vec::new();
+    let mut face_translucency = Vec::new();
     let mut face_materials = std::collections::BTreeMap::new();
     for face in face_nodes {
         if let Some(surf) = cx.node(cx.ptr(face, "surface"))
@@ -874,6 +877,12 @@ fn body(f: &XtFile, n: &Node) -> Result<Body> {
             _ => -1,
         };
         face_ids.push(id);
+        face_translucency.push(cx.attributes(face).into_iter().find(|a| a.definition == "SDL/TYSA_TRANSLUCENCY").and_then(|a| {
+            match a.values.first() {
+                Some(AttrValue::Reals(v)) => v.first().copied().filter(|x| x.is_finite()),
+                _ => None,
+            }
+        }));
         // Two integers, the id's high and low halves.
         if let Some(AttrValue::Ints(v)) =
             cx.attributes(face).into_iter().find(|a| a.definition == "SHAPR/MATERIAL_INSTANCE_ID").and_then(|a| a.values.into_iter().next())
@@ -903,7 +912,7 @@ fn body(f: &XtFile, n: &Node) -> Result<Body> {
     join_split_walls(&mut cx.b, &mut face_ids);
     // Adds edges, never faces: `face_ids` stays parallel to the faces.
     split_wall_rings(&mut cx.b);
-    Ok(Body { node: n.index, brep: cx.b, name, color, attributes, face_ids, mesh, face_materials })
+    Ok(Body { node: n.index, brep: cx.b, name, color, attributes, face_ids, mesh, face_materials, face_translucency })
 }
 
 /// A clamped, well-formed B-spline curve's full knot vector, or `None` (counts that don't add up, a periodic curve,
