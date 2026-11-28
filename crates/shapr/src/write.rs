@@ -57,6 +57,23 @@ fn param(tagged: Value) -> Value {
     list(vec![list(vec![tagged])])
 }
 
+/// The names an Extrude step's faces are built from, for steps that use them later.
+#[derive(Clone, Debug)]
+pub struct ExtrudeNames {
+    pub step: i64,
+    pub filling: i64,
+    /// Every fin (outer loop, then each hole's), as written in the profile.
+    pub fins: Vec<serde_json::Value>,
+}
+
+/// A face of an extruded body: its start or end cap, or the side over fin `k` (as [`ExtrudeNames::fins`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ExtrudeFace {
+    Start,
+    End,
+    Side(usize),
+}
+
 /// Where a picture sits, in millimeters: centred on `origin`, `width` along `x`, `height` along normal × x.
 #[derive(Clone, Copy, Debug)]
 pub struct PictureFrame {
@@ -1201,7 +1218,7 @@ impl Writer {
         name: &str,
         folder: &[String],
         look: Look,
-    ) -> Result<i64> {
+    ) -> Result<ExtrudeNames> {
         let fin_json = |w: &mut Self, lp: &[(i64, bool)]| -> Result<Vec<serde_json::Value>> {
             let mut edges = Vec::new();
             for &(curve, sense) in lp {
@@ -1217,6 +1234,7 @@ impl Writer {
         for h in holes {
             inner.push(fin_json(self, h)?);
         }
+        let all_fins: Vec<serde_json::Value> = outer.iter().chain(inner.iter().flatten()).cloned().collect();
         let filling = self.name(3, serde_json::json!({ "fins": outer, "finsOfInnerLoops": inner }))?;
         let profile = self.name(19, serde_json::json!({ "wrappedName": filling, "kind": 0 }))?;
         let names = |n: i64| param(list(vec![Value::from(9), list(vec![list(vec![list(vec![Value::from(7), Value::from(n)])])])]));
@@ -1265,7 +1283,56 @@ impl Writer {
         let instance = self.material_for(look.color)?;
         self.meta(2, &instance.to_string(), material_anchor)?;
         self.file_under(folder, &meta.to_string(), 6)?;
-        Ok(step)
+        Ok(ExtrudeNames { step, filling, fins: all_fins })
+    }
+
+    /// A Fillet of edges of a body [`Writer::add_extrude`] made, each edge given by the two faces it joins (the
+    /// extrude's start or end cap, or the side over one of its fins), with one radius (mm), as Shapr3D's own step.
+    pub fn add_extrude_fillet(&mut self, x: &ExtrudeNames, edges: &[(ExtrudeFace, ExtrudeFace)], radius: f64) -> Result<i64> {
+        let mut faces: HashMap<ExtrudeFace, i64> = HashMap::new();
+        let mut face = |w: &mut Self, f: ExtrudeFace| -> Result<i64> {
+            if let Some(n) = faces.get(&f) {
+                return Ok(*n);
+            }
+            let key = serde_json::json!({ "nodeID": x.step, "entropy": [0] });
+            let n = match f {
+                ExtrudeFace::Start => {
+                    w.name(0, serde_json::json!({ "callKey": key, "qualifier": 1, "sourceTopologyNames": [x.filling] }))?
+                }
+                ExtrudeFace::End => w.name(0, serde_json::json!({ "callKey": key, "qualifier": 2, "sourceTopologyNames": [x.filling] }))?,
+                ExtrudeFace::Side(k) => {
+                    let fin = x.fins.get(k).cloned().ok_or_else(|| Error::Format("no such side".into()))?;
+                    let side = w.name(4, serde_json::json!({ "filling": x.filling, "fin": fin }))?;
+                    w.name(0, serde_json::json!({ "callKey": key, "qualifier": 0, "sourceTopologyNames": [side] }))?
+                }
+            };
+            faces.insert(f, n);
+            Ok(n)
+        };
+        let mut refs = Vec::new();
+        for &(a, b) in edges {
+            let (fa, fb) = (face(self, a)?, face(self, b)?);
+            let e = self.name(7, serde_json::json!({ "originals": [], "neighborFaceOriginals0": [fa], "neighborFaceOriginals1": [fb] }))?;
+            refs.push(list(vec![list(vec![Value::from(7), Value::from(e)])]));
+        }
+        let int = |v: i64| param(list(vec![Value::from(2), Value::from(v)]));
+        let flag = |v: bool| param(list(vec![Value::from(1), Value::from(v)]));
+        let values = vec![
+            param(list(vec![Value::from(9), list(refs)])),
+            int(0),
+            int(0),
+            param(list(vec![Value::from(12), list(vec![list(vec![Value::from(1), Value::from(1)]), Value::F64(radius / 1000.0)])])),
+            param(list(vec![Value::from(0)])),
+            int(0),
+            flag(true),
+            flag(false),
+            int(0),
+        ];
+        let mut params = Vec::new();
+        for v in values {
+            params.push(self.node(3, v)?);
+        }
+        self.add_step("Fillet", "Fillet", params)
     }
 
     /// Moves and resizes the circles of a sketch already in the file (in curve order), keeping their radius

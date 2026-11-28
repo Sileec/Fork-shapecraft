@@ -548,11 +548,10 @@ fn our_shapr_files_bring_their_history_back() {
     assert_eq!(u.doc.bodies.len(), 1);
     // The file's own Shapr3D steps are listed under that Import step.
     let import = u.doc.history.iter().find(|h| h.kind == "import_file").unwrap();
-    assert!(
-        import.shapr_steps.iter().any(|[name, op]| name.contains("Block") && op == "MaterializeImportedBodies"),
-        "{:?}",
-        import.shapr_steps
-    );
+    // (The block went as Shapr3D's own Extrude and Fillet.)
+    let ops: Vec<&str> = import.shapr_steps.iter().map(|[_, op]| op.as_str()).collect();
+    assert_eq!(ops, ["MaterializeSketchPlane", "Extrude", "Fillet"], "{:?}", import.shapr_steps);
+    assert_eq!(u.doc.bodies[0].name, "Block");
 
     // Steps that don't make the file's bodies (tampered with) are left out.
     let bytes = std::fs::read(&file).unwrap();
@@ -831,9 +830,11 @@ fn shapr_plain_extrudes_go_out_as_extrudes() {
     let block = s.execute("extrude", &json!({"distance": 12, "sketch": r["sketch"], "region": 0})).unwrap().value["body"].as_u64().unwrap();
     s.execute("fillet", &json!({"radius": 1, "body": block, "edges": [0]})).unwrap();
     let out = s.execute("export_shapr", &json!({"path": dir.join("a.shapr")})).unwrap().value;
-    assert_eq!((out["extrudes"].as_u64(), out["imported"].as_u64()), (Some(3), Some(1)), "{out}");
+    // The rounded block goes as its Extrude and a Fillet of that one edge.
+    assert_eq!((out["extrudes"].as_u64(), out["fillets"].as_u64(), out["imported"].as_u64()), (Some(4), Some(1), Some(0)), "{out}");
     let read = shapecraft_shapr::Project::read(&shapecraft_shapr::ShaprFile::read(&dir.join("a.shapr")).unwrap()).unwrap();
-    assert_eq!(read.steps.iter().filter(|st| st.op == "Extrude").count(), 3);
+    assert_eq!(read.steps.iter().filter(|st| st.op == "Extrude").count(), 4);
+    assert_eq!(read.steps.iter().filter(|st| st.op == "Fillet").count(), 1);
     // The file alone, as another app would read it.
     let mut file = shapecraft_shapr::ShaprFile::read(&dir.join("a.shapr")).unwrap();
     let db = file.db().unwrap();
@@ -842,11 +843,15 @@ fn shapr_plain_extrudes_go_out_as_extrudes() {
     std::fs::write(dir.join("b.shapr"), file.to_bytes()).unwrap();
     let mut t = session();
     t.execute("import_file", &json!({"path": dir.join("b.shapr")})).unwrap();
+    // (Its fillet isn't redone from the file alone: the plain extrudes are compared.)
     let mut volumes: Vec<f64> = t.doc.bodies.iter().map(|b| t.kernel.mass_props(&b.shape).unwrap().volume).collect();
     volumes.sort_by(f64::total_cmp);
-    let mut want: Vec<f64> = s.doc.bodies.iter().map(|b| s.kernel.mass_props(&b.shape).unwrap().volume).collect();
+    let rounded = shapecraft_doc::ItemId(block);
+    let mut want: Vec<f64> =
+        s.doc.bodies.iter().filter(|b| b.id != rounded).map(|b| s.kernel.mass_props(&b.shape).unwrap().volume).collect();
     want.sort_by(f64::total_cmp);
-    assert_eq!(volumes.len(), 4, "{volumes:?} vs {want:?}");
+    volumes.retain(|v| want.iter().any(|w| (v - w).abs() < 1e-6 * w));
+    assert_eq!(volumes.len(), 3, "{volumes:?} vs {want:?}");
     for (a, b) in volumes.iter().zip(&want) {
         assert!((a - b).abs() < 1e-6 * b, "{volumes:?} vs {want:?}");
     }

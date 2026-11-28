@@ -64,10 +64,14 @@ pub(super) fn import_shapr(s: &mut Session, path: &std::path::Path) -> Result<Va
                     }
                     continue;
                 }
+                // Our own copy of a body (stashed when we wrote the file) is exact: one whose extrude a later step
+                // changes is taken as it is rather than redone (redoing that later step may not take here).
+                let stashed = body.partition.is_none() && body.import.is_none();
                 let extrude = body
                     .step
                     .filter(|_| linking && body.folder.is_empty())
-                    .and_then(|n| project.extrudes.iter().find(|e| e.node == n && made_by(n) == 1));
+                    .and_then(|n| project.extrudes.iter().find(|e| e.node == n && made_by(n) == 1))
+                    .filter(|e| !(stashed && e.used_later));
                 match extrude {
                     Some(e) => deferred.push((index, body, e)),
                     None => match add_shapr_body(s, body, ready.get_mut(index).and_then(Option::take), &mut links, &mut prints) {
@@ -1289,7 +1293,9 @@ fn exported_constraints(sk: &Sketch, written: &[Option<Written>]) -> Vec<shapecr
 }
 
 /// The profile's outer loop and its holes (curve id, runs along the loop), the distance and whether it goes both ways.
-type NativeExtrude = (Vec<(i64, bool)>, Vec<Vec<(i64, bool)>>, f64, bool, f64);
+type NativeExtrude = (Vec<(i64, bool)>, Vec<Vec<(i64, bool)>>, f64, bool, f64, Option<NativeFillet>);
+/// The edges a fillet after the extrude rounds (by the faces each joins) and its radius.
+type NativeFillet = (Vec<(shapecraft_shapr::write::ExtrudeFace, shapecraft_shapr::write::ExtrudeFace)>, f64);
 
 /// A body this project made with one Extrude of one sketch profile and nothing since, as Shapr3D's own Extrude:
 /// the profile's loops of whole curves (outer counter-clockwise, holes clockwise), the distance, whether it goes
@@ -1304,7 +1310,11 @@ fn native_extrude(
     let touches = touches?;
     let steps: Vec<usize> =
         (0..s.doc.history.len()).filter(|&i| !s.doc.history[i].quiet && touches.get(i).is_some_and(|t| t.contains(&body))).collect();
-    let [at] = steps.as_slice() else { return None };
+    let (at, fillet_at) = match steps.as_slice() {
+        [at] => (at, None),
+        [at, f] if s.doc.history[*f].kind == "fillet" => (at, Some(*f)),
+        _ => return None,
+    };
     let step = &s.doc.history[*at];
     let [entry] = step.entries.as_slice() else { return None };
     if step.kind != "extrude" || entry.command != "extrude" || step.suppressed || step.error.is_some() {
@@ -1344,7 +1354,7 @@ fn native_extrude(
     }
     // The body is that profile pulled straight: its volume says so.
     // (With no draft: the area pulled straight; a drafted one is trusted to its own step.)
-    if draft.abs() < 1e-12 {
+    if draft.abs() < 1e-12 && fillet_at.is_none() {
         let volume = s.kernel.mass_props(&s.doc.body(body)?.shape).ok()?.volume;
         let want = reg.area * distance.abs() * if symmetric { 2.0 } else { 1.0 };
         if (volume - want).abs() > 1e-6 * want.max(1.0) {
@@ -1364,9 +1374,125 @@ fn native_extrude(
         }
         fins.push(fin);
     }
+    // A fillet after it: each rounded edge by the two faces it joined (one-sided extrudes, one radius).
+    let fillet = match fillet_at {
+        Some(f) => {
+            let area = reg.area * distance.abs();
+            Some(extrude_fillet(s, *at, f, body, sk, &fins, &samples, ids, distance, symmetric, (draft.abs() < 1e-12).then_some(area))?)
+        }
+        None => None,
+    };
     let outer = fins.remove(0);
     // Same sign there (checked: a 5° draft makes the same volume on both sides).
-    Some((outer, fins, distance, symmetric, draft.to_radians()))
+    Some((outer, fins, distance, symmetric, draft.to_radians(), fillet))
+}
+
+/// A fillet step on an extruded body as the faces each of its edges joins, and its radius: the body is rebuilt as it
+/// was after the extrude, and each edge found by a point on it (on a cap: at height 0 or the distance, over one
+/// fin's curve; along a side: over the corner where two fins meet).
+#[allow(clippy::too_many_arguments)]
+fn extrude_fillet(
+    s: &Session,
+    extrude_at: usize,
+    fillet_at: usize,
+    body: shapecraft_doc::ItemId,
+    sk: &Sketch,
+    loops: &[Vec<(i64, bool)>],
+    samples: &[Option<Vec<glam::DVec2>>],
+    ids: &[Option<i64>],
+    distance: f64,
+    symmetric: bool,
+    volume: Option<f64>,
+) -> Option<(Vec<(shapecraft_shapr::write::ExtrudeFace, shapecraft_shapr::write::ExtrudeFace)>, f64)> {
+    use shapecraft_shapr::write::ExtrudeFace as F;
+    let step = &s.doc.history[fillet_at];
+    let [entry] = step.entries.as_slice() else { return None };
+    let p = &entry.params;
+    if symmetric || entry.command != "fillet" || step.suppressed || step.error.is_some() || s.doc.history.len() > 300 {
+        return None;
+    }
+    if p.get("radius2").is_some_and(|v| !v.is_null()) || p.get("continuity").and_then(Value::as_str).is_some_and(|c| c != "g1") {
+        return None;
+    }
+    if p.get("body").and_then(Value::as_u64) != Some(body.0) {
+        return None;
+    }
+    let radius = crate::history::feature("fillet")
+        .and_then(|f| f.fields.iter().find(|x| x.key == "radius").map(|x| crate::history::value(step, x, &s.doc.variables)))?;
+    let edges: Vec<u32> =
+        p.get("edges")?.as_array()?.iter().map(|e| e.as_u64().and_then(|e| u32::try_from(e).ok())).collect::<Option<_>>()?;
+    if edges.is_empty() || !(radius > 0.0 && radius.is_finite()) {
+        return None;
+    }
+    // The body right after its extrude.
+    let mut fresh = Session::new(s.kernel.clone(), &s.doc.name);
+    fresh.doc.units = s.doc.units;
+    fresh.doc.legacy_face_axes = s.doc.legacy_face_axes;
+    fresh.doc.variables = s.doc.variables.clone();
+    fresh.replay(s.doc.history[..=extrude_at].to_vec()).ok()?;
+    let shape = fresh.doc.body(body)?.shape.clone();
+    // That body is the profile pulled straight.
+    if let Some(want) = volume {
+        let got = s.kernel.mass_props(&shape).ok()?.volume;
+        if (got - want).abs() > 1e-6 * want.max(1.0) {
+            return None;
+        }
+    }
+    // Fin k's curve, in loop order.
+    let fin_curves: Vec<&Vec<glam::DVec2>> = loops
+        .iter()
+        .flatten()
+        .map(|(id, _)| ids.iter().position(|x| *x == Some(*id)).and_then(|k| samples.get(k)?.as_ref()))
+        .collect::<Option<_>>()?;
+    let size = fin_curves.iter().flat_map(|c| c.iter()).fold(1.0_f64, |m, p| m.max(p.abs().max_element()));
+    let tol = 1e-6 * size.max(distance.abs());
+    let near_curve = |q: glam::DVec2, c: &[glam::DVec2]| {
+        c.windows(2).any(|w| {
+            let d = w[1] - w[0];
+            let t = ((q - w[0]).dot(d) / d.length_squared().max(1e-300)).clamp(0.0, 1.0);
+            q.distance(w[0] + d * t) <= 2e-3 * size
+        })
+    };
+    let ends = |c: &[glam::DVec2]| [c[0], c[c.len() - 1]];
+    let n = sk.plane.normal();
+    let mut out = Vec::new();
+    for e in edges {
+        let point = match s.kernel.edge_curve(&shape, e).ok()? {
+            shapecraft_kernel::EdgeCurve::Line { a, b } => (a + b) / 2.0,
+            shapecraft_kernel::EdgeCurve::Arc { mid, .. } => mid,
+            shapecraft_kernel::EdgeCurve::Circle { center, normal, radius } => center + normal.any_orthonormal_vector() * radius,
+            _ => return None,
+        };
+        let rel = point - sk.plane.origin;
+        let h = rel.dot(n);
+        let q = glam::DVec2::new(rel.dot(sk.plane.x), rel.dot(sk.plane.y));
+        let on: Vec<usize> = (0..fin_curves.len()).filter(|&k| near_curve(q, fin_curves[k])).collect();
+        let pair = if h.abs() <= tol {
+            let [k] = on.as_slice() else { return None };
+            (F::Side(*k), F::Start)
+        } else if (h - distance).abs() <= tol {
+            let [k] = on.as_slice() else { return None };
+            (F::Side(*k), F::End)
+        } else {
+            // Along a side: the two fins whose curves end at this corner.
+            let at: Vec<usize> =
+                (0..fin_curves.len()).filter(|&k| ends(fin_curves[k]).iter().any(|c| c.distance(q) <= 2e-3 * size)).collect();
+            match at.as_slice() {
+                [a, b] => (F::Side(*a), F::Side(*b)),
+                // The seam of a round side (a closed curve's own start and end): no edge there to round.
+                [k] if {
+                    let c = ends(fin_curves[*k]);
+                    c[0].distance(c[1]) <= 1e-9 * size
+                } =>
+                {
+                    continue;
+                }
+                _ => return None,
+            }
+        };
+        out.push(pair);
+    }
+    Some((out, radius))
 }
 
 /// One boundary loop of a region as the written curves that lie on it, chained end to end and turned to run
@@ -1744,7 +1870,7 @@ pub(super) fn export_shapr(s: &mut Session, p: &Params) -> Result<Value> {
     order.extend(s.doc.axes.iter().enumerate().filter(|(_, a)| !from_file.contains(&a.id)).map(|(i, a)| (a.id.0, Out::Axis(i))));
     order.extend(bodies.iter().enumerate().map(|(i, b)| (b.0.0, Out::Body(i))));
     order.sort_by_key(|(id, _)| *id);
-    let (mut construction, mut imported, mut extrudes) = (0, 0, 0);
+    let (mut construction, mut imported, mut extrudes, mut fillets) = (0, 0, 0, 0);
     // Sketches written above: what went into the file and each curve's id, for bodies extruded from them.
     let mut written_sketches: std::collections::HashMap<shapecraft_doc::ItemId, (shapecraft_shapr::Sketch, Vec<Option<i64>>)> =
         std::collections::HashMap::new();
@@ -1799,8 +1925,18 @@ pub(super) fn export_shapr(s: &mut Session, p: &Params) -> Result<Value> {
             Out::Body(i) => {
                 let (id, name, shape, look) = &bodies[i];
                 let folder = folder_path(s, *id);
-                if let Some((fins, holes, distance, symmetric, draft)) = native_extrude(s, touches.as_deref(), *id, &written_sketches) {
-                    w.add_extrude(&fins, &holes, distance, symmetric, draft, name, &folder, *look).map_err(bad)?;
+                if let Some((fins, holes, distance, symmetric, draft, fillet)) =
+                    native_extrude(s, touches.as_deref(), *id, &written_sketches)
+                {
+                    let names = w.add_extrude(&fins, &holes, distance, symmetric, draft, name, &folder, *look).map_err(bad)?;
+                    if let Some((edges, radius)) = fillet {
+                        w.add_extrude_fillet(&names, &edges, radius).map_err(bad)?;
+                        fillets += 1;
+                    }
+                    // A copy of the body as it is, for opening the file here before Shapr3D has rebuilt it.
+                    if let [xt] = parasolid_parts(s, shape)?.as_slice() {
+                        w.stash_body(names.step, xt).map_err(bad)?;
+                    }
                     extrudes += 1;
                     continue;
                 }
@@ -1852,7 +1988,7 @@ pub(super) fn export_shapr(s: &mut Session, p: &Params) -> Result<Value> {
     let bytes = w.finish().map_err(bad)?;
     write_file(&path, &bytes)?;
     Ok(
-        json!({ "path": path, "imported": imported, "deleted": deleted, "renamed": renamed, "kept": kept.len(), "moved": moved, "restyled": restyled, "sketches_added": sketches_added, "sketches_updated": sketches_updated, "construction": construction, "pictures": pictures, "extrudes": extrudes, "linked": link.is_some(), "history": kept_history }),
+        json!({ "path": path, "imported": imported, "deleted": deleted, "renamed": renamed, "kept": kept.len(), "moved": moved, "restyled": restyled, "sketches_added": sketches_added, "sketches_updated": sketches_updated, "construction": construction, "pictures": pictures, "extrudes": extrudes, "fillets": fillets, "linked": link.is_some(), "history": kept_history }),
     )
 }
 
