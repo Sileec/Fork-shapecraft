@@ -14,7 +14,7 @@ pub mod zip;
 
 pub use write::{Look, Writer};
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -298,6 +298,8 @@ pub struct Sketch {
     /// The plane's x direction.
     pub u: [f64; 3],
     pub curves: Vec<SketchCurve>,
+    /// Constraints and dimensions (the coincident points included).
+    pub constraints: Vec<SketchConstraint>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -315,6 +317,82 @@ pub enum SketchCurve {
     Nurbs { id: i64, degree: usize, poles: Vec<[f64; 2]>, weights: Vec<f64>, knots: Vec<f64>, construction: bool },
     /// Curve kinds not learned yet, kept as their JSON.
     Other { id: i64, data: serde_json::Value },
+}
+
+/// Which point of a curve a constraint names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PointRole {
+    Start,
+    End,
+    Center,
+}
+
+/// A point a constraint names: one of a curve's (by its index in the sketch's `curves`), or the sketch origin.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SketchPoint {
+    Of(usize, PointRole),
+    Origin,
+}
+
+/// A sketch constraint as Shapr3D keeps one; curves by their index in the sketch's `curves`, lengths in mm,
+/// angles in radians. Points in the same place joined together are `Coincident`.
+#[derive(Clone, Debug, PartialEq)]
+pub enum SketchConstraint {
+    Coincident(SketchPoint, SketchPoint),
+    Horizontal(usize),
+    Vertical(usize),
+    Parallel(usize, usize),
+    Perpendicular(usize, usize),
+    /// Same length (lines) or radius.
+    Equal(usize, usize),
+    Tangent(usize, usize),
+    /// A point on a line or curve.
+    OnCurve {
+        curve: usize,
+        point: SketchPoint,
+    },
+    /// A point at a line's middle.
+    Midpoint {
+        line: usize,
+        point: SketchPoint,
+    },
+    Radius {
+        curve: usize,
+        value: f64,
+    },
+    /// Between two points: `along` 2 straight (the only kind seen so far), 0 / 1 across one axis.
+    Distance {
+        a: SketchPoint,
+        b: SketchPoint,
+        value: f64,
+        along: i64,
+    },
+    /// From a point square to a line.
+    PointLine {
+        point: SketchPoint,
+        line: usize,
+        value: f64,
+    },
+    /// Between two parallel lines.
+    LineLine {
+        a: usize,
+        b: usize,
+        value: f64,
+    },
+    /// Between rays leaving the lines' shared corner: `a_end` / `b_end` say the corner is the line's end.
+    Angle {
+        a: usize,
+        b: usize,
+        a_end: bool,
+        b_end: bool,
+        value: f64,
+    },
+    /// Two points mirrored about a line.
+    Symmetric {
+        a: SketchPoint,
+        b: SketchPoint,
+        axis: usize,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -1033,6 +1111,7 @@ pub(crate) fn sketches(c: &rusqlite::Connection) -> Result<Vec<Sketch>> {
                 normal: [f(6)?, f(7)?, f(8)?],
                 u: [f(9)?, f(10)?, f(11)?],
                 curves: Vec::new(),
+                constraints: Vec::new(),
             },
         ))
     })?;
@@ -1060,8 +1139,25 @@ pub(crate) fn sketches(c: &rusqlite::Connection) -> Result<Vec<Sketch>> {
             };
             Ok((id, text(r.get(1)?)))
         })?;
+        // Point id → (curve index, which point), for the constraints.
+        let mut points: HashMap<i64, SketchPoint> = HashMap::new();
+        let mut curve_at: HashMap<i64, usize> = HashMap::new();
         for (id, data) in rows.flatten().take(100_000) {
             let j: serde_json::Value = serde_json::from_str(&data).unwrap_or_default();
+            let k = sk.curves.len();
+            curve_at.insert(id, k);
+            for (key, role) in [("start", PointRole::Start), ("end", PointRole::End), ("center", PointRole::Center)] {
+                if let Some(p) = j[key]["id"].as_i64() {
+                    points.insert(p, SketchPoint::Of(k, role));
+                }
+            }
+            if let Some(cp) = j["controlPoints"].as_array() {
+                for (p, role) in [(cp.first(), PointRole::Start), (cp.last(), PointRole::End)] {
+                    if let Some(p) = p.and_then(|p| p["id"].as_i64()) {
+                        points.insert(p, SketchPoint::Of(k, role));
+                    }
+                }
+            }
             let construction = construction.contains(&id);
             let pt = |p: &serde_json::Value| Some([finite(&p["x"])? * MM, finite(&p["y"])? * MM]);
             let pts = |a: &serde_json::Value| -> Option<Vec<[f64; 2]>> { a.as_array()?.iter().take(10_000).map(pt).collect() };
@@ -1089,8 +1185,94 @@ pub(crate) fn sketches(c: &rusqlite::Connection) -> Result<Vec<Sketch>> {
             let curve = curve.unwrap_or(SketchCurve::Other { id, data: j });
             sk.curves.push(curve);
         }
+        sk.constraints = sketch_constraints(c, raw, &points, &curve_at);
     }
     Ok(out)
+}
+
+/// A sketch's constraints: the point groups (coincident points) and the `Constraints` rows of kinds learned so far.
+/// Anything naming a curve or point the sketch doesn't have is left out.
+fn sketch_constraints(
+    c: &rusqlite::Connection,
+    raw: &rusqlite::types::Value,
+    points: &HashMap<i64, SketchPoint>,
+    curve_at: &HashMap<i64, usize>,
+) -> Vec<SketchConstraint> {
+    let mut points = points.clone();
+    // The plane's origin as a standalone point at (0, 0).
+    if let Ok(mut q) = c.prepare("SELECT PointID, Data FROM StandaloneConstraintPoints WHERE SketchID = ?1")
+        && let Ok(rows) = q.query_map([raw], |r| Ok((r.get::<_, i64>(0)?, text(r.get(1)?))))
+    {
+        {
+            for (id, data) in rows.flatten().take(10_000) {
+                let j: serde_json::Value = serde_json::from_str(&data).unwrap_or_default();
+                if j["x"].as_f64().is_some_and(|x| x.abs() < 1e-12) && j["y"].as_f64().is_some_and(|y| y.abs() < 1e-12) {
+                    points.insert(id, SketchPoint::Origin);
+                }
+            }
+        }
+    }
+    let mut out = Vec::new();
+    let groups = c
+        .query_row("SELECT Data FROM ConstraintPointProperties WHERE SketchID = ?1", [raw], |r| Ok(text(r.get(0)?)))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
+    for g in groups.as_ref().and_then(|g| g["groups"].as_array()).into_iter().flatten().take(100_000) {
+        if g["isBroken"].as_bool() == Some(true) {
+            continue;
+        }
+        let members: Vec<SketchPoint> =
+            g["points"].as_array().into_iter().flatten().filter_map(|p| points.get(&p.as_i64()?).copied()).collect();
+        for w in members.windows(2) {
+            out.push(SketchConstraint::Coincident(w[0], w[1]));
+        }
+    }
+    if !has_table(c, "Constraints") || !has_column(c, "Constraints", "SketchID") {
+        return out;
+    }
+    let Ok(mut q) = c.prepare("SELECT Data FROM Constraints WHERE SketchID = ?1 AND NOT IsBroken") else { return out };
+    let Ok(rows) = q.query_map([raw], |r| Ok(text(r.get(0)?))) else { return out };
+    let num = |v: &serde_json::Value| v.as_f64().filter(|x| x.is_finite() && x.abs() < 1e6);
+    for data in rows.flatten().take(100_000) {
+        let j: serde_json::Value = serde_json::from_str(&data).unwrap_or_default();
+        let cu = |k: &str| j[k].as_i64().and_then(|id| curve_at.get(&id).copied());
+        let pt = |k: &str| j[k].as_i64().and_then(|id| points.get(&id).copied());
+        let made = (|| {
+            Some(match j["type"].as_i64()? {
+                0 if j["hasShared"].as_bool() == Some(true) => SketchConstraint::Angle {
+                    a: cu("curve1")?,
+                    b: cu("curve2")?,
+                    a_end: j["p1End"].as_bool()?,
+                    b_end: j["p2End"].as_bool()?,
+                    value: num(&j["angle"])?,
+                },
+                2 | 21 => SketchConstraint::Radius { curve: cu("curve").or_else(|| cu("circle"))?, value: num(&j["radius"])? * MM },
+                3 => SketchConstraint::Distance {
+                    a: pt("point1")?,
+                    b: pt("point2")?,
+                    value: num(&j["distance"])? * MM,
+                    along: j["distanceType"].as_i64().unwrap_or(2),
+                },
+                4 => SketchConstraint::PointLine { point: pt("point")?, line: cu("line")?, value: num(&j["distance"])? * MM },
+                5 => SketchConstraint::OnCurve { curve: cu("curve")?, point: pt("point")? },
+                6 => SketchConstraint::Parallel(cu("line1")?, cu("line2")?),
+                7 => SketchConstraint::Perpendicular(cu("line1")?, cu("line2")?),
+                8 => match j["axis"].as_i64()? {
+                    0 => SketchConstraint::Horizontal(cu("line")?),
+                    1 => SketchConstraint::Vertical(cu("line")?),
+                    _ => return None,
+                },
+                9 => SketchConstraint::Equal(cu("line1")?, cu("line2")?),
+                11 => SketchConstraint::Tangent(cu("curve1")?, cu("curve2")?),
+                12 => SketchConstraint::Midpoint { line: cu("line")?, point: pt("point")? },
+                15 => SketchConstraint::Symmetric { a: pt("point1")?, b: pt("point2")?, axis: cu("axis")? },
+                16 => SketchConstraint::LineLine { a: cu("line1")?, b: cu("line2")?, value: num(&j["distance"])? * MM },
+                _ => return None,
+            })
+        })();
+        out.extend(made);
+    }
+    out
 }
 
 /// A type 3 curve's data, checked: a degree of 1 to 9, one weight per pole (positive), and a knot vector that fits
@@ -1169,8 +1351,9 @@ pub fn nurbs_at(degree: usize, poles: &[[f64; 2]], weights: &[f64], knots: &[f64
             let i = k - degree + j;
             let den = knots[i + degree + 1 - r] - knots[i];
             let a = if den.abs() < 1e-300 { 0.0 } else { (t - knots[i]) / den };
-            for c in 0..3 {
-                d[j][c] = (1.0 - a) * d[j - 1][c] + a * d[j][c];
+            let prev = d[j - 1];
+            for (c, v) in d[j].iter_mut().enumerate() {
+                *v = (1.0 - a) * prev[c] + a * *v;
             }
         }
     }
@@ -3184,6 +3367,7 @@ mod identity_tests {
             attributes: vec![],
             face_ids,
             face_materials: Default::default(),
+            face_translucency: Vec::new(),
             mesh: None,
         };
         let mut ours = body(vec![42, 43, 44]);

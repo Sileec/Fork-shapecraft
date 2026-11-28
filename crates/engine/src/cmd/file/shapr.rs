@@ -91,19 +91,24 @@ pub(super) fn import_shapr(s: &mut Session, path: &std::path::Path) -> Result<Va
                 sketch.visible = !sk.hidden;
                 // Shapr3D keeps an ellipse as two control-point halves: those pairs come in as one ellipse.
                 let ellipses = ellipse_pairs(&sk.curves);
+                // Curve index → our entity, for curves that come in as exactly one line, arc or circle.
+                let mut one_to_one: std::collections::HashMap<usize, u32> = std::collections::HashMap::new();
                 for (k, curve) in sk.curves.iter().enumerate() {
-                    if let Some(&first) = ellipses.get(&k) {
-                        if first != k {
-                            if let Some(&at) = curve_entity.get(&curve_id(&sk.curves[first])) {
-                                curve_entity.insert(curve_id(curve), at);
-                            }
-                            continue;
+                    if let Some(&first) = ellipses.get(&k)
+                        && first != k
+                    {
+                        if let Some(&at) = curve_entity.get(&curve_id(&sk.curves[first])) {
+                            curve_entity.insert(curve_id(curve), at);
                         }
+                        continue;
                     }
                     let made = match ellipses.get(&k).and_then(|_| ellipses_of(&sk.curves, k, &ellipses)) {
                         Some(e) => vec![(e, curve_construction(curve))],
                         None => sketch_entities(curve),
                     };
+                    if let [(SketchEntity::Line { .. } | SketchEntity::Arc { .. } | SketchEntity::Circle { .. }, _)] = made.as_slice() {
+                        one_to_one.insert(k, sketch.entities.len() as u32);
+                    }
                     for (n, (entity, construction)) in made.into_iter().enumerate() {
                         if construction {
                             sketch.construction.insert(sketch.entities.len() as u32);
@@ -114,6 +119,7 @@ pub(super) fn import_shapr(s: &mut Session, path: &std::path::Path) -> Result<Va
                         sketch.entities.push(entity);
                     }
                 }
+                sketch.constraints = imported_constraints(&sketch.entities, &sk.constraints, &one_to_one);
                 if let Some(&name_id) = project.sketch_items.get(&sk.id) {
                     by_name.insert(name_id, id);
                 }
@@ -982,75 +988,84 @@ fn shapr_sketch(sk: &Sketch) -> shapecraft_shapr::Sketch {
     use shapecraft_shapr::SketchCurve as C;
     let normal = sk.plane.x.cross(sk.plane.y).normalize_or_zero();
     let mut curves = Vec::new();
+    let mut written: Vec<Option<Written>> = Vec::new();
     for (i, e) in sk.entities.iter().enumerate() {
+        let first = curves.len();
+        let mut reversed = false;
         let construction = sk.construction.contains(&(i as u32));
         let mut sides = |corners: &[glam::DVec2]| {
             for k in 0..corners.len() {
                 curves.push(C::Line { id: 0, a: corners[k].to_array(), b: corners[(k + 1) % corners.len()].to_array(), construction });
             }
         };
-        match e {
-            SketchEntity::Circle { center, radius } => {
-                curves.push(C::Circle { id: 0, center: center.to_array(), radius: *radius, construction })
-            }
-            SketchEntity::Line { a, b } => curves.push(C::Line { id: 0, a: a.to_array(), b: b.to_array(), construction }),
-            SketchEntity::Rectangle { min, max } => {
-                sides(&[*min, glam::DVec2::new(max.x, min.y), *max, glam::DVec2::new(min.x, max.y)]);
-            }
-            SketchEntity::Polygon { center, radius, sides: n, angle } => {
-                let n = (*n).clamp(3, 1000);
-                let corners: Vec<glam::DVec2> = (0..n)
-                    .map(|k| *center + glam::DVec2::from_angle(angle + std::f64::consts::TAU * k as f64 / n as f64) * *radius)
-                    .collect();
-                sides(&corners);
-            }
-            SketchEntity::Arc { a, mid, b } => {
-                let Some((c, _)) = shapecraft_doc::circle_through(*a, *mid, *b) else { continue };
-                // Shapr3D's arcs run counter-clockwise from start to end.
-                let ccw = (*mid - *a).perp_dot(*b - *mid) > 0.0;
-                let (start, end) = if ccw { (a, b) } else { (b, a) };
-                curves.push(C::Arc { id: 0, center: c.to_array(), start: start.to_array(), end: end.to_array(), construction });
-            }
-            SketchEntity::Spline { points } => {
-                curves.push(C::Spline { id: 0, points: points.iter().map(|p| p.to_array()).collect(), poles: Vec::new(), construction })
-            }
-            // As Shapr3D keeps an ellipse: two rational halves, each a control-point curve over a box.
-            SketchEntity::Ellipse { center, rx, ry, angle } => {
-                let u = glam::DVec2::from_angle(*angle) * *rx;
-                let v = glam::DVec2::from_angle(*angle).perp() * *ry;
-                for (a, b) in [(*center - u, *center + u), (*center + u, *center - u)] {
-                    let up = if a.distance(*center - u) < 1e-12 { v } else { -v };
-                    let poles = [a, a + up * 2.0, b + up * 2.0, b].map(|p| p.to_array()).to_vec();
-                    let third = 1.0 / 3.0;
-                    let knots = vec![0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0];
-                    curves.push(C::Nurbs { id: 0, degree: 3, poles, weights: vec![1.0, third, third, 1.0], knots, construction });
+        'entity: {
+            match e {
+                SketchEntity::Circle { center, radius } => {
+                    curves.push(C::Circle { id: 0, center: center.to_array(), radius: *radius, construction })
                 }
-            }
-            // Our control-point splines are clamped uniform B-splines (cubic, or lower with fewer points).
-            SketchEntity::ControlSpline { poles } => {
-                let n = poles.len();
-                if n < 2 {
-                    continue;
+                SketchEntity::Line { a, b } => curves.push(C::Line { id: 0, a: a.to_array(), b: b.to_array(), construction }),
+                SketchEntity::Rectangle { min, max } => {
+                    sides(&[*min, glam::DVec2::new(max.x, min.y), *max, glam::DVec2::new(min.x, max.y)]);
                 }
-                let degree = (n - 1).min(3);
-                let spans = n - degree;
-                let knots: Vec<f64> = (0..n + degree + 1).map(|i| (i as f64 - degree as f64).clamp(0.0, spans as f64)).collect();
-                let poles = poles.iter().map(|p| p.to_array()).collect();
-                curves.push(C::Nurbs { id: 0, degree, poles, weights: vec![1.0; n], knots, construction });
-            }
-            // Letters as the font draws them: one control-point curve per contour (corners where its pieces meet).
-            SketchEntity::Text { origin, text, size, angle, font } => {
-                for contour in shapecraft_doc::text::pieces_in(font.as_deref(), text, *origin, *size, *angle) {
-                    if curves.len() >= 50_000 {
-                        break;
+                SketchEntity::Polygon { center, radius, sides: n, angle } => {
+                    let n = (*n).clamp(3, 1000);
+                    let corners: Vec<glam::DVec2> = (0..n)
+                        .map(|k| *center + glam::DVec2::from_angle(angle + std::f64::consts::TAU * k as f64 / n as f64) * *radius)
+                        .collect();
+                    sides(&corners);
+                }
+                SketchEntity::Arc { a, mid, b } => {
+                    let Some((c, _)) = shapecraft_doc::circle_through(*a, *mid, *b) else { break 'entity };
+                    // Shapr3D's arcs run counter-clockwise from start to end.
+                    let ccw = (*mid - *a).perp_dot(*b - *mid) > 0.0;
+                    reversed = !ccw;
+                    let (start, end) = if ccw { (a, b) } else { (b, a) };
+                    curves.push(C::Arc { id: 0, center: c.to_array(), start: start.to_array(), end: end.to_array(), construction });
+                }
+                SketchEntity::Spline { points } => {
+                    curves.push(C::Spline { id: 0, points: points.iter().map(|p| p.to_array()).collect(), poles: Vec::new(), construction })
+                }
+                // As Shapr3D keeps an ellipse: two rational halves, each a control-point curve over a box.
+                SketchEntity::Ellipse { center, rx, ry, angle } => {
+                    let u = glam::DVec2::from_angle(*angle) * *rx;
+                    let v = glam::DVec2::from_angle(*angle).perp() * *ry;
+                    for (a, b) in [(*center - u, *center + u), (*center + u, *center - u)] {
+                        let up = if a.distance(*center - u) < 1e-12 { v } else { -v };
+                        let poles = [a, a + up * 2.0, b + up * 2.0, b].map(|p| p.to_array()).to_vec();
+                        let third = 1.0 / 3.0;
+                        let knots = vec![0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0];
+                        curves.push(C::Nurbs { id: 0, degree: 3, poles, weights: vec![1.0, third, third, 1.0], knots, construction });
                     }
-                    if let Some(c) = contour_curve(&contour, construction) {
-                        curves.push(c);
+                }
+                // Our control-point splines are clamped uniform B-splines (cubic, or lower with fewer points).
+                SketchEntity::ControlSpline { poles } => {
+                    let n = poles.len();
+                    if n < 2 {
+                        break 'entity;
+                    }
+                    let degree = (n - 1).min(3);
+                    let spans = n - degree;
+                    let knots: Vec<f64> = (0..n + degree + 1).map(|i| (i as f64 - degree as f64).clamp(0.0, spans as f64)).collect();
+                    let poles = poles.iter().map(|p| p.to_array()).collect();
+                    curves.push(C::Nurbs { id: 0, degree, poles, weights: vec![1.0; n], knots, construction });
+                }
+                // Letters as the font draws them: one control-point curve per contour (corners where its pieces meet).
+                SketchEntity::Text { origin, text, size, angle, font } => {
+                    for contour in shapecraft_doc::text::pieces_in(font.as_deref(), text, *origin, *size, *angle) {
+                        if curves.len() >= 50_000 {
+                            break;
+                        }
+                        if let Some(c) = contour_curve(&contour, construction) {
+                            curves.push(c);
+                        }
                     }
                 }
             }
         }
+        let count = curves.len() - first;
+        written.push((count > 0).then_some(Written { first, count, reversed }));
     }
+    let constraints = exported_constraints(sk, &written);
     shapecraft_shapr::Sketch {
         id: 0,
         key: String::new(),
@@ -1060,7 +1075,210 @@ fn shapr_sketch(sk: &Sketch) -> shapecraft_shapr::Sketch {
         normal: normal.to_array(),
         u: sk.plane.x.to_array(),
         curves,
+        constraints,
     }
+}
+
+/// Shapr3D's constraints on a sketch as ours. Only constraints whose curves came in one for one are taken, and only
+/// those that already hold on the curves as they came in: one meaning something slightly different here would
+/// otherwise move the sketch the next time it is solved.
+fn imported_constraints(
+    es: &[SketchEntity],
+    cs: &[shapecraft_shapr::SketchConstraint],
+    entity: &std::collections::HashMap<usize, u32>,
+) -> Vec<shapecraft_doc::Constraint> {
+    use shapecraft_doc::{Along, Constraint as C, Element as E};
+    use shapecraft_shapr::{PointRole as R, SketchConstraint as K, SketchPoint as P};
+    let ent = |k: usize| entity.get(&k).copied();
+    let part = |k: usize| -> Option<E> {
+        let e = ent(k)?;
+        match es.get(e as usize)? {
+            SketchEntity::Line { .. } => Some(E::Segment { entity: e, index: 0 }),
+            SketchEntity::Arc { .. } | SketchEntity::Circle { .. } => Some(E::Curve { entity: e }),
+            _ => None,
+        }
+    };
+    let seg = |k: usize| part(k).filter(|p| matches!(p, E::Segment { .. }));
+    let pt = |p: P| -> Option<E> {
+        match p {
+            P::Origin => E::origin_at(glam::DVec2::ZERO),
+            P::Of(k, role) => {
+                let e = ent(k)?;
+                let index = match (es.get(e as usize)?, role) {
+                    (SketchEntity::Line { .. } | SketchEntity::Arc { .. }, R::Start) => 0,
+                    (SketchEntity::Line { .. } | SketchEntity::Arc { .. }, R::End) => 1,
+                    (SketchEntity::Arc { .. }, R::Center) | (SketchEntity::Circle { .. }, R::Center) => {
+                        if matches!(es.get(e as usize)?, SketchEntity::Arc { .. }) { 2 } else { 0 }
+                    }
+                    _ => return None,
+                };
+                Some(E::Point { entity: e, index })
+            }
+        }
+    };
+    let size = es.iter().flat_map(|e| e.outline()).fold(1.0_f64, |m, p| m.max(p.abs().max_element()));
+    let holds = |c: &C| shapecraft_doc::constraints::residuals(es, c).is_some_and(|r| r.iter().all(|x| x.abs() <= 1e-6 * size));
+    let mut out: Vec<C> = Vec::new();
+    for c in cs.iter().take(100_000) {
+        let candidates: Vec<C> = (|| -> Option<Vec<C>> {
+            Some(match *c {
+                K::Coincident(a, b) => vec![C::Coincident { a: pt(a)?, b: pt(b)? }],
+                K::Horizontal(l) => vec![C::Horizontal { a: seg(l)? }],
+                K::Vertical(l) => vec![C::Vertical { a: seg(l)? }],
+                K::Parallel(a, b) => vec![C::Parallel { a: seg(a)?, b: seg(b)? }],
+                K::Perpendicular(a, b) => vec![C::Perpendicular { a: seg(a)?, b: seg(b)? }],
+                K::Equal(a, b) => vec![C::Equal { a: part(a)?, b: part(b)? }],
+                K::Tangent(a, b) => {
+                    let (a, b) = (part(a)?, part(b)?);
+                    let (a, b) = if matches!(b, E::Segment { .. }) { (b, a) } else { (a, b) };
+                    vec![C::Tangent { a, b, inside: false }, C::Tangent { a, b, inside: true }]
+                }
+                K::OnCurve { curve, point } => vec![C::Coincident { a: pt(point)?, b: part(curve)? }],
+                K::Midpoint { line, point } => vec![C::Midpoint { a: pt(point)?, b: seg(line)? }],
+                K::Radius { curve, value } => vec![C::Radius { a: part(curve).filter(|p| matches!(p, E::Curve { .. }))?, value }],
+                K::Distance { a, b, value, along } => {
+                    let along = match along {
+                        0 => Along::Horizontal,
+                        1 => Along::Vertical,
+                        _ => Along::Absolute,
+                    };
+                    match (a, b) {
+                        (P::Of(k, R::Start), P::Of(j, R::End)) | (P::Of(k, R::End), P::Of(j, R::Start)) if k == j && seg(k).is_some() => {
+                            vec![C::Distance { a: seg(k)?, value, along }]
+                        }
+                        _ if along == Along::Absolute => vec![C::PointDistance { a: pt(a)?, b: pt(b)?, value }],
+                        _ => return None,
+                    }
+                }
+                K::PointLine { point, line, value } => vec![C::PointDistance { a: pt(point)?, b: seg(line)?, value }],
+                K::LineLine { a, b, value } => vec![C::PointDistance { a: pt(P::Of(a, R::Start))?, b: seg(b)?, value }],
+                K::Angle { a, b, value, .. } => vec![C::Angle { a: seg(a)?, b: seg(b)?, value: value.to_degrees() }],
+                K::Symmetric { a, b, axis } => vec![C::Symmetric { a: pt(a)?, b: pt(b)?, axis: seg(axis)? }],
+            })
+        })()
+        .unwrap_or_default();
+        if let Some(c) = candidates.into_iter().find(|c| holds(c))
+            && !out.contains(&c)
+        {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// Where one of our sketch's parts went in the file: entity → (first curve index, how many, arc drawn reversed).
+struct Written {
+    first: usize,
+    count: usize,
+    reversed: bool,
+}
+
+/// Our constraints as Shapr3D's, for the curves `shapr_sketch` wrote (rectangles also get their sides' horizontal
+/// and vertical constraints, as Shapr3D's rectangle has). Ones with no counterpart there are left out.
+fn exported_constraints(sk: &Sketch, written: &[Option<Written>]) -> Vec<shapecraft_shapr::SketchConstraint> {
+    use shapecraft_doc::{Along, Constraint as C, Element as E};
+    use shapecraft_shapr::{PointRole as R, SketchConstraint as K, SketchPoint as P};
+    let at = |e: u32| written.get(e as usize).and_then(Option::as_ref).map(|w| (w, sk.entities.get(e as usize)));
+    let curve = |el: E| -> Option<usize> {
+        match el {
+            E::Segment { entity, index } => {
+                let (w, e) = at(entity)?;
+                match e? {
+                    SketchEntity::Line { .. } => Some(w.first),
+                    SketchEntity::Rectangle { .. } | SketchEntity::Polygon { .. } => {
+                        (index as usize).lt(&w.count).then_some(w.first + index as usize)
+                    }
+                    _ => None,
+                }
+            }
+            E::Curve { entity } => {
+                let (w, e) = at(entity)?;
+                matches!(e?, SketchEntity::Arc { .. } | SketchEntity::Circle { .. }).then_some(w.first)
+            }
+            _ => None,
+        }
+    };
+    let point = |el: E| -> Option<P> {
+        match el {
+            E::Origin { u: 0, v: 0 } => Some(P::Origin),
+            E::Point { entity, index } => {
+                let (w, e) = at(entity)?;
+                let k = w.first;
+                Some(match (e?, index) {
+                    (SketchEntity::Line { .. }, 0) => P::Of(k, R::Start),
+                    (SketchEntity::Line { .. }, 1) => P::Of(k, R::End),
+                    (SketchEntity::Arc { .. }, 0) => P::Of(k, if w.reversed { R::End } else { R::Start }),
+                    (SketchEntity::Arc { .. }, 1) => P::Of(k, if w.reversed { R::Start } else { R::End }),
+                    (SketchEntity::Arc { .. }, 2) | (SketchEntity::Circle { .. }, 0) => P::Of(k, R::Center),
+                    (SketchEntity::Rectangle { .. }, i @ 0..=3) => P::Of(k + i as usize, R::Start),
+                    (SketchEntity::Polygon { .. }, i) if i >= 1 && (i as usize) <= w.count => P::Of(k + i as usize - 1, R::Start),
+                    _ => return None,
+                })
+            }
+            _ => None,
+        }
+    };
+    let mut out = Vec::new();
+    for (e, w) in written.iter().enumerate() {
+        if let (Some(w), Some(SketchEntity::Rectangle { .. })) = (w, sk.entities.get(e)) {
+            out.extend([K::Horizontal(w.first), K::Vertical(w.first + 1), K::Horizontal(w.first + 2), K::Vertical(w.first + 3)]);
+        }
+    }
+    for c in &sk.constraints {
+        let made = (|| -> Option<K> {
+            Some(match *c {
+                C::Horizontal { a } => K::Horizontal(curve(a)?),
+                C::Vertical { a } => K::Vertical(curve(a)?),
+                C::Parallel { a, b } => K::Parallel(curve(a)?, curve(b)?),
+                C::Perpendicular { a, b } => K::Perpendicular(curve(a)?, curve(b)?),
+                C::Equal { a: a @ E::Segment { .. }, b: b @ E::Segment { .. } } => K::Equal(curve(a)?, curve(b)?),
+                C::Coincident { a, b: b @ (E::Point { .. } | E::Origin { .. }) } => K::Coincident(point(a)?, point(b)?),
+                C::Coincident { a, b } => K::OnCurve { curve: curve(b)?, point: point(a)? },
+                C::Midpoint { a, b } => K::Midpoint { line: curve(b)?, point: point(a)? },
+                C::Concentric { a, b } => {
+                    let center = |el: E| match el {
+                        E::Curve { entity } => point(E::Point {
+                            entity,
+                            index: if matches!(sk.entities.get(entity as usize), Some(SketchEntity::Arc { .. })) { 2 } else { 0 },
+                        }),
+                        _ => None,
+                    };
+                    K::Coincident(center(a)?, center(b)?)
+                }
+                C::Tangent { a, b, .. } => K::Tangent(curve(a)?, curve(b)?),
+                C::Symmetric { a, b, axis } => K::Symmetric { a: point(a)?, b: point(b)?, axis: curve(axis)? },
+                C::Distance { a: a @ E::Segment { .. }, value, along: Along::Absolute } => {
+                    let k = curve(a)?;
+                    K::Distance { a: P::Of(k, R::Start), b: P::Of(k, R::End), value, along: 2 }
+                }
+                C::Radius { a, value } => K::Radius { curve: curve(a)?, value },
+                C::PointDistance { a, b: b @ (E::Point { .. } | E::Origin { .. }), value } => {
+                    K::Distance { a: point(a)?, b: point(b)?, value, along: 2 }
+                }
+                C::PointDistance { a, b, value } => K::PointLine { point: point(a)?, line: curve(b)?, value },
+                C::Angle { a, b, value } => {
+                    // The corner the two lines share, by their ends.
+                    let ends = |el: E| {
+                        shapecraft_doc::constraints::segments(sk.entities.get(el.entity() as usize)?)
+                            .get(match el {
+                                E::Segment { index, .. } => index as usize,
+                                _ => 0,
+                            })
+                            .copied()
+                    };
+                    let (s, t) = (ends(a)?, ends(b)?);
+                    let near = |p: glam::DVec2, q: glam::DVec2| p.distance(q) < 1e-6;
+                    let (a_end, b_end) = [(false, false), (false, true), (true, false), (true, true)]
+                        .into_iter()
+                        .find(|&(x, y)| near(if x { s.1 } else { s.0 }, if y { t.1 } else { t.0 }))?;
+                    K::Angle { a: curve(a)?, b: curve(b)?, a_end, b_end, value: value.to_radians() }
+                }
+                _ => return None,
+            })
+        })();
+        out.extend(made);
+    }
+    out
 }
 
 /// One closed letter contour as a single control-point curve: degree 2 when the font uses lines and quadratic pieces,
@@ -1325,54 +1543,94 @@ pub(super) fn export_shapr(s: &mut Session, p: &Params) -> Result<Value> {
     // is left out, as leaving it would remove it.
     let open_empty = |k: &Sketch| k.entities.is_empty() && s.active_sketch == Some(k.id);
     let sketches: Vec<Sketch> = s.doc.sketches.iter().filter(|k| !open_empty(k)).cloned().collect();
-    for sk in &sketches {
-        match link.iter().flat_map(|l| &l.sketches).find(|l| l.sketch == sk.id) {
-            Some(l) => {
-                let now = circles_of(sk);
-                if now != l.circles && now.len() == l.circles.len() && w.update_circles(l.id, &now).map_err(bad)? {
-                    sketches_updated += 1;
-                }
-            }
-            None => {
-                let out = shapr_sketch(sk);
-                // Nothing written when every curve is of a kind not learned yet (an empty sketch still is).
-                if !out.curves.is_empty() || sk.entities.is_empty() {
-                    w.add_sketch(&out).map_err(bad)?;
-                    sketches_added += 1;
-                }
-            }
-        }
-    }
     // Every folder of ours, empty ones too (items filed below fill them).
     for f in &s.doc.folders {
         let mut path = folder_path(s, f.id);
         path.extend(f.name.split(" / ").map(str::to_string));
         w.ensure_folder(&path).map_err(bad)?;
     }
-    // Construction planes and axes made here, as Shapr3D's own fixed plane and two-point axis steps.
     let from_file: std::collections::HashSet<shapecraft_doc::ItemId> = link.iter().flat_map(|l| l.construction.iter().copied()).collect();
-    let mut construction = 0;
-    for p in s.doc.planes.iter().filter(|p| !from_file.contains(&p.id)) {
-        let n = p.plane.x.cross(p.plane.y).normalize_or_zero();
-        if n == glam::DVec3::ZERO || !p.size.is_finite() {
-            continue;
-        }
-        let folder = folder_path(s, p.id);
-        let hidden = !s.doc.item_shown(p.id);
-        w.add_plane(&p.name, p.plane.origin.to_array(), n.to_array(), p.plane.x.to_array(), p.size, hidden, &folder).map_err(bad)?;
-        construction += 1;
+    let bodies: Vec<_> = s
+        .doc
+        .bodies
+        .iter()
+        .filter(|b| !kept.contains(&b.id))
+        .map(|b| Ok((b.id, b.name.clone(), crate::cmd::model::working_shape(s, b.id, false)?, look(&s.doc, b))))
+        .collect::<Result<Vec<_>>>()?;
+    // New steps go in the order the items were made here (ids grow as items are made), so History reads the same
+    // way on both sides: sketches, planes, axes and bodies interleaved.
+    enum Out {
+        Sketch(usize),
+        Plane(usize),
+        Axis(usize),
+        Body(usize),
     }
-    for a in s.doc.axes.iter().filter(|a| !from_file.contains(&a.id)) {
-        let half = a.dir.normalize_or_zero() * (a.length / 2.0);
-        if half == glam::DVec3::ZERO || !half.is_finite() {
-            continue;
+    let mut order: Vec<(u64, Out)> = Vec::new();
+    order.extend(sketches.iter().enumerate().map(|(i, k)| (k.id.0, Out::Sketch(i))));
+    order.extend(s.doc.planes.iter().enumerate().filter(|(_, p)| !from_file.contains(&p.id)).map(|(i, p)| (p.id.0, Out::Plane(i))));
+    order.extend(s.doc.axes.iter().enumerate().filter(|(_, a)| !from_file.contains(&a.id)).map(|(i, a)| (a.id.0, Out::Axis(i))));
+    order.extend(bodies.iter().enumerate().map(|(i, b)| (b.0.0, Out::Body(i))));
+    order.sort_by_key(|(id, _)| *id);
+    let (mut construction, mut imported) = (0, 0);
+    for (_, item) in order {
+        match item {
+            Out::Sketch(i) => {
+                let sk = &sketches[i];
+                match link.iter().flat_map(|l| &l.sketches).find(|l| l.sketch == sk.id) {
+                    Some(l) => {
+                        let now = circles_of(sk);
+                        if now != l.circles && now.len() == l.circles.len() && w.update_circles(l.id, &now).map_err(bad)? {
+                            sketches_updated += 1;
+                        }
+                    }
+                    None => {
+                        let out = shapr_sketch(sk);
+                        // Nothing written when every curve is of a kind not learned yet (an empty sketch still is).
+                        if !out.curves.is_empty() || sk.entities.is_empty() {
+                            w.add_sketch(&out).map_err(bad)?;
+                            sketches_added += 1;
+                        }
+                    }
+                }
+            }
+            // Construction planes and axes made here, as Shapr3D's own fixed plane and two-point axis steps.
+            Out::Plane(i) => {
+                let p = &s.doc.planes[i];
+                let n = p.plane.x.cross(p.plane.y).normalize_or_zero();
+                if n == glam::DVec3::ZERO || !p.size.is_finite() {
+                    continue;
+                }
+                let folder = folder_path(s, p.id);
+                let hidden = !s.doc.item_shown(p.id);
+                w.add_plane(&p.name, p.plane.origin.to_array(), n.to_array(), p.plane.x.to_array(), p.size, hidden, &folder)
+                    .map_err(bad)?;
+                construction += 1;
+            }
+            Out::Axis(i) => {
+                let a = &s.doc.axes[i];
+                let half = a.dir.normalize_or_zero() * (a.length / 2.0);
+                if half == glam::DVec3::ZERO || !half.is_finite() {
+                    continue;
+                }
+                let folder = folder_path(s, a.id);
+                let hidden = !s.doc.item_shown(a.id);
+                w.add_axis(&a.name, (a.origin - half).to_array(), (a.origin + half).to_array(), hidden, &folder).map_err(bad)?;
+                construction += 1;
+            }
+            Out::Body(i) => {
+                let (id, name, shape, look) = &bodies[i];
+                let folder = folder_path(s, *id);
+                let parts = parasolid_parts(s, shape)?;
+                let many = parts.len() > 1;
+                for (k, xt) in parts.iter().enumerate() {
+                    let label = if many { format!("{name} ({})", k + 1) } else { name.clone() };
+                    w.import_body(&label, xt, &folder, *look).map_err(bad)?;
+                    imported += 1;
+                }
+            }
         }
-        let folder = folder_path(s, a.id);
-        let hidden = !s.doc.item_shown(a.id);
-        w.add_axis(&a.name, (a.origin - half).to_array(), (a.origin + half).to_array(), hidden, &folder).map_err(bad)?;
-        construction += 1;
     }
-    // Pictures, as PNG (Shapr3D keeps them so).
+    // Pictures, as PNG (Shapr3D keeps them so; they make no step).
     let mut pictures = 0;
     for img in s.doc.images.iter().filter(|i| !from_file.contains(&i.id)) {
         let Some(png) = img.png() else { continue };
@@ -1387,24 +1645,6 @@ pub(super) fn export_shapr(s: &mut Session, p: &Params) -> Result<Value> {
         };
         if w.add_picture(&img.name, &png, frame, f64::from(img.opacity), !s.doc.item_shown(img.id), &folder).map_err(bad)? {
             pictures += 1;
-        }
-    }
-    let mut imported = 0;
-    let bodies: Vec<_> = s
-        .doc
-        .bodies
-        .iter()
-        .filter(|b| !kept.contains(&b.id))
-        .map(|b| Ok((b.id, b.name.clone(), crate::cmd::model::working_shape(s, b.id, false)?, look(&s.doc, b))))
-        .collect::<Result<Vec<_>>>()?;
-    for (id, name, shape, look) in bodies {
-        let folder = folder_path(s, id);
-        let parts = parasolid_parts(s, &shape)?;
-        let many = parts.len() > 1;
-        for (i, xt) in parts.iter().enumerate() {
-            let label = if many { format!("{name} ({})", i + 1) } else { name.clone() };
-            w.import_body(&label, xt, &folder, look).map_err(bad)?;
-            imported += 1;
         }
     }
     // A folder of ours whose bodies are all hidden goes hidden too, as it shows here.

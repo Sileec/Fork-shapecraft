@@ -168,6 +168,7 @@ fn empty_sketch_from_a_file_goes_out_but_one_open_for_drawing_does_not() {
         normal: [0.0, -1.0, 0.0],
         u: [1.0, 0.0, 0.0],
         curves,
+        constraints: Vec::new(),
     };
     let mut w = shapecraft_shapr::Writer::fresh().unwrap();
     w.add_sketch(&plane("Center Sketch plane", vec![])).unwrap();
@@ -641,6 +642,7 @@ fn shapr_control_point_curves_come_in() {
         normal: [0.0, 0.0, 1.0],
         u: [1.0, 0.0, 0.0],
         curves: vec![top, vee, bottom],
+        constraints: Vec::new(),
     };
     let mut w = shapecraft_shapr::Writer::fresh().unwrap();
     w.add_sketch(&sk).unwrap();
@@ -749,5 +751,51 @@ fn shapr_empty_folders_go_out_and_come_back() {
     let mut t = session();
     t.execute("import_file", &json!({"path": dir.join("a.shapr")})).unwrap();
     assert!(t.doc.folders.iter().any(|f| f.name == "Later" && f.items.is_empty()), "{:?}", t.doc.folders);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Sketch constraints and dimensions go out as Shapr3D's constraint rows and come back as ours; ones that don't hold
+/// on the curves as they are, or name curves that came in as something else, are left out.
+#[test]
+fn shapr_sketch_constraints_go_out_and_come_back() {
+    use shapecraft_doc::{Constraint as C, Element as E};
+    let dir = std::env::temp_dir().join(format!("shapecraft-shapr-constraints-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("line", &json!({"a": [0, 0], "b": [30, 0]})).unwrap();
+    s.execute("line", &json!({"a": [30, 0], "b": [30, 20]})).unwrap();
+    s.execute("circle", &json!({"center": [60, 10], "radius": 6})).unwrap();
+    let sk = s.active_sketch.unwrap();
+    let k = s.doc.sketch(sk).unwrap();
+    let want = vec![
+        C::Horizontal { a: E::Segment { entity: 0, index: 0 } },
+        C::Vertical { a: E::Segment { entity: 1, index: 0 } },
+        C::Perpendicular { a: E::Segment { entity: 0, index: 0 }, b: E::Segment { entity: 1, index: 0 } },
+        C::Coincident { a: E::Point { entity: 0, index: 1 }, b: E::Point { entity: 1, index: 0 } },
+        C::Coincident { a: E::Point { entity: 0, index: 0 }, b: E::origin_at(glam::DVec2::ZERO).unwrap() },
+        C::Distance { a: E::Segment { entity: 0, index: 0 }, value: 30.0, along: shapecraft_doc::Along::Absolute },
+        C::Radius { a: E::Curve { entity: 2 }, value: 6.0 },
+        C::Angle { a: E::Segment { entity: 0, index: 0 }, b: E::Segment { entity: 1, index: 0 }, value: 90.0 },
+    ];
+    let mut k = k.clone();
+    k.constraints = want.clone();
+    *s.doc.sketch_mut(sk).unwrap() = k;
+    s.execute("exit_sketching", &json!({})).unwrap();
+    // A fresh file without our own history, so the constraint rows are what comes back.
+    s.doc.history.clear();
+    s.execute("export_shapr", &json!({"path": dir.join("a.shapr")})).unwrap();
+    let read = shapecraft_shapr::Project::read(&shapecraft_shapr::ShaprFile::read(&dir.join("a.shapr")).unwrap()).unwrap();
+    let kinds: Vec<String> =
+        read.sketches[0].constraints.iter().map(|c| format!("{c:?}").split(['(', ' ']).next().unwrap().to_string()).collect();
+    for kind in ["Horizontal", "Vertical", "Perpendicular", "Coincident", "Distance", "Radius", "Angle"] {
+        assert!(kinds.iter().any(|k| k == kind), "{kind} missing from {kinds:?}");
+    }
+    let mut t = session();
+    t.execute("import_file", &json!({"path": dir.join("a.shapr")})).unwrap();
+    let got = &t.doc.sketches[0].constraints;
+    for c in &want {
+        assert!(got.contains(c), "{c:?} missing from {got:?}");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -996,7 +996,9 @@ impl Writer {
             }
             serde_json::json!({ "id": point, "x": m(p[0]), "y": m(p[1]) })
         };
-        for c in &sk.curves {
+        // Curve index → (its id, its points' ids), for the constraints.
+        let mut written: HashMap<usize, (i64, HashMap<crate::PointRole, i64>)> = HashMap::new();
+        for (index, c) in sk.curves.iter().enumerate() {
             let (data, dashed) = match c {
                 SketchCurve::Circle { center, radius, construction, .. } => {
                     (serde_json::json!({ "type": 2, "center": at(*center, false), "radius": m(*radius) }), construction)
@@ -1065,6 +1067,17 @@ impl Writer {
                 SketchCurve::Other { .. } => continue,
             };
             let curve = max_id(&self.db, "SketchCurves", "CurveID")? + 1;
+            let mut roles = HashMap::new();
+            for (key, role) in [("start", crate::PointRole::Start), ("end", crate::PointRole::End), ("center", crate::PointRole::Center)] {
+                if let Some(p) = data[key]["id"].as_i64() {
+                    roles.insert(role, p);
+                }
+            }
+            if let Some(cp) = data["controlPoints"].as_array() {
+                roles.extend(cp.first().and_then(|p| p["id"].as_i64()).map(|p| (crate::PointRole::Start, p)));
+                roles.extend(cp.last().and_then(|p| p["id"].as_i64()).map(|p| (crate::PointRole::End, p)));
+            }
+            written.insert(index, (curve, roles));
             self.db.conn.execute(
                 "INSERT INTO SketchCurves VALUES (?1, ?2, ?3, 0, NULL)",
                 (curve, id, String::from_utf8_lossy(&json(data)).into_owned()),
@@ -1086,8 +1099,41 @@ impl Writer {
                 groups.push(members);
             }
         }
+        // The plane's origin is the next point; curve points held on it join it.
+        let origin_point = point + 1;
+        let point_id = |p: crate::SketchPoint| match p {
+            crate::SketchPoint::Origin => Some(origin_point),
+            crate::SketchPoint::Of(k, role) => written.get(&k).and_then(|(_, r)| r.get(&role).copied()),
+        };
+        for c in &sk.constraints {
+            let crate::SketchConstraint::Coincident(a, b) = *c else { continue };
+            let (a, b) = match (a, b) {
+                (crate::SketchPoint::Origin, other) | (other, crate::SketchPoint::Origin) => (other, crate::SketchPoint::Origin),
+                pair => pair,
+            };
+            let (Some(pa), Some(pb)) = (point_id(a), point_id(b)) else { continue };
+            match groups.iter_mut().find(|g| g.contains(&pa) || g.contains(&pb)) {
+                Some(g) => {
+                    for p in [pa, pb] {
+                        if !g.contains(&p) {
+                            g.push(p);
+                        }
+                    }
+                }
+                None => groups.push(vec![pa, pb]),
+            }
+        }
         let groups: Vec<serde_json::Value> =
             groups.iter().enumerate().map(|(k, g)| serde_json::json!({ "id": k + 1, "points": g, "isBroken": false })).collect();
+        let curve_id = |k: usize| written.get(&k).map(|w| w.0);
+        for c in &sk.constraints {
+            let Some(data) = constraint_json(c, &curve_id, &point_id) else { continue };
+            let cid = self.folder_id();
+            self.db.conn.execute(
+                "INSERT INTO Constraints (ConstraintID, SketchID, Data, IsBroken) VALUES (?1, ?2, ?3, 0)",
+                (cid, id, String::from_utf8_lossy(&json(data)).into_owned()),
+            )?;
+        }
         let text = |v: serde_json::Value| String::from_utf8_lossy(&json(v)).into_owned();
         self.db
             .conn
@@ -1410,6 +1456,39 @@ fn adopt_old_stash(conn: &rusqlite::Connection) -> Result<()> {
     Ok(())
 }
 
+/// A constraint as a `Constraints` row's JSON (meters, radians), or `None` for coincident points (they go as point
+/// groups) and for anything naming a curve or point that wasn't written.
+fn constraint_json(
+    c: &crate::SketchConstraint,
+    curve: &dyn Fn(usize) -> Option<i64>,
+    point: &dyn Fn(crate::SketchPoint) -> Option<i64>,
+) -> Option<serde_json::Value> {
+    use crate::SketchConstraint as K;
+    use serde_json::json;
+    let m = |v: f64| v / 1000.0;
+    Some(match *c {
+        K::Coincident(..) => return None,
+        K::Horizontal(l) => json!({ "type": 8, "line": curve(l)?, "axis": 0 }),
+        K::Vertical(l) => json!({ "type": 8, "line": curve(l)?, "axis": 1 }),
+        K::Parallel(a, b) => json!({ "type": 6, "line1": curve(a)?, "line2": curve(b)? }),
+        K::Perpendicular(a, b) => json!({ "type": 7, "line1": curve(a)?, "line2": curve(b)? }),
+        K::Equal(a, b) => json!({ "type": 9, "line1": curve(a)?, "line2": curve(b)? }),
+        K::Tangent(a, b) => json!({ "type": 11, "curve1": curve(a)?, "curve2": curve(b)? }),
+        K::OnCurve { curve: k, point: p } => json!({ "type": 5, "curve": curve(k)?, "point": point(p)? }),
+        K::Midpoint { line, point: p } => json!({ "type": 12, "line": curve(line)?, "point": point(p)? }),
+        K::Radius { curve: k, value } => json!({ "type": 21, "curve": curve(k)?, "radius": m(value) }),
+        K::Distance { a, b, value, along } => {
+            json!({ "type": 3, "point1": point(a)?, "point2": point(b)?, "distance": m(value), "distanceType": along })
+        }
+        K::PointLine { point: p, line, value } => json!({ "type": 4, "point": point(p)?, "line": curve(line)?, "distance": m(value) }),
+        K::LineLine { a, b, value } => json!({ "type": 16, "line1": curve(a)?, "line2": curve(b)?, "distance": m(value) }),
+        K::Angle { a, b, a_end, b_end, value } => {
+            json!({ "type": 0, "curve1": curve(a)?, "curve2": curve(b)?, "p1End": a_end, "p2End": b_end, "hasShared": true, "angle": value })
+        }
+        K::Symmetric { a, b, axis } => json!({ "type": 15, "point1": point(a)?, "point2": point(b)?, "axis": curve(axis)? }),
+    })
+}
+
 /// `ConstructionSketches.ConstructionCurves`: `{"elements":[{"id":curve},…]}`, the layout the reference writes.
 fn construction_json(curves: &[i64]) -> serde_json::Value {
     serde_json::json!({ "elements": curves.iter().map(|c| serde_json::json!({ "id": c })).collect::<Vec<_>>() })
@@ -1435,6 +1514,7 @@ mod tests {
                 SketchCurve::Line { id: 0, a: [0.0, 0.0], b: [10.0, 0.0], construction: false },
                 SketchCurve::Line { id: 0, a: [0.0, 5.0], b: [10.0, 5.0], construction: true },
             ],
+            constraints: Vec::new(),
         };
         let id = w.add_sketch(&sk).unwrap();
         let data: String =
