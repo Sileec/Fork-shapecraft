@@ -586,18 +586,79 @@ fn shapr_export_keeps_every_sketch_curve() {
     let read = shapecraft_shapr::Project::read(&shapecraft_shapr::ShaprFile::read(&path).unwrap()).unwrap();
     use shapecraft_shapr::SketchCurve as C;
     let curves = &read.sketches[0].curves;
-    let ends: Vec<[f64; 2]> = curves
+    // The ellipse as two rational halves end to end, the letter as one control-point curve per contour.
+    let halves: Vec<&Vec<[f64; 2]>> = curves
         .iter()
-        .filter_map(|c| if let C::Spline { points, .. } = c { Some([points[0], points[points.len() - 1]]) } else { None })
-        .flatten()
+        .filter_map(|c| if let C::Nurbs { poles, weights, .. } = c { weights.iter().any(|w| *w != 1.0).then_some(poles) } else { None })
         .collect();
-    assert_eq!(ends.len(), 4, "the ellipse in two halves");
+    assert_eq!(halves.len(), 2, "the ellipse in two halves");
+    let d = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]);
+    assert!(d(halves[0][3], halves[1][0]) < 1e-9 && d(halves[1][3], halves[0][0]) < 1e-9);
     assert!(
-        (ends[1][0] - ends[2][0]).hypot(ends[1][1] - ends[2][1]) < 1e-9 && (ends[0][0] - ends[3][0]).hypot(ends[0][1] - ends[3][1]) < 1e-6
+        curves.iter().filter(|c| matches!(c, C::Nurbs { weights, .. } if weights.iter().all(|w| *w == 1.0))).count() >= 1,
+        "the letter's outline"
     );
-    assert!(curves.iter().filter(|c| matches!(c, C::Line { .. })).count() >= 6, "the letter's outline");
     let mut t = super::session();
     t.execute("import_file", &serde_json::json!({"path": path})).unwrap();
     assert_eq!(t.doc.sketches[0].entities.len(), 2);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Shapr3D keeps ellipses, letters and control-point splines as control-point (type 3) curves: an ellipse in two
+/// rational halves comes in as one ellipse; a quadratic curve with a corner comes in as two pieces that follow it.
+#[test]
+fn shapr_control_point_curves_come_in() {
+    use shapecraft_doc::SketchEntity as E;
+    let dir = std::env::temp_dir().join(format!("shapecraft-shapr-nurbs-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let third = 1.0 / 3.0;
+    let half = |p: [[f64; 2]; 4]| shapecraft_shapr::SketchCurve::Nurbs {
+        id: 0,
+        degree: 3,
+        poles: p.to_vec(),
+        weights: vec![1.0, third, third, 1.0],
+        knots: vec![0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0],
+        construction: false,
+    };
+    // Ellipse at (5, 2): half axes 4 along x and 3 along y.
+    let top = half([[1.0, 2.0], [1.0, 8.0], [9.0, 8.0], [9.0, 2.0]]);
+    let bottom = half([[9.0, 2.0], [9.0, -4.0], [1.0, -4.0], [1.0, 2.0]]);
+    // A quadratic "V" bent at its middle knot (repeated twice), then rounded on the second leg.
+    let vee = shapecraft_shapr::SketchCurve::Nurbs {
+        id: 0,
+        degree: 2,
+        poles: vec![[20.0, 0.0], [22.0, 5.0], [24.0, 10.0], [27.0, 4.0], [30.0, 10.0]],
+        weights: vec![1.0; 5],
+        knots: vec![0.0, 0.0, 0.0, 1.0, 1.0, 2.0, 2.0, 2.0],
+        construction: true,
+    };
+    let sk = shapecraft_shapr::Sketch {
+        id: 0,
+        key: String::new(),
+        name: "Curves".into(),
+        hidden: false,
+        origin: [0.0; 3],
+        normal: [0.0, 0.0, 1.0],
+        u: [1.0, 0.0, 0.0],
+        curves: vec![top, vee, bottom],
+    };
+    let mut w = shapecraft_shapr::Writer::fresh().unwrap();
+    w.add_sketch(&sk).unwrap();
+    std::fs::write(dir.join("in.shapr"), w.finish().unwrap()).unwrap();
+    let mut s = session();
+    s.execute("import_file", &json!({"path": dir.join("in.shapr")})).unwrap();
+    let k = s.doc.sketches.iter().find(|k| k.name == "Curves").unwrap();
+    let ellipses: Vec<&E> = k.entities.iter().filter(|e| matches!(e, E::Ellipse { .. })).collect();
+    assert_eq!(ellipses.len(), 1, "{:?}", k.entities);
+    let E::Ellipse { center, rx, ry, .. } = ellipses[0] else { unreachable!() };
+    assert!(center.distance(glam::DVec2::new(5.0, 2.0)) < 1e-9 && (rx - 4.0).abs() < 1e-9 && (ry - 3.0).abs() < 1e-9);
+    // The straight first leg is a line, the bent second leg a spline; both construction.
+    let rest: Vec<(usize, &E)> = k.entities.iter().enumerate().filter(|(_, e)| !matches!(e, E::Ellipse { .. })).collect();
+    assert_eq!(rest.len(), 2, "{:?}", k.entities);
+    assert!(
+        matches!(rest[0].1, E::Line { a, b } if a.distance(glam::DVec2::new(20.0, 0.0)) < 1e-9 && b.distance(glam::DVec2::new(24.0, 10.0)) < 1e-9)
+    );
+    assert!(matches!(rest[1].1, E::ControlSpline { .. }));
+    assert!(rest.iter().all(|(i, _)| k.construction.contains(&(*i as u32))));
     let _ = std::fs::remove_dir_all(&dir);
 }

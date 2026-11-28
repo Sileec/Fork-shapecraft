@@ -131,7 +131,7 @@ impl Curve {
 
 /// The control points of a clamped uniform cubic spline that follows `curve` (0 to 1) from `a` to `b`: as few as keep
 /// it within a hundred-thousandth of its size.
-fn control_poles(curve: impl Fn(f64) -> DVec2, a: DVec2, b: DVec2) -> Vec<DVec2> {
+pub fn control_poles(curve: impl Fn(f64) -> DVec2, a: DVec2, b: DVec2) -> Vec<DVec2> {
     let sample = |m: usize| -> Vec<(f64, DVec2)> { (0..=m).map(|k| k as f64 / m as f64).map(|u| (u, curve(u))).collect() };
     let check = sample(400);
     let (lo, hi) = check.iter().fold((a.min(b), a.max(b)), |(lo, hi), (_, p)| (lo.min(*p), hi.max(*p)));

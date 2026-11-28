@@ -184,6 +184,119 @@ impl OutlinePen for Flatten {
     }
 }
 
+/// One piece of a letter's outline, exactly as the font draws it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum TextSeg {
+    Line(DVec2, DVec2),
+    /// Start, control point, end.
+    Quad(DVec2, DVec2, DVec2),
+    /// Start, two control points, end.
+    Cubic(DVec2, DVec2, DVec2, DVec2),
+}
+
+impl TextSeg {
+    fn map(self, f: impl Fn(DVec2) -> DVec2) -> Self {
+        match self {
+            TextSeg::Line(a, b) => TextSeg::Line(f(a), f(b)),
+            TextSeg::Quad(a, c, b) => TextSeg::Quad(f(a), f(c), f(b)),
+            TextSeg::Cubic(a, c0, c1, b) => TextSeg::Cubic(f(a), f(c0), f(c1), f(b)),
+        }
+    }
+}
+
+/// Collects a glyph's contours as their exact pieces.
+struct Pieces {
+    contours: Vec<Vec<TextSeg>>,
+    current: Vec<TextSeg>,
+    start: DVec2,
+    pos: DVec2,
+    offset: DVec2,
+}
+
+impl Pieces {
+    fn at(&self, x: f32, y: f32) -> DVec2 {
+        self.offset + DVec2::new(x as f64, y as f64)
+    }
+
+    fn finish(&mut self) {
+        if self.pos.distance(self.start) > 1e-9 && !self.current.is_empty() {
+            self.current.push(TextSeg::Line(self.pos, self.start));
+        }
+        let c = std::mem::take(&mut self.current);
+        if !c.is_empty() {
+            self.contours.push(c);
+        }
+        self.pos = self.start;
+    }
+}
+
+impl OutlinePen for Pieces {
+    fn move_to(&mut self, x: f32, y: f32) {
+        self.finish();
+        self.start = self.at(x, y);
+        self.pos = self.start;
+    }
+
+    fn line_to(&mut self, x: f32, y: f32) {
+        let p = self.at(x, y);
+        if self.pos.distance(p) > 1e-9 {
+            self.current.push(TextSeg::Line(self.pos, p));
+            self.pos = p;
+        }
+    }
+
+    fn quad_to(&mut self, cx0: f32, cy0: f32, x: f32, y: f32) {
+        let (c, p) = (self.at(cx0, cy0), self.at(x, y));
+        self.current.push(TextSeg::Quad(self.pos, c, p));
+        self.pos = p;
+    }
+
+    fn curve_to(&mut self, cx0: f32, cy0: f32, cx1: f32, cy1: f32, x: f32, y: f32) {
+        let (c0, c1, p) = (self.at(cx0, cy0), self.at(cx1, cy1), self.at(x, y));
+        self.current.push(TextSeg::Cubic(self.pos, c0, c1, p));
+        self.pos = p;
+    }
+
+    fn close(&mut self) {
+        self.finish();
+    }
+}
+
+/// The closed outlines of `text` as the font's own lines and curves (one list per contour), placed as
+/// [`outlines_in`] places them. Empty when no font is installed.
+pub fn pieces_in(family: Option<&str>, text: &str, origin: DVec2, size: f64, angle: f64) -> Vec<Vec<TextSeg>> {
+    let chosen = family.and_then(family_data);
+    let (bytes, index) = match (&chosen, font_data()) {
+        (Some(d), _) => (&d.0, d.1),
+        (None, Some(f)) => (&f.bytes, f.index),
+        (None, None) => return Vec::new(),
+    };
+    let Ok(font) = FontRef::from_index(bytes, index) else { return Vec::new() };
+    if !(size.is_finite() && size > 0.0) {
+        return Vec::new();
+    }
+    let px = Size::new(1000.0);
+    let glyphs = font.outline_glyphs();
+    let metrics = font.glyph_metrics(px, LocationRef::default());
+    let charmap = font.charmap();
+    let scale = size / 1000.0;
+    let rot = DVec2::from_angle(angle);
+    let mut pen = Pieces { contours: Vec::new(), current: Vec::new(), start: DVec2::ZERO, pos: DVec2::ZERO, offset: DVec2::ZERO };
+    for ch in text.chars().take(MAX_CHARS) {
+        if ch == '\n' {
+            pen.offset = DVec2::new(0.0, pen.offset.y - 1200.0);
+            continue;
+        }
+        let Some(gid) = charmap.map(ch) else { continue };
+        if let Some(g) = glyphs.get(gid) {
+            let _ = g.draw(DrawSettings::unhinted(px, LocationRef::default()), &mut pen);
+            pen.finish();
+        }
+        pen.offset.x += metrics.advance_width(gid).unwrap_or(500.0) as f64;
+    }
+    pen.contours.into_iter().map(|c| c.into_iter().map(|s| s.map(|p| origin + rot.rotate(p * scale))).collect()).collect()
+}
+
 /// The closed outlines of `text`, `size` mm tall per em, starting at `origin` on the baseline and turned by
 /// `angle` (radians). Empty when no font is installed.
 pub fn outlines(text: &str, origin: DVec2, size: f64, angle: f64) -> Vec<Vec<DVec2>> {

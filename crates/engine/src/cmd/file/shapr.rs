@@ -89,12 +89,28 @@ pub(super) fn import_shapr(s: &mut Session, path: &std::path::Path) -> Result<Va
                 let id = s.doc.alloc_id();
                 let mut sketch = Sketch::new(id, sk.name.chars().take(200).collect(), plane, None);
                 sketch.visible = !sk.hidden;
-                for curve in &sk.curves {
-                    if let Some((entity, construction)) = sketch_entity(curve) {
+                // Shapr3D keeps an ellipse as two control-point halves: those pairs come in as one ellipse.
+                let ellipses = ellipse_pairs(&sk.curves);
+                for (k, curve) in sk.curves.iter().enumerate() {
+                    if let Some(&first) = ellipses.get(&k) {
+                        if first != k {
+                            if let Some(&at) = curve_entity.get(&curve_id(&sk.curves[first])) {
+                                curve_entity.insert(curve_id(curve), at);
+                            }
+                            continue;
+                        }
+                    }
+                    let made = match ellipses.get(&k).and_then(|_| ellipses_of(&sk.curves, k, &ellipses)) {
+                        Some(e) => vec![(e, curve_construction(curve))],
+                        None => sketch_entities(curve),
+                    };
+                    for (n, (entity, construction)) in made.into_iter().enumerate() {
                         if construction {
                             sketch.construction.insert(sketch.entities.len() as u32);
                         }
-                        curve_entity.insert(curve_id(curve), (id, sketch.entities.len() as u32));
+                        if n == 0 {
+                            curve_entity.insert(curve_id(curve), (id, sketch.entities.len() as u32));
+                        }
                         sketch.entities.push(entity);
                     }
                 }
@@ -651,8 +667,140 @@ fn profile_region(
 fn curve_id(c: &shapecraft_shapr::SketchCurve) -> i64 {
     use shapecraft_shapr::SketchCurve as C;
     match c {
-        C::Circle { id, .. } | C::Line { id, .. } | C::Arc { id, .. } | C::Spline { id, .. } | C::Other { id, .. } => *id,
+        C::Circle { id, .. }
+        | C::Line { id, .. }
+        | C::Arc { id, .. }
+        | C::Spline { id, .. }
+        | C::Nurbs { id, .. }
+        | C::Other { id, .. } => *id,
     }
+}
+
+fn curve_construction(c: &shapecraft_shapr::SketchCurve) -> bool {
+    use shapecraft_shapr::SketchCurve as C;
+    match c {
+        C::Circle { construction, .. }
+        | C::Line { construction, .. }
+        | C::Arc { construction, .. }
+        | C::Spline { construction, .. }
+        | C::Nurbs { construction, .. } => *construction,
+        C::Other { .. } => false,
+    }
+}
+
+/// A one-span control-point curve that is half an ellipse, as Shapr3D writes them: its centre, the half axis from
+/// the start to the end (`u`, the start is centre − u) and the other half axis (`v`, the curve bulges that way).
+fn half_ellipse(c: &shapecraft_shapr::SketchCurve) -> Option<(glam::DVec2, glam::DVec2, glam::DVec2)> {
+    let shapecraft_shapr::SketchCurve::Nurbs { degree, poles, weights, knots, .. } = c else { return None };
+    let [p0, p1, p2, p3] = poles.as_slice() else { return None };
+    let v2 = glam::DVec2::from_array;
+    let (p0, p1, p2, p3) = (v2(*p0), v2(*p1), v2(*p2), v2(*p3));
+    let (c, u, v) = ((p0 + p3) / 2.0, (p3 - p0) / 2.0, (p1 - p0) / 2.0);
+    let size = u.length().max(v.length());
+    if size < 1e-9
+        || u.length() < 1e-9
+        || v.length() < 1e-9
+        || u.dot(v).abs() > 1e-6 * size * size
+        || (p2 - p3).distance(p1 - p0) > 1e-6 * size
+    {
+        return None;
+    }
+    // Every point of it on the ellipse with those axes.
+    let (t0, t1) = (*knots.get(*degree)?, *knots.get(poles.len())?);
+    let on = (0..=8).all(|i| {
+        shapecraft_shapr::nurbs_at(*degree, poles, weights, knots, t0 + (t1 - t0) * i as f64 / 8.0).is_some_and(|p| {
+            let d = v2(p) - c;
+            let (a, b) = (d.dot(u) / u.length_squared(), d.dot(v) / v.length_squared());
+            (a * a + b * b - 1.0).abs() < 1e-6
+        })
+    });
+    on.then_some((c, u, v))
+}
+
+/// Curves (by index) that pair up into whole ellipses: each maps to the first of its pair.
+fn ellipse_pairs(curves: &[shapecraft_shapr::SketchCurve]) -> std::collections::HashMap<usize, usize> {
+    let halves: Vec<(usize, (glam::DVec2, glam::DVec2, glam::DVec2))> =
+        curves.iter().enumerate().take(20_000).filter_map(|(k, c)| half_ellipse(c).map(|h| (k, h))).collect();
+    let mut out = std::collections::HashMap::new();
+    for (i, &(a, (ca, ua, va))) in halves.iter().enumerate() {
+        if out.contains_key(&a) {
+            continue;
+        }
+        let size = ua.length().max(va.length());
+        let same = |p: glam::DVec2, q: glam::DVec2| p.distance(q) <= 1e-6 * size;
+        let twin = halves[i + 1..].iter().find(|&&(b, (cb, ub, vb))| {
+            !out.contains_key(&b)
+                && curve_construction(&curves[a]) == curve_construction(&curves[b])
+                && same(ca, cb)
+                && same(ua, -ub)
+                && same(va, -vb)
+        });
+        if let Some(&(b, _)) = twin {
+            out.insert(a, a);
+            out.insert(b, a);
+        }
+    }
+    out
+}
+
+/// The ellipse made by the pair starting at curve `k`.
+fn ellipses_of(
+    curves: &[shapecraft_shapr::SketchCurve],
+    k: usize,
+    pairs: &std::collections::HashMap<usize, usize>,
+) -> Option<SketchEntity> {
+    (pairs.get(&k) == Some(&k)).then_some(())?;
+    let (c, u, v) = half_ellipse(&curves[k])?;
+    Some(SketchEntity::Ellipse { center: c, rx: u.length(), ry: v.length(), angle: u.y.atan2(u.x) })
+}
+
+/// One of Shapr3D's sketch curves as our entities (a control-point curve may become several pieces).
+fn sketch_entities(curve: &shapecraft_shapr::SketchCurve) -> Vec<(SketchEntity, bool)> {
+    match curve {
+        shapecraft_shapr::SketchCurve::Nurbs { degree, poles, weights, knots, construction, .. } => {
+            nurbs_entities(*degree, poles, weights, knots).into_iter().map(|e| (e, *construction)).collect()
+        }
+        _ => sketch_entity(curve).into_iter().collect(),
+    }
+}
+
+/// A control-point curve as our entities: split at its corners (knots repeated `degree` times or more), each piece a
+/// line when it is straight, else a control-point spline that follows it within a hundred-thousandth of its size.
+fn nurbs_entities(degree: usize, poles: &[[f64; 2]], weights: &[f64], knots: &[f64]) -> Vec<SketchEntity> {
+    let n = poles.len();
+    let (Some(&t0), Some(&t1)) = (knots.get(degree), knots.get(n)) else { return Vec::new() };
+    if t1 <= t0 {
+        return Vec::new();
+    }
+    let at = |t: f64| shapecraft_shapr::nurbs_at(degree, poles, weights, knots, t).map(glam::DVec2::from_array);
+    // Corners: inner knot values repeated `degree` times or more.
+    let mut cuts = vec![t0];
+    let mut i = degree + 1;
+    while i < n {
+        let k = knots[i];
+        let run = knots[i..n].iter().take_while(|&&x| x == k).count();
+        if run >= degree && k > t0 && k < t1 {
+            cuts.push(k);
+        }
+        i += run.max(1);
+    }
+    cuts.push(t1);
+    let mut out = Vec::new();
+    for w in cuts.windows(2).take(5_000) {
+        let (a, b) = (w[0], w[1]);
+        let (Some(pa), Some(pb)) = (at(a), at(b)) else { continue };
+        let samples: Vec<glam::DVec2> = (0..=16).filter_map(|i| at(a + (b - a) * i as f64 / 16.0)).collect();
+        let chord = pb - pa;
+        let len = chord.length();
+        let straight = len > 1e-9 && samples.iter().all(|p| (*p - pa).perp_dot(chord).abs() / len <= 1e-7 * len.max(1.0));
+        if straight {
+            out.push(SketchEntity::Line { a: pa, b: pb });
+        } else if samples.iter().any(|p| p.distance(pa) > 1e-9) {
+            let fit = shapecraft_doc::sketch_curve::control_poles(|u| at(a + (b - a) * u).unwrap_or(pa), pa, pb);
+            out.push(SketchEntity::ControlSpline { poles: fit });
+        }
+    }
+    out
 }
 
 /// A Shapr3D Extrude to redo as our own step once the import is logged.
@@ -814,7 +962,7 @@ fn sketch_entity(curve: &shapecraft_shapr::SketchCurve) -> Option<(SketchEntity,
             };
             Some((e, *construction))
         }
-        C::Other { .. } => None,
+        C::Nurbs { .. } | C::Other { .. } => None,
     }
 }
 
@@ -856,30 +1004,38 @@ fn shapr_sketch(sk: &Sketch) -> shapecraft_shapr::Sketch {
             SketchEntity::Spline { points } => {
                 curves.push(C::Spline { id: 0, points: points.iter().map(|p| p.to_array()).collect(), poles: Vec::new(), construction })
             }
-            // No rows of these kinds are known: as fit splines through close points (an ellipse in two halves), off by less
-            // than a thousandth of their size; letters as their outlines.
-            SketchEntity::Ellipse { .. } | SketchEntity::ControlSpline { .. } => {
-                let outline = e.outline();
-                let parts = if matches!(e, SketchEntity::Ellipse { .. }) { 2 } else { 1 };
-                for k in 0..parts {
-                    let n = outline.len().saturating_sub(1);
-                    let (from, to) = (n * k / parts, n * (k + 1) / parts);
-                    let steps = (to - from).min(24);
-                    if steps == 0 {
-                        continue;
-                    }
-                    let points: Vec<[f64; 2]> =
-                        (0..=steps).filter_map(|i| outline.get(from + (to - from) * i / steps)).map(|p| p.to_array()).collect();
-                    curves.push(C::Spline { id: 0, points, poles: Vec::new(), construction });
+            // As Shapr3D keeps an ellipse: two rational halves, each a control-point curve over a box.
+            SketchEntity::Ellipse { center, rx, ry, angle } => {
+                let u = glam::DVec2::from_angle(*angle) * *rx;
+                let v = glam::DVec2::from_angle(*angle).perp() * *ry;
+                for (a, b) in [(*center - u, *center + u), (*center + u, *center - u)] {
+                    let up = if a.distance(*center - u) < 1e-12 { v } else { -v };
+                    let poles = [a, a + up * 2.0, b + up * 2.0, b].map(|p| p.to_array()).to_vec();
+                    let third = 1.0 / 3.0;
+                    let knots = vec![0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0];
+                    curves.push(C::Nurbs { id: 0, degree: 3, poles, weights: vec![1.0, third, third, 1.0], knots, construction });
                 }
             }
-            SketchEntity::Text { .. } => {
-                for line in e.outlines() {
-                    if curves.len() + line.len() > 20_000 {
+            // Our control-point splines are clamped uniform B-splines (cubic, or lower with fewer points).
+            SketchEntity::ControlSpline { poles } => {
+                let n = poles.len();
+                if n < 2 {
+                    continue;
+                }
+                let degree = (n - 1).min(3);
+                let spans = n - degree;
+                let knots: Vec<f64> = (0..n + degree + 1).map(|i| (i as f64 - degree as f64).clamp(0.0, spans as f64)).collect();
+                let poles = poles.iter().map(|p| p.to_array()).collect();
+                curves.push(C::Nurbs { id: 0, degree, poles, weights: vec![1.0; n], knots, construction });
+            }
+            // Letters as the font draws them: one control-point curve per contour (corners where its pieces meet).
+            SketchEntity::Text { origin, text, size, angle, font } => {
+                for contour in shapecraft_doc::text::pieces_in(font.as_deref(), text, *origin, *size, *angle) {
+                    if curves.len() >= 50_000 {
                         break;
                     }
-                    for w in line.windows(2).filter(|w| w[0].distance(w[1]) > 1e-6) {
-                        curves.push(C::Line { id: 0, a: w[0].to_array(), b: w[1].to_array(), construction });
+                    if let Some(c) = contour_curve(&contour, construction) {
+                        curves.push(c);
                     }
                 }
             }
@@ -895,6 +1051,45 @@ fn shapr_sketch(sk: &Sketch) -> shapecraft_shapr::Sketch {
         u: sk.plane.x.to_array(),
         curves,
     }
+}
+
+/// One closed letter contour as a single control-point curve: degree 2 when the font uses lines and quadratic pieces,
+/// degree 3 when it has cubic ones; each joint a knot repeated `degree` times (a corner).
+fn contour_curve(contour: &[shapecraft_doc::text::TextSeg], construction: bool) -> Option<shapecraft_shapr::SketchCurve> {
+    use shapecraft_doc::text::TextSeg as T;
+    if contour.is_empty() {
+        return None;
+    }
+    let degree = if contour.iter().any(|s| matches!(s, T::Cubic(..))) { 3 } else { 2 };
+    let mut poles: Vec<glam::DVec2> = Vec::new();
+    for seg in contour {
+        let mut ps = match (*seg, degree) {
+            (T::Line(a, b), 2) => vec![a, a.lerp(b, 0.5), b],
+            (T::Line(a, b), _) => vec![a, a.lerp(b, 1.0 / 3.0), a.lerp(b, 2.0 / 3.0), b],
+            (T::Quad(a, c, b), 2) => vec![a, c, b],
+            (T::Quad(a, c, b), _) => vec![a, a + (c - a) * (2.0 / 3.0), b + (c - b) * (2.0 / 3.0), b],
+            (T::Cubic(a, c0, c1, b), _) => vec![a, c0, c1, b],
+        };
+        if !poles.is_empty() {
+            ps.remove(0);
+        }
+        poles.extend(ps);
+    }
+    let pieces = contour.len();
+    let mut knots = vec![0.0; degree + 1];
+    for k in 1..pieces {
+        knots.extend(std::iter::repeat_n(k as f64, degree));
+    }
+    knots.extend(std::iter::repeat_n(pieces as f64, degree + 1));
+    let n = poles.len();
+    (knots.len() == n + degree + 1).then(|| shapecraft_shapr::SketchCurve::Nurbs {
+        id: 0,
+        degree,
+        poles: poles.iter().map(|p| p.to_array()).collect(),
+        weights: vec![1.0; n],
+        knots,
+        construction,
+    })
 }
 
 /// A body's colour and visibility as the file keeps them (hidden too when a folder above it is hidden).

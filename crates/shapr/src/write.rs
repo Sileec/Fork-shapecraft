@@ -911,6 +911,28 @@ impl Writer {
                     });
                     (data, construction)
                 }
+                // Control points with their weights and knots (runs of equal knots as multiplicities); the ends of a
+                // clamped curve are its first and last control points, so they join other curves' ends.
+                SketchCurve::Nurbs { degree, poles, weights, knots, construction, .. } => {
+                    let mut runs: Vec<(f64, usize)> = Vec::new();
+                    for &k in knots {
+                        match runs.last_mut() {
+                            Some((v, n)) if (*v - k).abs() <= 1e-12 * k.abs().max(1.0) => *n += 1,
+                            _ => runs.push((k, 1)),
+                        }
+                    }
+                    let last = poles.len().saturating_sub(1);
+                    let data = serde_json::json!({
+                        "type": 3,
+                        "controlPoints": poles.iter().enumerate().map(|(k, p)| at(*p, k == 0 || k == last)).collect::<Vec<_>>(),
+                        "knots": runs.iter().map(|r| r.0).collect::<Vec<_>>(),
+                        "multiplicities": runs.iter().map(|r| r.1).collect::<Vec<_>>(),
+                        "weights": weights,
+                        "degree": degree,
+                        "periodic": false,
+                    });
+                    (data, construction)
+                }
                 SketchCurve::Other { .. } => continue,
             };
             let curve = max_id(&self.db, "SketchCurves", "CurveID")? + 1;

@@ -288,6 +288,9 @@ pub enum SketchCurve {
     Arc { id: i64, center: [f64; 2], start: [f64; 2], end: [f64; 2], construction: bool },
     /// Type 4: a curve through `points` (Shapr3D's "Fit" spline); `poles` are its B-spline control points.
     Spline { id: i64, points: Vec<[f64; 2]>, poles: Vec<[f64; 2]>, construction: bool },
+    /// Type 3: a control-point curve (NURBS). Shapr3D keeps ellipses (two rational halves), letters and control-point
+    /// splines this way. `knots` is the full knot vector (multiplicities expanded); `weights` one per pole.
+    Nurbs { id: i64, degree: usize, poles: Vec<[f64; 2]>, weights: Vec<f64>, knots: Vec<f64>, construction: bool },
     /// Curve kinds not learned yet, kept as their JSON.
     Other { id: i64, data: serde_json::Value },
 }
@@ -888,6 +891,7 @@ pub(crate) fn sketches(c: &rusqlite::Connection) -> Result<Vec<Sketch>> {
                         (pts(&j["interpolatingPoints"]).unwrap_or_default(), pts(&j["controlPointPositions"]).unwrap_or_default());
                     (points.len() >= 2 || poles.len() >= 2).then_some(SketchCurve::Spline { id, points, poles, construction })
                 }
+                Some(3) => nurbs_curve(&j, id, construction, pts),
                 _ => None,
             };
             let curve = curve.unwrap_or(SketchCurve::Other { id, data: j });
@@ -895,6 +899,91 @@ pub(crate) fn sketches(c: &rusqlite::Connection) -> Result<Vec<Sketch>> {
         }
     }
     Ok(out)
+}
+
+/// A type 3 curve's data, checked: a degree of 1 to 9, one weight per pole (positive), and a knot vector that fits
+/// (open, non-decreasing; a periodic one is unrolled to the same curve as an open one).
+fn nurbs_curve(
+    j: &serde_json::Value,
+    id: i64,
+    construction: bool,
+    pts: impl Fn(&serde_json::Value) -> Option<Vec<[f64; 2]>>,
+) -> Option<SketchCurve> {
+    let mut poles = pts(&j["controlPoints"])?;
+    let degree = usize::try_from(j["degree"].as_u64()?).ok().filter(|d| (1..=9).contains(d))?;
+    let num = |v: &serde_json::Value| v.as_f64().filter(|x| x.is_finite());
+    let mut weights: Vec<f64> = match j["weights"].as_array() {
+        Some(w) if !w.is_empty() => w.iter().map(num).collect::<Option<Vec<_>>>()?,
+        _ => vec![1.0; poles.len()],
+    };
+    let distinct: Vec<f64> = j["knots"].as_array()?.iter().take(20_000).map(num).collect::<Option<Vec<_>>>()?;
+    let mults: Vec<usize> = j["multiplicities"]
+        .as_array()?
+        .iter()
+        .take(20_000)
+        .map(|m| m.as_u64().and_then(|m| usize::try_from(m).ok()))
+        .collect::<Option<Vec<_>>>()?;
+    if distinct.len() != mults.len() || distinct.windows(2).any(|w| w[1] <= w[0]) || mults.iter().any(|&m| m == 0 || m > degree + 1) {
+        return None;
+    }
+    let mut knots: Vec<f64> = distinct.iter().zip(&mults).flat_map(|(k, &m)| std::iter::repeat_n(*k, m)).collect();
+    if j["periodic"].as_bool() == Some(true) {
+        // Periodic: poles wrap around. Unroll as an open curve with `degree` poles repeated and the knots extended by
+        // the period on both sides (the open curve over the middle span is the same closed curve).
+        let (first, last) = (*distinct.first()?, *distinct.last()?);
+        let period = last - first;
+        let inner = &knots[mults[0]..knots.len() - mults[mults.len() - 1]];
+        let mut flat: Vec<f64> = std::iter::repeat_n(first, mults[0]).chain(inner.iter().copied()).collect();
+        if flat.len() != poles.len() || period <= 0.0 {
+            return None;
+        }
+        let n = flat.len();
+        let before: Vec<f64> = (1..=degree).rev().map(|k| flat[n - k] - period).collect();
+        let after: Vec<f64> = (0..=degree).map(|k| flat[k % n] + period * (1 + k / n) as f64).collect();
+        flat = before.into_iter().chain(flat).chain(after).collect();
+        poles.extend_from_within(..degree.min(poles.len()));
+        weights.extend_from_within(..degree.min(weights.len()));
+        knots = flat;
+    }
+    let ok = poles.len() > degree
+        && weights.len() == poles.len()
+        && weights.iter().all(|w| *w > 0.0)
+        && knots.len() == poles.len() + degree + 1
+        && knots.windows(2).all(|w| w[1] >= w[0]);
+    ok.then_some(SketchCurve::Nurbs { id, degree, poles, weights, knots, construction })
+}
+
+/// A point on a NURBS curve (de Boor on homogeneous points), `t` within the knots' valid range.
+pub fn nurbs_at(degree: usize, poles: &[[f64; 2]], weights: &[f64], knots: &[f64], t: f64) -> Option<[f64; 2]> {
+    let n = poles.len();
+    if n <= degree || weights.len() != n || knots.len() != n + degree + 1 {
+        return None;
+    }
+    let (lo, hi) = (knots[degree], knots[n]);
+    let t = t.clamp(lo, hi);
+    // The span k with knots[k] <= t < knots[k + 1] (the last non-empty one at the end).
+    let mut k = degree;
+    while k < n - 1 && t >= knots[k + 1] {
+        k += 1;
+    }
+    let mut d: Vec<[f64; 3]> = (0..=degree)
+        .map(|j| {
+            let (p, w) = (poles[k - degree + j], weights[k - degree + j]);
+            [p[0] * w, p[1] * w, w]
+        })
+        .collect();
+    for r in 1..=degree {
+        for j in (r..=degree).rev() {
+            let i = k - degree + j;
+            let den = knots[i + degree + 1 - r] - knots[i];
+            let a = if den.abs() < 1e-300 { 0.0 } else { (t - knots[i]) / den };
+            for c in 0..3 {
+                d[j][c] = (1.0 - a) * d[j - 1][c] + a * d[j][c];
+            }
+        }
+    }
+    let [x, y, w] = d[degree];
+    (w.abs() > 1e-300).then(|| [x / w, y / w])
 }
 
 /// Whether a table has a column: the schema grew column by column.
