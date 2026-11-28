@@ -597,6 +597,7 @@ impl Project {
         p.patchable = has_table(c, "BodyRevisionBlocks") && has_table(c, "PersistedCalls") && has_table(c, "HistoryTreeNodes");
         if legacy::is_legacy(c) {
             legacy::read(c, &mut p)?;
+            p.pictures = pictures(c);
             return Ok(p);
         }
         p.steps = history_steps(c)?;
