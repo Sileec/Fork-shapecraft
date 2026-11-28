@@ -940,7 +940,8 @@ impl Writer {
         let text = |v: serde_json::Value| String::from_utf8_lossy(&json(v)).into_owned();
         self.db
             .conn
-            .execute("INSERT INTO ConstructionSketches VALUES (?1, ?2)", (id, text(serde_json::json!({ "elements": construction }))))?;
+            // Each element is an object {"id": curve}; bare numbers crash the reference while it opens the file.
+            .execute("INSERT INTO ConstructionSketches VALUES (?1, ?2)", (id, text(construction_json(&construction))))?;
         self.db.conn.execute(
             "INSERT INTO ConstraintPointProperties VALUES (?1, ?2)",
             (id, text(serde_json::json!({ "locked": [], "groups": groups }))),
@@ -1258,9 +1259,43 @@ fn adopt_old_stash(conn: &rusqlite::Connection) -> Result<()> {
     Ok(())
 }
 
+/// `ConstructionSketches.ConstructionCurves`: `{"elements":[{"id":curve},…]}`, the layout the reference writes.
+fn construction_json(curves: &[i64]) -> serde_json::Value {
+    serde_json::json!({ "elements": curves.iter().map(|c| serde_json::json!({ "id": c })).collect::<Vec<_>>() })
+}
+
 #[cfg(test)]
 mod tests {
     use super::Writer;
+
+    #[test]
+    fn construction_curves_are_written_as_id_objects() {
+        use crate::{Sketch, SketchCurve};
+        let mut w = Writer::fresh().unwrap();
+        let sk = Sketch {
+            id: 0,
+            key: String::new(),
+            name: "Sketch 01".into(),
+            hidden: false,
+            origin: [0.0; 3],
+            normal: [0.0, 0.0, 1.0],
+            u: [1.0, 0.0, 0.0],
+            curves: vec![
+                SketchCurve::Line { id: 0, a: [0.0, 0.0], b: [10.0, 0.0], construction: false },
+                SketchCurve::Line { id: 0, a: [0.0, 5.0], b: [10.0, 5.0], construction: true },
+            ],
+        };
+        let id = w.add_sketch(&sk).unwrap();
+        let data: String =
+            w.db.conn
+                .query_row("SELECT ConstructionCurves FROM ConstructionSketches WHERE SketchID = ?1", [id], |r| Ok(crate::text(r.get(0)?)))
+                .unwrap();
+        let j: serde_json::Value = serde_json::from_str(&data).unwrap();
+        let elements = j["elements"].as_array().unwrap();
+        assert_eq!(elements.len(), 1);
+        // Bare numbers here make the reference crash while opening the file.
+        assert!(elements[0]["id"].is_i64(), "{data}");
+    }
 
     #[test]
     fn body_copies_from_before_the_rename_join_the_new_table() {
