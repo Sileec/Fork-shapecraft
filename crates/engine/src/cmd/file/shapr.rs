@@ -1281,6 +1281,141 @@ fn exported_constraints(sk: &Sketch, written: &[Option<Written>]) -> Vec<shapecr
     out
 }
 
+/// A profile loop (curve id, runs along the loop), the distance and whether it goes both ways.
+type NativeExtrude = (Vec<(i64, bool)>, f64, bool);
+
+/// A body this project made with one Extrude of one sketch profile and nothing since, as Shapr3D's own Extrude:
+/// the profile's outer loop as (curve id, runs along the loop) going counter-clockwise, the distance and whether it
+/// goes both ways. `None` for anything else (a hole in the profile, a draft, several profiles, a body changed
+/// after, a profile not made of whole curves), which goes as the body itself.
+fn native_extrude(
+    s: &Session,
+    touches: Option<&[Vec<shapecraft_doc::ItemId>]>,
+    body: shapecraft_doc::ItemId,
+    written: &std::collections::HashMap<shapecraft_doc::ItemId, (shapecraft_shapr::Sketch, Vec<Option<i64>>)>,
+) -> Option<NativeExtrude> {
+    let touches = touches?;
+    let steps: Vec<usize> =
+        (0..s.doc.history.len()).filter(|&i| !s.doc.history[i].quiet && touches.get(i).is_some_and(|t| t.contains(&body))).collect();
+    let [at] = steps.as_slice() else { return None };
+    let step = &s.doc.history[*at];
+    let [entry] = step.entries.as_slice() else { return None };
+    if step.kind != "extrude" || entry.command != "extrude" || step.suppressed || step.error.is_some() {
+        return None;
+    }
+    let p = &entry.params;
+    if p.get("result").and_then(Value::as_str).is_some_and(|r| r != "new")
+        || ["body", "face", "faces", "until", "to", "through_all", "start_offset", "object"]
+            .iter()
+            .any(|k| p.get(*k).is_some_and(|v| !v.is_null() && v != &json!(false) && v != &json!(0)))
+    {
+        return None;
+    }
+    let (sketch, region) = match (p.get("sketch").and_then(Value::as_u64), p.get("region").and_then(Value::as_u64), p.get("regions")) {
+        (Some(k), Some(r), _) => (shapecraft_doc::ItemId(k), r as u32),
+        (Some(k), None, Some(Value::Array(rs))) if rs.len() == 1 => (shapecraft_doc::ItemId(k), rs[0].as_u64()? as u32),
+        _ => match entry.selection.as_slice() {
+            [Pick::Region { sketch, region }] => (*sketch, *region),
+            _ => return None,
+        },
+    };
+    let field = |key: &str| {
+        let feature = crate::history::feature("extrude")?;
+        feature.fields.iter().find(|f| f.key == key).map(|f| crate::history::value(step, f, &s.doc.variables))
+    };
+    let distance = field("distance")?;
+    if field("draft").unwrap_or(0.0).abs() > 1e-12 || !distance.is_finite() || distance.abs() < 1e-9 {
+        return None;
+    }
+    let symmetric = p.get("sides").and_then(Value::as_str) == Some("symmetric");
+    let sk = s.doc.sketch(sketch)?;
+    let reg = sk.regions().iter().find(|r| r.index == region)?;
+    let loops = reg.loops();
+    let [outer] = loops.as_slice() else { return None };
+    // The body is that profile pulled straight: its volume says so.
+    let volume = s.kernel.mass_props(&s.doc.body(body)?.shape).ok()?.volume;
+    let want = reg.area * distance.abs() * if symmetric { 2.0 } else { 1.0 };
+    if (volume - want).abs() > 1e-6 * want.max(1.0) {
+        return None;
+    }
+    let (out, ids) = written.get(&sketch)?;
+    let size = outer.iter().flat_map(|s| s.iter()).fold(1.0_f64, |m, p| m.max(p.abs().max_element()));
+    let on_loop = |p: glam::DVec2| {
+        outer.iter().any(|[a, b]| {
+            let d = *b - *a;
+            let t = ((p - *a).dot(d) / d.length_squared().max(1e-300)).clamp(0.0, 1.0);
+            p.distance(*a + d * t) <= 2e-3 * size
+        })
+    };
+    // Curves lying on the loop, each sampled from start to end.
+    let mut pieces: Vec<(i64, Vec<glam::DVec2>)> = Vec::new();
+    for (k, c) in out.curves.iter().enumerate() {
+        let Some(pts) = curve_samples(c) else { continue };
+        if pts.iter().all(|&p| on_loop(p)) {
+            pieces.push((ids.get(k).copied().flatten()?, pts));
+        }
+    }
+    // Chain them end to end into one closed loop.
+    let first = pieces.first()?.clone();
+    let mut chain = vec![(first.0, true, first.1.clone())];
+    let mut left: Vec<(i64, Vec<glam::DVec2>)> = pieces[1..].to_vec();
+    let close = |a: glam::DVec2, b: glam::DVec2| a.distance(b) <= 1e-6 * size;
+    while let Some(&end) = chain.last().and_then(|c| c.2.last()) {
+        let Some(k) = left.iter().position(|(_, p)| close(p[0], end) || close(*p.last().unwrap_or(&p[0]), end)) else { break };
+        let (id, pts) = left.remove(k);
+        if close(pts[0], end) {
+            chain.push((id, true, pts));
+        } else {
+            chain.push((id, false, pts.into_iter().rev().collect()));
+        }
+    }
+    let start = chain.first()?.2[0];
+    if !left.is_empty() || !close(*chain.last()?.2.last()?, start) {
+        return None;
+    }
+    let ring: Vec<glam::DVec2> = chain.iter().flat_map(|c| c.2[..c.2.len() - 1].iter().copied()).collect();
+    let area = ring.iter().zip(ring.iter().cycle().skip(1)).map(|(a, b)| a.perp_dot(*b)).sum::<f64>() / 2.0;
+    if (area.abs() - reg.area).abs() > 2e-3 * reg.area.max(1e-9) {
+        return None;
+    }
+    let mut fins: Vec<(i64, bool)> = chain.iter().map(|c| (c.0, c.1)).collect();
+    if area < 0.0 {
+        fins.reverse();
+        fins.iter_mut().for_each(|f| f.1 = !f.1);
+    }
+    Some((fins, distance, symmetric))
+}
+
+/// Points along a written curve from its start to its end (a circle all the way round, ending where it began).
+fn curve_samples(c: &shapecraft_shapr::SketchCurve) -> Option<Vec<glam::DVec2>> {
+    use shapecraft_shapr::SketchCurve as C;
+    let v = glam::DVec2::from_array;
+    let n = 48;
+    Some(match c {
+        C::Line { a, b, construction: false, .. } => (0..=n).map(|i| v(*a).lerp(v(*b), i as f64 / n as f64)).collect(),
+        C::Arc { center, start, end, construction: false, .. } => {
+            let (c, s, e) = (v(*center), v(*start), v(*end));
+            let r = s.distance(c);
+            let a0 = (s - c).y.atan2((s - c).x);
+            let mut a1 = (e - c).y.atan2((e - c).x);
+            if a1 <= a0 + 1e-12 {
+                a1 += std::f64::consts::TAU;
+            }
+            (0..=n).map(|i| c + glam::DVec2::from_angle(a0 + (a1 - a0) * i as f64 / n as f64) * r).collect()
+        }
+        C::Circle { center, radius, construction: false, .. } => {
+            (0..=n).map(|i| v(*center) + glam::DVec2::from_angle(std::f64::consts::TAU * i as f64 / n as f64) * *radius).collect()
+        }
+        C::Nurbs { degree, poles, weights, knots, construction: false, .. } => {
+            let (t0, t1) = (*knots.get(*degree)?, *knots.get(poles.len())?);
+            (0..=n)
+                .map(|i| shapecraft_shapr::nurbs_at(*degree, poles, weights, knots, t0 + (t1 - t0) * i as f64 / n as f64).map(v))
+                .collect::<Option<Vec<_>>>()?
+        }
+        _ => return None,
+    })
+}
+
 /// One closed letter contour as a single control-point curve: degree 2 when the font uses lines and quadratic pieces,
 /// degree 3 when it has cubic ones; each joint a knot repeated `degree` times (a corner).
 fn contour_curve(contour: &[shapecraft_doc::text::TextSeg], construction: bool) -> Option<shapecraft_shapr::SketchCurve> {
@@ -1571,7 +1706,12 @@ pub(super) fn export_shapr(s: &mut Session, p: &Params) -> Result<Value> {
     order.extend(s.doc.axes.iter().enumerate().filter(|(_, a)| !from_file.contains(&a.id)).map(|(i, a)| (a.id.0, Out::Axis(i))));
     order.extend(bodies.iter().enumerate().map(|(i, b)| (b.0.0, Out::Body(i))));
     order.sort_by_key(|(id, _)| *id);
-    let (mut construction, mut imported) = (0, 0);
+    let (mut construction, mut imported, mut extrudes) = (0, 0, 0);
+    // Sketches written above: what went into the file and each curve's id, for bodies extruded from them.
+    let mut written_sketches: std::collections::HashMap<shapecraft_doc::ItemId, (shapecraft_shapr::Sketch, Vec<Option<i64>>)> =
+        std::collections::HashMap::new();
+    // Which steps make or change which bodies (None when the history can't be replayed: every body goes as it is).
+    let touches = if bodies.is_empty() { None } else { s.step_touches() };
     for (_, item) in order {
         match item {
             Out::Sketch(i) => {
@@ -1587,7 +1727,8 @@ pub(super) fn export_shapr(s: &mut Session, p: &Params) -> Result<Value> {
                         let out = shapr_sketch(sk);
                         // Nothing written when every curve is of a kind not learned yet (an empty sketch still is).
                         if !out.curves.is_empty() || sk.entities.is_empty() {
-                            w.add_sketch(&out).map_err(bad)?;
+                            let (_, ids) = w.add_sketch_curves(&out).map_err(bad)?;
+                            written_sketches.insert(sk.id, (out, ids));
                             sketches_added += 1;
                         }
                     }
@@ -1620,6 +1761,11 @@ pub(super) fn export_shapr(s: &mut Session, p: &Params) -> Result<Value> {
             Out::Body(i) => {
                 let (id, name, shape, look) = &bodies[i];
                 let folder = folder_path(s, *id);
+                if let Some((fins, distance, symmetric)) = native_extrude(s, touches.as_deref(), *id, &written_sketches) {
+                    w.add_extrude(&fins, distance, symmetric, name, &folder, *look).map_err(bad)?;
+                    extrudes += 1;
+                    continue;
+                }
                 let parts = parasolid_parts(s, shape)?;
                 let many = parts.len() > 1;
                 for (k, xt) in parts.iter().enumerate() {
@@ -1668,7 +1814,7 @@ pub(super) fn export_shapr(s: &mut Session, p: &Params) -> Result<Value> {
     let bytes = w.finish().map_err(bad)?;
     write_file(&path, &bytes)?;
     Ok(
-        json!({ "path": path, "imported": imported, "deleted": deleted, "renamed": renamed, "kept": kept.len(), "moved": moved, "restyled": restyled, "sketches_added": sketches_added, "sketches_updated": sketches_updated, "construction": construction, "pictures": pictures, "linked": link.is_some(), "history": kept_history }),
+        json!({ "path": path, "imported": imported, "deleted": deleted, "renamed": renamed, "kept": kept.len(), "moved": moved, "restyled": restyled, "sketches_added": sketches_added, "sketches_updated": sketches_updated, "construction": construction, "pictures": pictures, "extrudes": extrudes, "linked": link.is_some(), "history": kept_history }),
     )
 }
 

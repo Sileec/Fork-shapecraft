@@ -799,3 +799,47 @@ fn shapr_sketch_constraints_go_out_and_come_back() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A body made by one Extrude of a plain profile goes out as Shapr3D's own Extrude (its loop of whole curves,
+/// counter-clockwise), so it stays editable there; the file alone (without our own history) rebuilds it here too.
+/// A body changed after its extrude goes as the body itself.
+#[test]
+fn shapr_plain_extrudes_go_out_as_extrudes() {
+    let dir = std::env::temp_dir().join(format!("shapecraft-shapr-extrudes-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut s = session();
+    let r = s.execute("sketch", &json!({"plane": "xy"})).unwrap().value;
+    s.execute("rectangle", &json!({"corner": [0, 0], "opposite": [40, 25]})).unwrap();
+    s.execute("exit_sketching", &json!({})).unwrap();
+    s.execute("extrude", &json!({"distance": 10, "sketch": r["sketch"], "region": 0})).unwrap();
+    let r = s.execute("sketch", &json!({"plane": "xy"})).unwrap().value;
+    s.execute("slot", &json!({"a": [60, 10], "b": [90, 10], "radius": 6})).unwrap();
+    s.execute("exit_sketching", &json!({})).unwrap();
+    s.execute("extrude", &json!({"distance": 5, "sketch": r["sketch"], "region": 0, "sides": "symmetric"})).unwrap();
+    let r = s.execute("sketch", &json!({"plane": "xy"})).unwrap().value;
+    s.execute("rectangle", &json!({"corner": [0, 60], "opposite": [20, 80]})).unwrap();
+    s.execute("exit_sketching", &json!({})).unwrap();
+    let block = s.execute("extrude", &json!({"distance": 12, "sketch": r["sketch"], "region": 0})).unwrap().value["body"].as_u64().unwrap();
+    s.execute("fillet", &json!({"radius": 1, "body": block, "edges": [0]})).unwrap();
+    let out = s.execute("export_shapr", &json!({"path": dir.join("a.shapr")})).unwrap().value;
+    assert_eq!((out["extrudes"].as_u64(), out["imported"].as_u64()), (Some(2), Some(1)), "{out}");
+    let read = shapecraft_shapr::Project::read(&shapecraft_shapr::ShaprFile::read(&dir.join("a.shapr")).unwrap()).unwrap();
+    assert_eq!(read.steps.iter().filter(|st| st.op == "Extrude").count(), 2);
+    // The file alone, as another app would read it.
+    let mut file = shapecraft_shapr::ShaprFile::read(&dir.join("a.shapr")).unwrap();
+    let db = file.db().unwrap();
+    db.conn.execute_batch("DELETE FROM ShapeCraftHistory;").unwrap();
+    file.workspace = db.bytes().unwrap();
+    std::fs::write(dir.join("b.shapr"), file.to_bytes()).unwrap();
+    let mut t = session();
+    t.execute("import_file", &json!({"path": dir.join("b.shapr")})).unwrap();
+    let mut volumes: Vec<f64> = t.doc.bodies.iter().map(|b| t.kernel.mass_props(&b.shape).unwrap().volume).collect();
+    volumes.sort_by(f64::total_cmp);
+    let mut want: Vec<f64> = s.doc.bodies.iter().map(|b| s.kernel.mass_props(&b.shape).unwrap().volume).collect();
+    want.sort_by(f64::total_cmp);
+    assert_eq!(volumes.len(), 3);
+    for (a, b) in volumes.iter().zip(&want) {
+        assert!((a - b).abs() < 1e-6 * b, "{volumes:?} vs {want:?}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

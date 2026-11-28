@@ -964,6 +964,11 @@ impl Writer {
     /// plane origin as a managed point (as Shapr3D makes for every sketch). Curve kinds not learned yet are left
     /// out. Returns the sketch id.
     pub fn add_sketch(&mut self, sk: &Sketch) -> Result<i64> {
+        self.add_sketch_curves(sk).map(|(id, _)| id)
+    }
+
+    /// [`Writer::add_sketch`], also giving each curve's id (by its index in `sk.curves`; `None` for one not written).
+    pub fn add_sketch_curves(&mut self, sk: &Sketch) -> Result<(i64, Vec<Option<i64>>)> {
         let id = max_id(&self.db, "SketchControllers", "SketchID")?.max(9) + 1;
         let order: i64 = self.db.conn.query_row("SELECT COALESCE(MAX(OrderInList) + 1, 0) FROM SketchControllers", [], |r| r.get(0))?;
         let m = |v: f64| v / 1000.0;
@@ -1176,7 +1181,77 @@ impl Writer {
         )?;
         self.append_step(step)?;
         self.file_under(&[], &id.to_string(), 2)?;
-        Ok(id)
+        let ids = (0..sk.curves.len()).map(curve_id).collect();
+        Ok((id, ids))
+    }
+
+    /// A body made by Shapr3D's own Extrude of one sketch profile: the profile's outer loop as `fins` (curve id and
+    /// whether the curve runs along the loop, which goes counter-clockwise), `distance` mm along the sketch normal
+    /// (each way when `symmetric`), no draft. Shapr3D builds the body when it opens the file, and the step stays
+    /// editable there. Returns the step.
+    pub fn add_extrude(
+        &mut self,
+        fins: &[(i64, bool)],
+        distance: f64,
+        symmetric: bool,
+        name: &str,
+        folder: &[String],
+        look: Look,
+    ) -> Result<i64> {
+        let mut edges = Vec::new();
+        for &(curve, sense) in fins {
+            let n = self.name(2, serde_json::json!({ "curveID": curve }))?;
+            edges.push(serde_json::json!({ "originalEdgesWithSense": [{ "originalEdgeOrCurve": n, "sense": sense, "startParam": null, "endParam": null }] }));
+        }
+        let filling = self.name(3, serde_json::json!({ "fins": edges, "finsOfInnerLoops": [] }))?;
+        let profile = self.name(19, serde_json::json!({ "wrappedName": filling, "kind": 0 }))?;
+        let names = |n: i64| param(list(vec![Value::from(9), list(vec![list(vec![list(vec![Value::from(7), Value::from(n)])])])]));
+        let length = |v: f64| param(list(vec![Value::from(12), list(vec![list(vec![Value::from(1), Value::from(1)]), Value::F64(v)])]));
+        let angle = |v: f64| param(list(vec![Value::from(12), list(vec![list(vec![Value::from(2), Value::from(1)]), Value::F64(v)])]));
+        let int = |v: i64| param(list(vec![Value::from(2), Value::from(v)]));
+        let flag = |v: bool| param(list(vec![Value::from(1), Value::from(v)]));
+        let unset = || param(list(vec![Value::from(0)]));
+        let values = vec![
+            names(profile),
+            length(distance / 1000.0),
+            angle(0.0),
+            unset(),
+            int(0),
+            int(0),
+            param(list(vec![Value::from(9), list(Vec::new())])),
+            flag(false),
+            flag(false),
+            int(i64::from(symmetric)),
+            int(0),
+            length(0.0),
+            unset(),
+            length(0.0),
+            unset(),
+        ];
+        let mut params = Vec::new();
+        for v in values {
+            params.push(self.node(3, v)?);
+        }
+        let step = self.add_step("Extrude", "Extrude", params)?;
+        let key = serde_json::json!({ "nodeID": step, "entropy": [0] });
+        self.name(0, serde_json::json!({ "callKey": key, "qualifier": 4, "sourceTopologyNames": [filling] }))?;
+        let prefix = self.name(1, serde_json::json!({ "callKeyPrefix": { "nodeID": step, "entropyPrefix": [] }, "qualifier": 4 }))?;
+        let material = self.name(19, serde_json::json!({ "wrappedName": prefix, "kind": 1 }))?;
+        let item = self.name(19, serde_json::json!({ "wrappedName": prefix, "kind": 0 }))?;
+        let anchor_key = serde_json::json!({ "nodeID": step, "entropy": [] });
+        let material_anchor = self.name(18, serde_json::json!({ "callKey": anchor_key, "nameToAnchor": material }))?;
+        let item_anchor = self.name(18, serde_json::json!({ "callKey": anchor_key, "nameToAnchor": item }))?;
+        self.db.conn.execute("INSERT INTO HistoryNameAnchoringPoints VALUES (?1, ?2)", (material_anchor, step))?;
+        self.db.conn.execute("INSERT INTO HistoryNameAnchoringPoints VALUES (?1, ?2)", (item_anchor, step))?;
+        self.meta(0, name, item_anchor)?;
+        if look.hidden {
+            self.meta(1, "1", item_anchor)?;
+        }
+        let meta = self.meta(3, "", item_anchor)?;
+        let instance = self.material_for(look.color)?;
+        self.meta(2, &instance.to_string(), material_anchor)?;
+        self.file_under(folder, &meta.to_string(), 6)?;
+        Ok(step)
     }
 
     /// Moves and resizes the circles of a sketch already in the file (in curve order), keeping their radius
