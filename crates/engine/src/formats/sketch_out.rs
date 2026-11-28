@@ -51,20 +51,17 @@ pub fn write_dxf(entities: &[(SketchEntity, bool)]) -> String {
                 let ang = |p: DVec2| (p - c).y.atan2((p - c).x).to_degrees();
                 let _ = write!(out, "0\nARC\n8\n0\n10\n{}\n20\n{}\n30\n0\n40\n{}\n50\n{}\n51\n{}\n", c.x, c.y, r, ang(s), ang(e));
             }
+            // R12 has no ELLIPSE (other apps read one in an R12 file as a dot at the origin): a fine closed polyline,
+            // as the DWG writes it.
             SketchEntity::Ellipse { center, rx, ry, angle } => {
-                let (major, ratio, turn) =
-                    if rx >= ry { (*rx, ry / rx, *angle) } else { (*ry, rx / ry, angle + std::f64::consts::FRAC_PI_2) };
-                let m = DVec2::from_angle(turn) * major;
-                let _ = write!(
-                    out,
-                    "0\nELLIPSE\n8\n0\n100\nAcDbEntity\n100\nAcDbEllipse\n10\n{}\n20\n{}\n30\n0\n11\n{}\n21\n{}\n31\n0\n40\n{}\n41\n0\n42\n{}\n",
-                    center.x,
-                    center.y,
-                    m.x,
-                    m.y,
-                    ratio,
-                    std::f64::consts::TAU
-                );
+                let (u, v) = (DVec2::from_angle(*angle), DVec2::from_angle(angle + std::f64::consts::FRAC_PI_2));
+                let pts: Vec<DVec2> = (0..96)
+                    .map(|k| {
+                        let t = std::f64::consts::TAU * f64::from(k) / 96.0;
+                        *center + u * (rx * t.cos()) + v * (ry * t.sin())
+                    })
+                    .collect();
+                polyline(&mut out, &pts, true);
             }
             SketchEntity::Spline { points } => polyline(&mut out, &spline_points(points, 16), false),
             SketchEntity::ControlSpline { poles } => polyline(&mut out, &bspline_points(poles, 16), false),

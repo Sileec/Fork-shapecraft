@@ -9,7 +9,7 @@ use shapecraft_doc::{Body, ItemId, Pick, SketchEntity, project};
 use shapecraft_kernel::Mesh;
 
 use super::path_param;
-use super::shapr::{export_shapr, parasolid_parts};
+use super::shapr::export_shapr;
 use crate::cmd::CommandSpec;
 use crate::{EngineError, Params, Result, Session, formats};
 
@@ -554,27 +554,34 @@ fn export_glb(s: &mut Session, p: &Params) -> Result<Value> {
 /// Bodies as Parasolid parts (.x_b); several bodies go to one file each, named after the body.
 fn export_parasolid(s: &mut Session, p: &Params) -> Result<Value> {
     let path = path_param(p, "path")?;
-    let bodies: Vec<_> = s
+    let shapes: Vec<_> = s
         .doc
         .bodies
         .iter()
         .filter(|b| s.doc.item_shown(b.id) || p.bool_or("hidden", false))
-        .map(|b| Ok((b.name.clone(), crate::cmd::model::working_shape(s, b.id, false)?)))
+        .map(|b| crate::cmd::model::working_shape(s, b.id, false))
         .collect::<Result<Vec<_>>>()?;
-    let mut files = Vec::new();
-    let single = bodies.len() == 1;
-    for (name, shape) in bodies {
-        for (i, xt) in parasolid_parts(s, &shape)?.into_iter().enumerate() {
-            let out = if single && i == 0 {
-                path.clone()
-            } else {
-                let stem = path.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                let safe: String = name.chars().map(|c| if c.is_alphanumeric() || c == ' ' || c == '-' { c } else { '_' }).collect();
-                path.with_file_name(format!("{stem} - {safe}{}.x_b", if i > 0 { format!(" ({})", i + 1) } else { String::new() }))
-            };
-            write_file(&out, &xt)?;
-            files.push(out);
+    // One file with every body, as the format allows (a list of parts): text for .x_t, binary otherwise.
+    let mut bodies: Vec<Vec<shapecraft_kernel::brep::Brep>> = Vec::new();
+    for shape in &shapes {
+        let parts = s.kernel.to_brep(shape)?;
+        // A body of several separate solids stays one body (a solid region per piece), as it came in.
+        if parts.len() > 1 && parts.iter().all(|b| b.kind == shapecraft_kernel::brep::BodyKind::Solid) {
+            bodies.push(parts);
+        } else {
+            bodies.extend(parts.into_iter().map(|b| vec![b]));
         }
     }
-    Ok(json!({ "files": files }))
+    if bodies.is_empty() {
+        return Err(EngineError::NotAvailable("there are no bodies to export".into()));
+    }
+    let text = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("x_t") || e.eq_ignore_ascii_case("xmt_txt"));
+    let format = if text { shapecraft_xt::Format::Text } else { shapecraft_xt::Format::Binary };
+    let bad = |e: shapecraft_xt::Error| EngineError::BadParams(format!("can't write these bodies as Parasolid: {e}"));
+    let bytes = match bodies.as_slice() {
+        [one] if one.len() == 1 => shapecraft_xt::write_body(&one[0], format).map_err(bad)?,
+        _ => shapecraft_xt::write_parts(&bodies, format).map_err(bad)?,
+    };
+    write_file(&path, &bytes)?;
+    Ok(json!({ "files": [path], "bodies": bodies.len() }))
 }

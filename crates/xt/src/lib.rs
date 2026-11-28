@@ -11,7 +11,7 @@ pub mod write;
 
 pub use model::{Body, Mesh, bodies};
 pub use read::{Format, Node, Val, XtFile, parse};
-pub use write::{AttrField, FaceAttribute, write_body, write_body_with_attributes, write_file, write_solids};
+pub use write::{AttrField, FaceAttribute, write_body, write_body_with_attributes, write_file, write_parts, write_solids};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

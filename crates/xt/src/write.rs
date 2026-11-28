@@ -875,6 +875,64 @@ pub fn write_body_with_attributes(b: &Brep, format: Format, attrs: &[(usize, Fac
     Ok(encode(format, MODELLER, SCHEMA, Some(MAX_TYPES), &g.defs, &nodes))
 }
 
+/// One part file holding several bodies, as a list of parts (its root a pointer list naming each BODY). Each
+/// entry is one body: a single B-rep, or several solids joined into one body (as [`write_solids`]).
+pub fn write_parts(bodies: &[Vec<Brep>], format: Format) -> Result<Vec<u8>> {
+    if bodies.is_empty() {
+        return Err(Error::Bad("no bodies to write".into()));
+    }
+    let mut graphs = Vec::new();
+    for parts in bodies {
+        graphs.push(match parts.as_slice() {
+            [one] => body_graph(one)?,
+            [] => return Err(Error::Bad("an empty body".into())),
+            many => {
+                if many.iter().any(|p| p.kind != BodyKind::Solid) {
+                    return Err(Error::Bad("only solids are joined into one body".into()));
+                }
+                let (b, pieces) = merge(many);
+                body_graph_pieces(&b, Some(&pieces))?
+            }
+        });
+    }
+    // Node 1 is the list; each body's nodes follow, their pointers moved past the ones before.
+    let mut all: Vec<(u16, Vec<Val>)> = Vec::new();
+    let mut roots = Vec::new();
+    let mut offset = 1u32;
+    for g in &graphs {
+        roots.push(Val::Ptr(offset + 1));
+        let shift = |v: &Val| -> Val {
+            fn go(v: &Val, by: u32) -> Val {
+                match v {
+                    Val::Ptr(0) => Val::Ptr(0),
+                    Val::Ptr(n) => Val::Ptr(n + by),
+                    Val::Arr(a) => Val::Arr(a.iter().map(|x| go(x, by)).collect()),
+                    other => other.clone(),
+                }
+            }
+            go(v, offset)
+        };
+        for (ty, fields) in &g.nodes {
+            all.push((*ty, fields.iter().map(shift).collect()));
+        }
+        offset += g.nodes.len() as u32;
+    }
+    let defs = schema::base();
+    let n = roots.len() as i64;
+    let mut root_fields: Vec<Val> = Vec::new();
+    let def = defs.get(&POINTER_LIS_BLOCK).ok_or_else(|| Error::Bad("no layout for a pointer list".into()))?;
+    for f in &def.fields {
+        root_fields.push(match f.name.as_str() {
+            "n_entries" => Val::Int(n),
+            "entries" => Val::Arr(roots.clone()),
+            _ => Val::Ptr(0),
+        });
+    }
+    let mut nodes: Vec<(u16, u32, &[Val])> = vec![(POINTER_LIS_BLOCK, 1, root_fields.as_slice())];
+    nodes.extend(all.iter().enumerate().map(|(i, (ty, f))| (*ty, i as u32 + 2, f.as_slice())));
+    Ok(encode(format, MODELLER, SCHEMA, Some(MAX_TYPES), &defs, &nodes))
+}
+
 /// A part file holding one solid.
 pub fn write_body(b: &Brep, format: Format) -> Result<Vec<u8>> {
     let g = body_graph(b)?;

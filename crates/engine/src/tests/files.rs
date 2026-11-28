@@ -338,8 +338,9 @@ fn files_without_an_extension_are_told_apart_by_their_contents() {
     s.execute("export_parasolid", &json!({"path": dir.join("part")})).unwrap();
     for name in ["project", "part"] {
         let mut t = session();
-        let got = t.execute("import_file", &json!({"path": dir.join(name)})).unwrap().value;
-        assert_eq!(got["bodies"].as_array().map(Vec::len), Some(1), "{name}");
+        t.execute("import_file", &json!({"path": dir.join(name)})).unwrap();
+        // (A plain extrude in a .shapr comes back as its own step, made right after the import itself.)
+        assert_eq!(t.doc.bodies.len(), 1, "{name}");
         assert!((volume(&mut t) - 500.0).abs() < 1e-6, "{name}");
     }
     let _ = std::fs::remove_dir_all(&dir);
