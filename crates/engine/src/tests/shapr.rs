@@ -815,16 +815,25 @@ fn shapr_plain_extrudes_go_out_as_extrudes() {
     let r = s.execute("sketch", &json!({"plane": "xy"})).unwrap().value;
     s.execute("slot", &json!({"a": [60, 10], "b": [90, 10], "radius": 6})).unwrap();
     s.execute("exit_sketching", &json!({})).unwrap();
-    s.execute("extrude", &json!({"distance": 5, "sketch": r["sketch"], "region": 0, "sides": "symmetric"})).unwrap();
+    s.execute("extrude", &json!({"distance": 5, "sketch": r["sketch"], "region": 0, "sides": "symmetric", "draft": 3})).unwrap();
+    // A plate with two round holes.
+    let r = s.execute("sketch", &json!({"plane": "xy"})).unwrap().value;
+    s.execute("rectangle", &json!({"corner": [0, -60], "opposite": [60, -20]})).unwrap();
+    s.execute("circle", &json!({"center": [12, -48], "radius": 4})).unwrap();
+    s.execute("circle", &json!({"center": [48, -48], "radius": 4})).unwrap();
+    s.execute("exit_sketching", &json!({})).unwrap();
+    let plate = s.doc.sketch(shapecraft_doc::ItemId(r["sketch"].as_u64().unwrap())).unwrap();
+    let ring = plate.regions().iter().max_by(|a, b| a.area.total_cmp(&b.area)).unwrap().index;
+    s.execute("extrude", &json!({"distance": 8, "sketch": r["sketch"], "region": ring})).unwrap();
     let r = s.execute("sketch", &json!({"plane": "xy"})).unwrap().value;
     s.execute("rectangle", &json!({"corner": [0, 60], "opposite": [20, 80]})).unwrap();
     s.execute("exit_sketching", &json!({})).unwrap();
     let block = s.execute("extrude", &json!({"distance": 12, "sketch": r["sketch"], "region": 0})).unwrap().value["body"].as_u64().unwrap();
     s.execute("fillet", &json!({"radius": 1, "body": block, "edges": [0]})).unwrap();
     let out = s.execute("export_shapr", &json!({"path": dir.join("a.shapr")})).unwrap().value;
-    assert_eq!((out["extrudes"].as_u64(), out["imported"].as_u64()), (Some(2), Some(1)), "{out}");
+    assert_eq!((out["extrudes"].as_u64(), out["imported"].as_u64()), (Some(3), Some(1)), "{out}");
     let read = shapecraft_shapr::Project::read(&shapecraft_shapr::ShaprFile::read(&dir.join("a.shapr")).unwrap()).unwrap();
-    assert_eq!(read.steps.iter().filter(|st| st.op == "Extrude").count(), 2);
+    assert_eq!(read.steps.iter().filter(|st| st.op == "Extrude").count(), 3);
     // The file alone, as another app would read it.
     let mut file = shapecraft_shapr::ShaprFile::read(&dir.join("a.shapr")).unwrap();
     let db = file.db().unwrap();
@@ -837,7 +846,7 @@ fn shapr_plain_extrudes_go_out_as_extrudes() {
     volumes.sort_by(f64::total_cmp);
     let mut want: Vec<f64> = s.doc.bodies.iter().map(|b| s.kernel.mass_props(&b.shape).unwrap().volume).collect();
     want.sort_by(f64::total_cmp);
-    assert_eq!(volumes.len(), 3);
+    assert_eq!(volumes.len(), 4, "{volumes:?} vs {want:?}");
     for (a, b) in volumes.iter().zip(&want) {
         assert!((a - b).abs() < 1e-6 * b, "{volumes:?} vs {want:?}");
     }

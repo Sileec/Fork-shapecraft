@@ -255,6 +255,8 @@ pub struct ExtrudeStep {
     /// The profile's outer loop as sketch curve ids, and whether it has holes.
     pub outline: Vec<i64>,
     pub holes: bool,
+    /// The curves of the profile's holes (inner loops), when it has any.
+    pub hole_curves: Vec<i64>,
     /// The body's item (name, colour, visibility) when the step anchors one.
     pub item: Option<Item>,
     /// Whether a later step works on what this one made (a move, a fillet…): then the step alone doesn't give
@@ -1070,6 +1072,7 @@ fn extrudes(c: &rusqlite::Connection, steps: &[Step], items: &[Item]) -> Result<
             symmetric: sides == 1,
             outline,
             holes,
+            hole_curves: hole_curves.clone(),
             item,
             used_later,
             fillet,

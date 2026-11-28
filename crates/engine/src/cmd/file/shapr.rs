@@ -184,7 +184,7 @@ pub(super) fn import_shapr(s: &mut Session, path: &std::path::Path) -> Result<Va
     // A file Shapr3D hasn't opened since we wrote it keeps no solids for its own steps (Shapr3D rebuilds them): its
     // simple extrudes are redone from their profiles instead, or those bodies would be missing.
     if linking && !project.bodies.iter().any(|b| b.partition.is_some()) {
-        for e in project.extrudes.iter().filter(|e| !e.holes && !e.used_later && !project.bodies.iter().any(|b| b.step == Some(e.node))) {
+        for e in project.extrudes.iter().filter(|e| !e.used_later && !project.bodies.iter().any(|b| b.step == Some(e.node))) {
             let Some((sketch, region)) = profile_region(s, e, &curve_entity) else { continue };
             redone += 1;
             if !s.replaying {
@@ -664,13 +664,20 @@ fn profile_region(
     e: &shapecraft_shapr::ExtrudeStep,
     curve_entity: &std::collections::HashMap<i64, (shapecraft_doc::ItemId, u32)>,
 ) -> Option<(shapecraft_doc::ItemId, u32)> {
-    let picked: Vec<(shapecraft_doc::ItemId, u32)> = e.outline.iter().map(|c| curve_entity.get(c).copied()).collect::<Option<_>>()?;
+    let picked: Vec<(shapecraft_doc::ItemId, u32)> =
+        e.outline.iter().chain(&e.hole_curves).map(|c| curve_entity.get(c).copied()).collect::<Option<_>>()?;
     let sketch = picked.first()?.0;
     let sk = s.doc.sketch(sketch)?;
     let mut alone = Sketch::new(sk.id, String::new(), sk.plane, None);
     alone.entities = picked.iter().filter_map(|(_, i)| sk.entities.get(*i as usize).cloned()).collect();
     let cells = crate::compute_regions(s.kernel.as_ref(), &alone);
-    let [cell] = cells.as_slice() else { return None };
+    // With holes, the profile is the cell that has them all (the holes themselves are cells too).
+    let cell = if e.holes {
+        cells.iter().max_by_key(|c| c.loops().len())?
+    } else {
+        let [cell] = cells.as_slice() else { return None };
+        cell
+    };
     let close = |a: f64, b: f64| (a - b).abs() <= 1e-6 * a.abs().max(b.abs()).max(1.0);
     let region = sk
         .regions()
@@ -1281,13 +1288,13 @@ fn exported_constraints(sk: &Sketch, written: &[Option<Written>]) -> Vec<shapecr
     out
 }
 
-/// A profile loop (curve id, runs along the loop), the distance and whether it goes both ways.
-type NativeExtrude = (Vec<(i64, bool)>, f64, bool);
+/// The profile's outer loop and its holes (curve id, runs along the loop), the distance and whether it goes both ways.
+type NativeExtrude = (Vec<(i64, bool)>, Vec<Vec<(i64, bool)>>, f64, bool, f64);
 
 /// A body this project made with one Extrude of one sketch profile and nothing since, as Shapr3D's own Extrude:
-/// the profile's outer loop as (curve id, runs along the loop) going counter-clockwise, the distance and whether it
-/// goes both ways. `None` for anything else (a hole in the profile, a draft, several profiles, a body changed
-/// after, a profile not made of whole curves), which goes as the body itself.
+/// the profile's loops of whole curves (outer counter-clockwise, holes clockwise), the distance, whether it goes
+/// both ways and the draft. `None` for anything else (several profiles, a body changed after, a profile not made of
+/// whole curves), which goes as the body itself.
 fn native_extrude(
     s: &Session,
     touches: Option<&[Vec<shapecraft_doc::ItemId>]>,
@@ -1324,44 +1331,74 @@ fn native_extrude(
         feature.fields.iter().find(|f| f.key == key).map(|f| crate::history::value(step, f, &s.doc.variables))
     };
     let distance = field("distance")?;
-    if field("draft").unwrap_or(0.0).abs() > 1e-12 || !distance.is_finite() || distance.abs() < 1e-9 {
+    let draft = field("draft").unwrap_or(0.0);
+    if !distance.is_finite() || distance.abs() < 1e-9 || !draft.is_finite() || draft.abs() >= 89.0 {
         return None;
     }
     let symmetric = p.get("sides").and_then(Value::as_str) == Some("symmetric");
     let sk = s.doc.sketch(sketch)?;
     let reg = sk.regions().iter().find(|r| r.index == region)?;
     let loops = reg.loops();
-    let [outer] = loops.as_slice() else { return None };
-    // The body is that profile pulled straight: its volume says so.
-    let volume = s.kernel.mass_props(&s.doc.body(body)?.shape).ok()?.volume;
-    let want = reg.area * distance.abs() * if symmetric { 2.0 } else { 1.0 };
-    if (volume - want).abs() > 1e-6 * want.max(1.0) {
+    if loops.is_empty() || loops.len() > 200 {
         return None;
     }
+    // The body is that profile pulled straight: its volume says so.
+    // (With no draft: the area pulled straight; a drafted one is trusted to its own step.)
+    if draft.abs() < 1e-12 {
+        let volume = s.kernel.mass_props(&s.doc.body(body)?.shape).ok()?.volume;
+        let want = reg.area * distance.abs() * if symmetric { 2.0 } else { 1.0 };
+        if (volume - want).abs() > 1e-6 * want.max(1.0) {
+            return None;
+        }
+    }
     let (out, ids) = written.get(&sketch)?;
-    let size = outer.iter().flat_map(|s| s.iter()).fold(1.0_f64, |m, p| m.max(p.abs().max_element()));
+    let size = loops.iter().flatten().flat_map(|s| s.iter()).fold(1.0_f64, |m, p| m.max(p.abs().max_element()));
+    let samples: Vec<Option<Vec<glam::DVec2>>> = out.curves.iter().map(curve_samples).collect();
+    let mut used = std::collections::HashSet::new();
+    let mut fins = Vec::new();
+    for (k, lp) in loops.iter().enumerate() {
+        // The outer loop runs counter-clockwise, holes clockwise.
+        let fin = loop_fins(lp, &samples, ids, size, k == 0)?;
+        if fin.iter().any(|f| !used.insert(f.0)) {
+            return None;
+        }
+        fins.push(fin);
+    }
+    let outer = fins.remove(0);
+    // Same sign there (checked: a 5° draft makes the same volume on both sides).
+    Some((outer, fins, distance, symmetric, draft.to_radians()))
+}
+
+/// One boundary loop of a region as the written curves that lie on it, chained end to end and turned to run
+/// counter-clockwise (`ccw`) or clockwise: (curve id, whether the curve runs along the loop). `None` when the loop
+/// isn't made of whole curves.
+fn loop_fins(
+    lp: &[[glam::DVec2; 2]],
+    samples: &[Option<Vec<glam::DVec2>>],
+    ids: &[Option<i64>],
+    size: f64,
+    ccw: bool,
+) -> Option<Vec<(i64, bool)>> {
     let on_loop = |p: glam::DVec2| {
-        outer.iter().any(|[a, b]| {
+        lp.iter().any(|[a, b]| {
             let d = *b - *a;
             let t = ((p - *a).dot(d) / d.length_squared().max(1e-300)).clamp(0.0, 1.0);
             p.distance(*a + d * t) <= 2e-3 * size
         })
     };
-    // Curves lying on the loop, each sampled from start to end.
     let mut pieces: Vec<(i64, Vec<glam::DVec2>)> = Vec::new();
-    for (k, c) in out.curves.iter().enumerate() {
-        let Some(pts) = curve_samples(c) else { continue };
+    for (k, pts) in samples.iter().enumerate() {
+        let Some(pts) = pts else { continue };
         if pts.iter().all(|&p| on_loop(p)) {
-            pieces.push((ids.get(k).copied().flatten()?, pts));
+            pieces.push((ids.get(k).copied().flatten()?, pts.clone()));
         }
     }
-    // Chain them end to end into one closed loop.
     let first = pieces.first()?.clone();
-    let mut chain = vec![(first.0, true, first.1.clone())];
+    let mut chain = vec![(first.0, true, first.1)];
     let mut left: Vec<(i64, Vec<glam::DVec2>)> = pieces[1..].to_vec();
     let close = |a: glam::DVec2, b: glam::DVec2| a.distance(b) <= 1e-6 * size;
     while let Some(&end) = chain.last().and_then(|c| c.2.last()) {
-        let Some(k) = left.iter().position(|(_, p)| close(p[0], end) || close(*p.last().unwrap_or(&p[0]), end)) else { break };
+        let Some(k) = left.iter().position(|(_, p)| close(p[0], end) || p.last().is_some_and(|q| close(*q, end))) else { break };
         let (id, pts) = left.remove(k);
         if close(pts[0], end) {
             chain.push((id, true, pts));
@@ -1375,15 +1412,16 @@ fn native_extrude(
     }
     let ring: Vec<glam::DVec2> = chain.iter().flat_map(|c| c.2[..c.2.len() - 1].iter().copied()).collect();
     let area = ring.iter().zip(ring.iter().cycle().skip(1)).map(|(a, b)| a.perp_dot(*b)).sum::<f64>() / 2.0;
-    if (area.abs() - reg.area).abs() > 2e-3 * reg.area.max(1e-9) {
+    let want = (lp.iter().map(|[a, b]| a.perp_dot(*b)).sum::<f64>() / 2.0).abs();
+    if (area.abs() - want).abs() > 2e-3 * want.max(1e-9) {
         return None;
     }
     let mut fins: Vec<(i64, bool)> = chain.iter().map(|c| (c.0, c.1)).collect();
-    if area < 0.0 {
+    if (area > 0.0) != ccw {
         fins.reverse();
         fins.iter_mut().for_each(|f| f.1 = !f.1);
     }
-    Some((fins, distance, symmetric))
+    Some(fins)
 }
 
 /// Points along a written curve from its start to its end (a circle all the way round, ending where it began).
@@ -1761,8 +1799,8 @@ pub(super) fn export_shapr(s: &mut Session, p: &Params) -> Result<Value> {
             Out::Body(i) => {
                 let (id, name, shape, look) = &bodies[i];
                 let folder = folder_path(s, *id);
-                if let Some((fins, distance, symmetric)) = native_extrude(s, touches.as_deref(), *id, &written_sketches) {
-                    w.add_extrude(&fins, distance, symmetric, name, &folder, *look).map_err(bad)?;
+                if let Some((fins, holes, distance, symmetric, draft)) = native_extrude(s, touches.as_deref(), *id, &written_sketches) {
+                    w.add_extrude(&fins, &holes, distance, symmetric, draft, name, &folder, *look).map_err(bad)?;
                     extrudes += 1;
                     continue;
                 }

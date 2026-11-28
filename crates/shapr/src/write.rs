@@ -1189,21 +1189,35 @@ impl Writer {
     /// whether the curve runs along the loop, which goes counter-clockwise), `distance` mm along the sketch normal
     /// (each way when `symmetric`), no draft. Shapr3D builds the body when it opens the file, and the step stays
     /// editable there. Returns the step.
+    /// `holes`: the profile's inner loops, each running clockwise; `draft` in radians.
+    #[allow(clippy::too_many_arguments)]
     pub fn add_extrude(
         &mut self,
         fins: &[(i64, bool)],
+        holes: &[Vec<(i64, bool)>],
         distance: f64,
         symmetric: bool,
+        draft: f64,
         name: &str,
         folder: &[String],
         look: Look,
     ) -> Result<i64> {
-        let mut edges = Vec::new();
-        for &(curve, sense) in fins {
-            let n = self.name(2, serde_json::json!({ "curveID": curve }))?;
-            edges.push(serde_json::json!({ "originalEdgesWithSense": [{ "originalEdgeOrCurve": n, "sense": sense, "startParam": null, "endParam": null }] }));
+        let fin_json = |w: &mut Self, lp: &[(i64, bool)]| -> Result<Vec<serde_json::Value>> {
+            let mut edges = Vec::new();
+            for &(curve, sense) in lp {
+                let n = w.name(2, serde_json::json!({ "curveID": curve }))?;
+                edges.push(
+                    serde_json::json!({ "originalEdgesWithSense": [{ "originalEdgeOrCurve": n, "sense": sense, "startParam": null, "endParam": null }] }),
+                );
+            }
+            Ok(edges)
+        };
+        let outer = fin_json(self, fins)?;
+        let mut inner = Vec::new();
+        for h in holes {
+            inner.push(fin_json(self, h)?);
         }
-        let filling = self.name(3, serde_json::json!({ "fins": edges, "finsOfInnerLoops": [] }))?;
+        let filling = self.name(3, serde_json::json!({ "fins": outer, "finsOfInnerLoops": inner }))?;
         let profile = self.name(19, serde_json::json!({ "wrappedName": filling, "kind": 0 }))?;
         let names = |n: i64| param(list(vec![Value::from(9), list(vec![list(vec![list(vec![Value::from(7), Value::from(n)])])])]));
         let length = |v: f64| param(list(vec![Value::from(12), list(vec![list(vec![Value::from(1), Value::from(1)]), Value::F64(v)])]));
@@ -1214,7 +1228,7 @@ impl Writer {
         let values = vec![
             names(profile),
             length(distance / 1000.0),
-            angle(0.0),
+            angle(draft),
             unset(),
             int(0),
             int(0),
