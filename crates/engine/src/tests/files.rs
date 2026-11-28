@@ -144,7 +144,8 @@ fn mesh_and_iges_exports_round_trip() {
         assert!((v - 1000.0).abs() < 1e-3, "{file}: {v}");
         assert_eq!(info["bodies"][0]["mesh"].as_bool().unwrap_or(false), *file != "p.igs", "{file}");
     }
-    assert_eq!(s.doc.bodies.last().unwrap().name, "Mesh body 01");
+    // The OBJ's group, named after the body (OBJ group names have no spaces).
+    assert_eq!(s.doc.bodies.last().unwrap().name, "Body_01");
     assert_eq!(s.doc.folders.last().unwrap().name, "p.obj");
     // Drawings come in as a sketch named after the file, with regions.
     std::fs::write(dir.join("plate.svg"), r#"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" viewBox="0 0 40 20"><rect width="40" height="20"/><circle cx="20" cy="10" r="5"/></svg>"#).unwrap();
@@ -611,5 +612,38 @@ fn step_curves_come_in_as_sketches() {
     let mut t = super::session();
     let _ = t.execute("import_file", &json!({"path": path, "heal": {"curves": false}}));
     assert!(t.doc.sketches.is_empty());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// An OBJ written in metres with a group per body and coloured vertices (as some CAD apps write them) comes in as
+/// one coloured mesh body per group, at its real size.
+#[test]
+fn obj_groups_become_bodies_and_metres_are_recognised() {
+    let dir = std::env::temp_dir().join(format!("shapecraft-obj-groups-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut text = String::new();
+    let mut base = 0;
+    for (g, x0, color) in [("Body_01", 0.0, "1 0 0"), ("Body_02", 0.05, "0 0 1")] {
+        text += &format!("g {g}\n");
+        for (x, y, z) in [(0.0, 0.0, 0.0), (0.01, 0.0, 0.0), (0.0, 0.01, 0.0), (0.0, 0.0, 0.01)] {
+            text += &format!("v {} {y} {z} {color}\n", x0 + x);
+        }
+        for f in [[1, 3, 2], [1, 2, 4], [1, 4, 3], [2, 3, 4]] {
+            text += &format!("f {} {} {}\n", base + f[0], base + f[1], base + f[2]);
+        }
+        base += 4;
+    }
+    std::fs::write(dir.join("two.obj"), text).unwrap();
+    let mut s = session();
+    let out = s.execute("import_file", &json!({"path": dir.join("two.obj")})).unwrap().value;
+    assert_eq!(out["units"], "m");
+    assert_eq!(s.doc.bodies.len(), 2);
+    assert_eq!(s.doc.bodies[0].name, "Body_01");
+    let red = s.doc.bodies[0].appearance.as_ref().unwrap().color;
+    assert!((red[0] - 1.0).abs() < 1e-6 && red[2].abs() < 1e-6);
+    // A 10 mm corner each (10³/6 mm³).
+    let info = s.execute("inspect", &json!({"faces": false})).unwrap().value;
+    let v = info["bodies"][1]["volume_mm3"].as_f64().unwrap_or(0.0);
+    assert!((v.abs() - 1000.0 / 6.0).abs() < 1e-3, "{v}");
     let _ = std::fs::remove_dir_all(&dir);
 }

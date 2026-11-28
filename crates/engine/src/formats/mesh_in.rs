@@ -104,3 +104,81 @@ pub fn read_obj(text: &str) -> Result<Triangles, String> {
     }
     Ok((pts, tris))
 }
+
+/// One group (`g` / `o`) of an OBJ file: its name, triangles over the file's vertices, and its colour when the
+/// vertices carry colours (`v x y z r g b`, averaged).
+pub struct ObjGroup {
+    pub name: Option<String>,
+    pub triangles: Vec<[u32; 3]>,
+    pub color: Option<[f32; 3]>,
+}
+
+/// An OBJ file's vertices and its faces by group (a file with no groups is one group).
+pub fn read_obj_groups(text: &str) -> Result<(Vec<DVec3>, Vec<ObjGroup>), String> {
+    let mut pts = Vec::new();
+    let mut colors: Vec<Option<[f32; 3]>> = Vec::new();
+    let mut groups: Vec<ObjGroup> = vec![ObjGroup { name: None, triangles: Vec::new(), color: None }];
+    let mut total = 0usize;
+    for line in text.lines() {
+        let mut it = line.split_whitespace();
+        match it.next() {
+            Some("v") => {
+                let v: Vec<f64> = it.take(6).filter_map(|w| w.parse().ok()).collect();
+                if v.len() < 3 {
+                    return Err("the OBJ file has a broken vertex".into());
+                }
+                pts.push(finite(DVec3::new(v[0], v[1], v[2]))?);
+                colors.push(
+                    (v.len() == 6).then(|| [v[3] as f32, v[4] as f32, v[5] as f32]).filter(|c| c.iter().all(|x| (0.0..=1.0).contains(x))),
+                );
+            }
+            Some("g" | "o") => {
+                let name: String = it.collect::<Vec<_>>().join(" ");
+                if groups.last().is_some_and(|g| g.triangles.is_empty()) {
+                    groups.pop();
+                }
+                if groups.len() >= 20_000 {
+                    return Err("the OBJ file has too many groups".into());
+                }
+                groups.push(ObjGroup {
+                    name: (!name.is_empty()).then_some(name.chars().take(200).collect()),
+                    triangles: Vec::new(),
+                    color: None,
+                });
+            }
+            Some("f") => {
+                let n = pts.len() as i64;
+                let mut face = Vec::new();
+                for w in it {
+                    let i: i64 = w.split('/').next().and_then(|s| s.parse().ok()).ok_or("the OBJ file has a broken face")?;
+                    let i = if i < 0 { n + i } else { i - 1 };
+                    if i < 0 || i >= n {
+                        return Err("the OBJ file has a face index out of range".into());
+                    }
+                    face.push(i as u32);
+                }
+                let Some(g) = groups.last_mut() else { continue };
+                for k in 1..face.len().saturating_sub(1) {
+                    g.triangles.push([face[0], face[k], face[k + 1]]);
+                }
+                total += face.len().saturating_sub(2);
+                if total > MAX_IMPORT_TRIANGLES {
+                    return Err(too_big());
+                }
+            }
+            _ => {}
+        }
+    }
+    groups.retain(|g| !g.triangles.is_empty());
+    if groups.is_empty() {
+        return Err("the OBJ file has no faces".into());
+    }
+    for g in &mut groups {
+        let used: Vec<[f32; 3]> = g.triangles.iter().flatten().filter_map(|&i| colors.get(i as usize).copied().flatten()).collect();
+        if !used.is_empty() {
+            let n = used.len() as f32;
+            g.color = Some(used.iter().fold([0.0; 3], |a, c| [a[0] + c[0] / n, a[1] + c[1] / n, a[2] + c[2] / n]));
+        }
+    }
+    Ok((pts, groups))
+}

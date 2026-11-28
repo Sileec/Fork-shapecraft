@@ -212,7 +212,23 @@ fn import_file(s: &mut Session, p: &Params) -> Result<Value> {
         other => return Err(EngineError::BadParams(format!("units is mm, cm, m, in or ft, not {other:?}"))),
     };
     let before: Vec<ItemId> = s.doc.bodies.iter().map(|b| b.id).collect();
-    let out = import_any(s, p)?;
+    let mut out = import_any(s, p)?;
+    // An OBJ with no units given whose whole model is under one unit across is taken as metres (CAD apps write
+    // OBJ in metres; a part under 1 mm overall is far less likely).
+    let ext = path_param(p, "path")?.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+    let mut factor = factor;
+    if ext == "obj" && p.opt_str("units").is_none() {
+        let new: Vec<ItemId> = s.doc.bodies.iter().map(|b| b.id).filter(|id| !before.contains(id)).collect();
+        let extent = new
+            .iter()
+            .filter_map(|id| s.doc.body(*id))
+            .filter_map(|b| crate::cmd::model::body_box(s, b).ok())
+            .fold(0.0_f64, |m, bx| m.max((bx.max - bx.min).max_element()));
+        if extent > 0.0 && extent < 1.0 {
+            factor = 1000.0;
+            out["units"] = json!("m");
+        }
+    }
     if factor != 1.0 {
         let ext = path_param(p, "path")?.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
         if !matches!(ext.as_str(), "stl" | "obj") {
@@ -318,13 +334,31 @@ fn import_any(s: &mut Session, p: &Params) -> Result<Value> {
             s.selection.clear();
             Ok(json!({ "bodies": ids.iter().map(|i| i.0).collect::<Vec<_>>(), "folder": folder, "repair_cut": cut }))
         }
-        "stl" | "obj" => {
+        "obj" => {
             let bytes = read_capped(&path)?;
-            let (pts, tris) = if ext == "stl" {
-                formats::read_stl(&bytes).map_err(bad)?
-            } else {
-                formats::read_obj(&String::from_utf8_lossy(&bytes)).map_err(bad)?
-            };
+            let (pts, groups) = formats::read_obj_groups(&String::from_utf8_lossy(&bytes)).map_err(bad)?;
+            // Each group a mesh body of its own, named and coloured as the file has it.
+            let mut ids = Vec::new();
+            for g in groups {
+                let (gp, idx) = formats::weld(&pts, &g.triangles);
+                let Some(facets) = shapecraft_doc::Facets::new(gp, &idx) else { continue };
+                let name = g.name.unwrap_or_else(|| format!("Mesh body {:02}", ids.len() + 1));
+                let id = crate::cmd::model::add_mesh_body(s, facets, name)?;
+                if let (Some(color), Some(b)) = (g.color, s.doc.body_mut(id)) {
+                    b.appearance = Some(shapecraft_doc::Appearance { name: "Imported Color".into(), color, ..Default::default() });
+                }
+                ids.push(id);
+            }
+            if ids.is_empty() {
+                return Err(EngineError::BadParams(format!("{} has no usable triangles", path.display())));
+            }
+            let folder = file_folder(s, &path, &ids);
+            s.selection.clear();
+            Ok(json!({ "bodies": ids.iter().map(|i| i.0).collect::<Vec<_>>(), "folder": folder, "mesh": true }))
+        }
+        "stl" => {
+            let bytes = read_capped(&path)?;
+            let (pts, tris) = formats::read_stl(&bytes).map_err(bad)?;
             // Kept as a mesh body, in a folder named after the file, "Mesh body 01".
             let (pts, idx) = formats::weld(&pts, &tris);
             let facets = shapecraft_doc::Facets::new(pts, &idx)
