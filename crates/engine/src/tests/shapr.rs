@@ -662,3 +662,33 @@ fn shapr_control_point_curves_come_in() {
     assert!(rest.iter().all(|(i, _)| k.construction.contains(&(*i as u32))));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Construction planes and axes go out as Shapr3D's fixed plane and two-point axis steps and come back from them
+/// (before Shapr3D has saved the file, which then has no solid for them).
+#[test]
+fn shapr_planes_and_axes_go_out_and_come_back() {
+    let dir = std::env::temp_dir().join(format!("shapecraft-shapr-planes-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("rectangle", &json!({"corner": [0, 0], "opposite": [40, 30]})).unwrap();
+    let sk = s.active_sketch.unwrap();
+    s.execute("extrude", &json!({"distance": 10, "sketch": sk.0, "region": 0})).unwrap();
+    s.execute("offset_plane", &json!({"from": "xy", "distance": 25})).unwrap();
+    s.execute("axis_along_edge", &json!({"body": s.doc.bodies[0].id.0, "edge": 0})).unwrap();
+    let (plane, axis) = (s.doc.planes[0].clone(), s.doc.axes[0].clone());
+    let out = s.execute("export_shapr", &json!({"path": dir.join("a.shapr")})).unwrap().value;
+    assert_eq!(out["construction"], 2);
+    let mut t = session();
+    t.execute("import_file", &json!({"path": dir.join("a.shapr")})).unwrap();
+    assert_eq!((t.doc.planes.len(), t.doc.axes.len()), (1, 1));
+    let (p, a) = (&t.doc.planes[0], &t.doc.axes[0]);
+    assert_eq!(p.name, plane.name);
+    assert!(p.plane.origin.distance(plane.plane.origin) < 1e-9 && (p.size - plane.size).abs() < 1e-9);
+    assert!(p.plane.x.cross(p.plane.y).distance(plane.plane.x.cross(plane.plane.y)) < 1e-9);
+    assert!(a.origin.distance(axis.origin) < 1e-9 && a.dir.distance(axis.dir) < 1e-9 && (a.length - axis.length).abs() < 1e-9);
+    // Linked now: exporting again keeps the file's own plane and axis instead of adding them twice.
+    let again = t.execute("export_shapr", &json!({"path": dir.join("b.shapr")})).unwrap().value;
+    assert_eq!(again["construction"], 0);
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -532,6 +532,50 @@ impl Writer {
         Ok(step)
     }
 
+    /// A construction plane as Shapr3D's own fixed-frame plane step (`CreateCGPlane`): origin (mm), normal and x
+    /// direction, the square's side `size` (mm). It shows in Items and History like one made there.
+    pub fn add_plane(
+        &mut self,
+        name: &str,
+        origin: [f64; 3],
+        normal: [f64; 3],
+        x: [f64; 3],
+        size: f64,
+        hidden: bool,
+        folder: &[String],
+    ) -> Result<i64> {
+        let v = |a: [f64; 3]| list(a.into_iter().map(Value::F64).collect());
+        let frame = self.node(3, param(list(vec![Value::from(6), list(vec![v(origin.map(|c| c / 1000.0)), v(normal), v(x)])])))?;
+        let side = self.node(
+            3,
+            param(list(vec![Value::from(12), list(vec![list(vec![Value::from(1), Value::from(1)]), Value::F64(size / 1000.0)])])),
+        )?;
+        let step = self.add_step("Plane", "CreateCGPlane", vec![frame, side])?;
+        self.construction_item(step, name, hidden, folder)?;
+        Ok(step)
+    }
+
+    /// A construction axis as Shapr3D's two-point axis step (`CreateCGAxis`), its ends in mm.
+    pub fn add_axis(&mut self, name: &str, a: [f64; 3], b: [f64; 3], hidden: bool, folder: &[String]) -> Result<i64> {
+        let point = |p: [f64; 3]| param(list(vec![Value::from(5), list(p.into_iter().map(|c| Value::F64(c / 1000.0)).collect())]));
+        let (pa, pb) = (self.node(3, point(a))?, self.node(3, point(b))?);
+        let step = self.add_step("Axis", "CreateCGAxis", vec![pa, pb])?;
+        self.construction_item(step, name, hidden, folder)?;
+        Ok(step)
+    }
+
+    /// The item a construction step makes, named as Shapr3D names one: the step's body, its anchor and metadata.
+    fn construction_item(&mut self, step: i64, name: &str, hidden: bool, folder: &[String]) -> Result<()> {
+        let key = serde_json::json!({ "nodeID": step, "entropy": [0] });
+        let named = self.name(0, serde_json::json!({ "callKey": key, "qualifier": 4, "sourceTopologyNames": [] }))?;
+        let anchor = self.name(18, serde_json::json!({ "callKey": key, "nameToAnchor": named }))?;
+        self.db.conn.execute("INSERT INTO HistoryNameAnchoringPoints VALUES (?1, ?2)", (anchor, step))?;
+        self.meta(0, name, anchor)?;
+        self.meta(1, if hidden { "1" } else { "0" }, anchor)?;
+        let item = self.meta(3, "", anchor)?;
+        self.file_under(folder, &item.to_string(), 6)
+    }
+
     /// A parameter naming the body step `creator` made: [[[9, [[[7, name]]]]]].
     fn body_param(&mut self, creator: i64) -> Result<i64> {
         let prefix = self.name(1, serde_json::json!({ "callKeyPrefix": { "nodeID": creator, "entropyPrefix": [] }, "qualifier": 4 }))?;

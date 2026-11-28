@@ -855,6 +855,9 @@ pub struct ShaprLink {
     /// Sketches that came from the file: (ours, Shapr3D's sketch id, its circles then as (center, radius)).
     #[serde(default)]
     pub sketches: Vec<ShaprSketch>,
+    /// Construction planes and axes that came from the file (it keeps them; an export adds only new ones).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub construction: Vec<ItemId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

@@ -539,6 +539,10 @@ impl Project {
             p.patchable = false;
         }
         p.bodies.retain(|b| b.partition.is_none_or(|id| !gone.contains(&id)));
+        if !p.legacy {
+            let made = fixed_construction(c, &p.steps, &p.items, &p.bodies)?;
+            p.construction.extend(made);
+        }
         // Only bodies still in the model count as lost: a deleted body's partition stays in the file.
         p.unreadable = unreadable
             .into_iter()
@@ -579,6 +583,68 @@ pub(crate) const STASH_SCHEMA: &str =
 /// Imported bodies a later step moved or rebuilt, by item: their prototypes alone don't give them back.
 pub(crate) const ITEMS_SCHEMA: &str =
     "CREATE TABLE IF NOT EXISTS \"ShapeCraftItems\" (\"ItemNameID\" INTEGER NOT NULL, \"Body\" BLOB NOT NULL);";
+
+/// Planes and axes made by fixed-frame steps (`CreateCGPlane`, `CreateCGAxis`, as our exports write them) that the
+/// file has no solid for yet: it only gets one once Shapr3D has rebuilt and saved the project.
+fn fixed_construction(c: &rusqlite::Connection, steps: &[Step], items: &[Item], bodies: &[Body]) -> Result<Vec<Construction>> {
+    let num = |v: &Value| v.as_f64().filter(|x| x.is_finite() && x.abs() < 1e6);
+    let tagged = |v: &Value, tag: i64| -> Option<Value> {
+        let [Value::Array(a)] = v.as_array()?.as_slice() else { return None };
+        let [Value::Array(b)] = a.as_slice() else { return None };
+        match b.as_slice() {
+            [Value::Integer(t), inner] if t.as_i64() == Some(tag) => Some(inner.clone()),
+            _ => None,
+        }
+    };
+    let vec3 = |v: &Value| -> Option<[f64; 3]> {
+        let a = v.as_array()?;
+        Some([num(a.first()?)?, num(a.get(1)?)?, num(a.get(2)?)?])
+    };
+    let mm = |v: [f64; 3]| v.map(|x| x * MM);
+    let mut out = Vec::new();
+    for st in steps.iter().filter(|s| s.op == "CreateCGPlane" || s.op == "CreateCGAxis") {
+        if bodies.iter().any(|b| b.step == Some(st.node)) {
+            continue;
+        }
+        let anchors: Vec<i64> = {
+            let mut q = c.prepare("SELECT AnchoredNameID FROM HistoryNameAnchoringPoints WHERE HistoryTreeNodeID = ?1")?;
+            q.query_map([st.node], |r| r.get(0))?.flatten().collect()
+        };
+        let Some(item) = items.iter().find(|i| anchors.contains(&i.name_id)) else { continue };
+        let made = if st.op == "CreateCGPlane" {
+            (|| {
+                let frame = tagged(&st.params.first()?.1, 6)?;
+                let f = frame.as_array()?;
+                let (origin, normal, x) = (vec3(f.first()?)?, vec3(f.get(1)?)?, vec3(f.get(2)?)?);
+                let size = tagged(&st.params.get(1)?.1, 12)?.as_array()?.get(1).and_then(num)? * MM;
+                Some(Construction::Plane {
+                    name: item.name.clone(),
+                    hidden: item.hidden,
+                    origin: mm(origin),
+                    normal,
+                    x,
+                    size,
+                    item_name_id: item.name_id,
+                })
+            })()
+        } else {
+            (|| {
+                let a = vec3(&tagged(&st.params.first()?.1, 5)?)?;
+                let b = vec3(&tagged(&st.params.get(1)?.1, 5)?)?;
+                let (a, b) = (mm(a), mm(b));
+                Some(Construction::Axis {
+                    name: item.name.clone(),
+                    hidden: item.hidden,
+                    start: a,
+                    vector: [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+                    item_name_id: item.name_id,
+                })
+            })()
+        };
+        out.extend(made);
+    }
+    Ok(out)
+}
 
 /// The names a step's parameter uses ([7, name] anywhere in it).
 fn name_refs(v: &Value, out: &mut Vec<i64>) {

@@ -217,7 +217,12 @@ pub(super) fn import_shapr(s: &mut Session, path: &std::path::Path) -> Result<Va
                 extrude: None,
             });
         }
-        s.doc.shapr = Some(shapecraft_doc::ShaprLink { file: std::sync::Arc::new(bytes), bodies: refs, sketches: sketch_links });
+        s.doc.shapr = Some(shapecraft_doc::ShaprLink {
+            file: std::sync::Arc::new(bytes),
+            bodies: refs,
+            sketches: sketch_links,
+            construction: construction_ids.iter().map(|&i| shapecraft_doc::ItemId(i)).collect(),
+        });
     }
     s.selection = ids.iter().map(|&body| Pick::Body { body }).collect();
     // A file we wrote brings its own steps back, when it opens into an empty project (as Shapr3D's "New Project").
@@ -1311,6 +1316,29 @@ pub(super) fn export_shapr(s: &mut Session, p: &Params) -> Result<Value> {
             }
         }
     }
+    // Construction planes and axes made here, as Shapr3D's own fixed plane and two-point axis steps.
+    let from_file: std::collections::HashSet<shapecraft_doc::ItemId> = link.iter().flat_map(|l| l.construction.iter().copied()).collect();
+    let mut construction = 0;
+    for p in s.doc.planes.iter().filter(|p| !from_file.contains(&p.id)) {
+        let n = p.plane.x.cross(p.plane.y).normalize_or_zero();
+        if n == glam::DVec3::ZERO || !p.size.is_finite() {
+            continue;
+        }
+        let folder = folder_path(s, p.id);
+        let hidden = !s.doc.item_shown(p.id);
+        w.add_plane(&p.name, p.plane.origin.to_array(), n.to_array(), p.plane.x.to_array(), p.size, hidden, &folder).map_err(bad)?;
+        construction += 1;
+    }
+    for a in s.doc.axes.iter().filter(|a| !from_file.contains(&a.id)) {
+        let half = a.dir.normalize_or_zero() * (a.length / 2.0);
+        if half == glam::DVec3::ZERO || !half.is_finite() {
+            continue;
+        }
+        let folder = folder_path(s, a.id);
+        let hidden = !s.doc.item_shown(a.id);
+        w.add_axis(&a.name, (a.origin - half).to_array(), (a.origin + half).to_array(), hidden, &folder).map_err(bad)?;
+        construction += 1;
+    }
     let mut imported = 0;
     let bodies: Vec<_> = s
         .doc
@@ -1350,7 +1378,7 @@ pub(super) fn export_shapr(s: &mut Session, p: &Params) -> Result<Value> {
     let bytes = w.finish().map_err(bad)?;
     write_file(&path, &bytes)?;
     Ok(
-        json!({ "path": path, "imported": imported, "deleted": deleted, "renamed": renamed, "kept": kept.len(), "moved": moved, "restyled": restyled, "sketches_added": sketches_added, "sketches_updated": sketches_updated, "linked": link.is_some(), "history": kept_history }),
+        json!({ "path": path, "imported": imported, "deleted": deleted, "renamed": renamed, "kept": kept.len(), "moved": moved, "restyled": restyled, "sketches_added": sketches_added, "sketches_updated": sketches_updated, "construction": construction, "linked": link.is_some(), "history": kept_history }),
     )
 }
 
@@ -1462,6 +1490,21 @@ fn relink(s: &Session, imported: &shapecraft_doc::Document) -> Option<shapecraft
             None => false,
         }
     });
+    // Planes and axes the steps made again: matched by name and place.
+    link.construction = link
+        .construction
+        .iter()
+        .filter_map(|old| {
+            if let Some(p) = imported.planes.iter().find(|p| p.id == *old) {
+                let same = |q: &shapecraft_doc::ConstructionPlane| {
+                    q.name == p.name && q.plane.origin.distance(p.plane.origin) < 1e-6 && q.plane.x.distance(p.plane.x) < 1e-9
+                };
+                return s.doc.planes.iter().find(|q| same(q)).map(|q| q.id);
+            }
+            let a = imported.axes.iter().find(|a| a.id == *old)?;
+            s.doc.axes.iter().find(|q| q.name == a.name && q.origin.distance(a.origin) < 1e-6).map(|q| q.id)
+        })
+        .collect();
     link.sketches.retain_mut(|l| {
         let Some(old) = imported.sketch(l.sketch) else { return false };
         match s.doc.sketches.iter().find(|k| k.name == old.name && circles_of(k) == l.circles && k.entities.len() == old.entities.len()) {
