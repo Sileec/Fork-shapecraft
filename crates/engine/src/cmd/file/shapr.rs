@@ -1343,6 +1343,12 @@ pub(super) fn export_shapr(s: &mut Session, p: &Params) -> Result<Value> {
             }
         }
     }
+    // Every folder of ours, empty ones too (items filed below fill them).
+    for f in &s.doc.folders {
+        let mut path = folder_path(s, f.id);
+        path.extend(f.name.split(" / ").map(str::to_string));
+        w.ensure_folder(&path).map_err(bad)?;
+    }
     // Construction planes and axes made here, as Shapr3D's own fixed plane and two-point axis steps.
     let from_file: std::collections::HashSet<shapecraft_doc::ItemId> = link.iter().flat_map(|l| l.construction.iter().copied()).collect();
     let mut construction = 0;

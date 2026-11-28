@@ -414,7 +414,19 @@ impl Writer {
     }
 
     /// Adds `child` (folder id, type 0, or item metadata id, type 6) to the folder at `path` (made as needed).
+    /// A folder (made if missing, each level under the one before), even with nothing in it.
+    pub fn ensure_folder(&mut self, path: &[String]) -> Result<()> {
+        self.folder_at(path).map(|_| ())
+    }
+
     fn file_under(&mut self, path: &[String], child: &str, ty: i64) -> Result<()> {
+        let parent = self.folder_at(path)?;
+        let mut ch = self.children(&parent)?;
+        ch.push((child.to_string(), ty));
+        self.set_children(&parent, &ch)
+    }
+
+    fn folder_at(&mut self, path: &[String]) -> Result<String> {
         let mut parent: String =
             self.db.conn.query_row("SELECT FolderID FROM HistoryFolders WHERE FolderName = 'root' LIMIT 1", [], |r| r.get(0))?;
         for name in path {
@@ -439,9 +451,7 @@ impl Writer {
                 }
             };
         }
-        let mut ch = self.children(&parent)?;
-        ch.push((child.to_string(), ty));
-        self.set_children(&parent, &ch)
+        Ok(parent)
     }
 
     fn children(&self, folder: &str) -> Result<Vec<(String, i64)>> {

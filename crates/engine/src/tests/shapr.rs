@@ -734,3 +734,20 @@ fn shapr_pictures_go_out_and_come_back() {
     assert!(!t.doc.images[1].visible);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A folder with nothing in it goes out and comes back (it was left out of the file).
+#[test]
+fn shapr_empty_folders_go_out_and_come_back() {
+    let dir = std::env::temp_dir().join(format!("shapecraft-shapr-folders-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("circle", &json!({"center": [0, 0], "radius": 5})).unwrap();
+    s.execute("exit_sketching", &json!({})).unwrap();
+    s.execute("new_folder", &json!({"name": "Later"})).unwrap();
+    s.execute("export_shapr", &json!({"path": dir.join("a.shapr")})).unwrap();
+    let mut t = session();
+    t.execute("import_file", &json!({"path": dir.join("a.shapr")})).unwrap();
+    assert!(t.doc.folders.iter().any(|f| f.name == "Later" && f.items.is_empty()), "{:?}", t.doc.folders);
+    let _ = std::fs::remove_dir_all(&dir);
+}
