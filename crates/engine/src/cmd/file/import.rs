@@ -359,14 +359,24 @@ fn import_any(s: &mut Session, p: &Params) -> Result<Value> {
         "stl" => {
             let bytes = read_capped(&path)?;
             let (pts, tris) = formats::read_stl(&bytes).map_err(bad)?;
-            // Kept as a mesh body, in a folder named after the file, "Mesh body 01".
+            // Kept as mesh bodies, in a folder named after the file: one per separate piece ("Mesh body 01", "02", …),
+            // as the reference splits a file of several pieces (a file of very many stays one body).
             let (pts, idx) = formats::weld(&pts, &tris);
-            let facets = shapecraft_doc::Facets::new(pts, &idx)
-                .ok_or_else(|| EngineError::BadParams(format!("{} has no usable triangles", path.display())))?;
-            let id = crate::cmd::model::add_mesh_body(s, facets, "Mesh body 01".into())?;
-            let folder = file_folder(s, &path, &[id]);
+            let welded: Vec<[u32; 3]> = idx.as_chunks::<3>().0.to_vec();
+            let pieces = mesh_pieces(pts.len(), &welded);
+            let pieces = if pieces.len() > 1 && pieces.len() <= 1000 { pieces } else { vec![welded] };
+            let mut ids = Vec::new();
+            for piece in pieces {
+                let (pp, pi) = formats::weld(&pts, &piece);
+                let Some(facets) = shapecraft_doc::Facets::new(pp, &pi) else { continue };
+                ids.push(crate::cmd::model::add_mesh_body(s, facets, format!("Mesh body {:02}", ids.len() + 1))?);
+            }
+            if ids.is_empty() {
+                return Err(EngineError::BadParams(format!("{} has no usable triangles", path.display())));
+            }
+            let folder = file_folder(s, &path, &ids);
             s.selection.clear();
-            Ok(json!({ "bodies": [id.0], "folder": folder, "mesh": true }))
+            Ok(json!({ "bodies": ids.iter().map(|i| i.0).collect::<Vec<_>>(), "folder": folder, "mesh": true }))
         }
         "3mf" => {
             s.stage("Reading the 3MF file…", 0);
@@ -775,4 +785,33 @@ fn healed(
         *cut += 1;
     }
     Ok(shape)
+}
+
+/// Triangles grouped into pieces that share no corner (welded corners), largest piece first.
+fn mesh_pieces(points: usize, tris: &[[u32; 3]]) -> Vec<Vec<[u32; 3]>> {
+    let mut parent: Vec<usize> = (0..points).collect();
+    fn root(p: &mut [usize], mut i: usize) -> usize {
+        while p[i] != i {
+            p[i] = p[p[i]];
+            i = p[i];
+        }
+        i
+    }
+    for t in tris {
+        let a = root(&mut parent, t[0] as usize);
+        for &v in &t[1..] {
+            let b = root(&mut parent, v as usize);
+            if a != b {
+                parent[b] = a;
+            }
+        }
+    }
+    let mut by_root: std::collections::HashMap<usize, Vec<[u32; 3]>> = std::collections::HashMap::new();
+    for t in tris {
+        let r = root(&mut parent, t[0] as usize);
+        by_root.entry(r).or_default().push(*t);
+    }
+    let mut pieces: Vec<Vec<[u32; 3]>> = by_root.into_values().collect();
+    pieces.sort_by_key(|p| std::cmp::Reverse(p.len()));
+    pieces
 }
