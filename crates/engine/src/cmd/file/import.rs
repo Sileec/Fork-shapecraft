@@ -360,7 +360,7 @@ fn import_any(s: &mut Session, p: &Params) -> Result<Value> {
             let bytes = read_capped(&path)?;
             let (pts, tris) = formats::read_stl(&bytes).map_err(bad)?;
             // Kept as mesh bodies, in a folder named after the file: one per separate piece ("Mesh body 01", "02", …),
-            // as the reference splits a file of several pieces (a file of very many stays one body).
+            // as other apps split a file of several pieces (a file of very many stays one body).
             let (pts, idx) = formats::weld(&pts, &tris);
             let welded: Vec<[u32; 3]> = idx.as_chunks::<3>().0.to_vec();
             let pieces = mesh_pieces(pts.len(), &welded);

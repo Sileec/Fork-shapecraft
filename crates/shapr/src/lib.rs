@@ -204,16 +204,16 @@ pub struct Picture {
     /// Its id in the file (the folder tree lists it by this).
     pub key: String,
     pub name: String,
-    /// The image file (PNG as Shapr3D keeps them).
+    /// The image file (PNG as .shapr files keep them).
     pub data: Vec<u8>,
     pub origin: [f64; 3],
     pub normal: [f64; 3],
     pub x: [f64; 3],
     pub width: f64,
     pub height: f64,
-    /// 0–1 (Shapr3D keeps the face's translucency, 1 − opacity).
+    /// 0–1 (the file keeps the face's translucency, 1 − opacity).
     pub opacity: f64,
-    /// Fully see-through: Shapr3D's hidden picture.
+    /// Fully see-through: a hidden picture in the file.
     pub hidden: bool,
 }
 
@@ -314,7 +314,7 @@ pub enum SketchCurve {
     Arc { id: i64, center: [f64; 2], start: [f64; 2], end: [f64; 2], construction: bool },
     /// Type 4: a curve through `points` (Shapr3D's "Fit" spline); `poles` are its B-spline control points.
     Spline { id: i64, points: Vec<[f64; 2]>, poles: Vec<[f64; 2]>, construction: bool },
-    /// Type 3: a control-point curve (NURBS). Shapr3D keeps ellipses (two rational halves), letters and control-point
+    /// Type 3: a control-point curve (NURBS). .shapr files keep ellipses (two rational halves), letters and control-point
     /// splines this way. `knots` is the full knot vector (multiplicities expanded); `weights` one per pole.
     Nurbs { id: i64, degree: usize, poles: Vec<[f64; 2]>, weights: Vec<f64>, knots: Vec<f64>, construction: bool },
     /// Curve kinds not learned yet, kept as their JSON.
@@ -336,7 +336,7 @@ pub enum SketchPoint {
     Origin,
 }
 
-/// A sketch constraint as Shapr3D keeps one; curves by their index in the sketch's `curves`, lengths in mm,
+/// A sketch constraint as .shapr files keep one; curves by their index in the sketch's `curves`, lengths in mm,
 /// angles in radians. Points in the same place joined together are `Coincident`.
 #[derive(Clone, Debug, PartialEq)]
 pub enum SketchConstraint {
@@ -689,7 +689,7 @@ pub(crate) const ITEMS_SCHEMA: &str =
     "CREATE TABLE IF NOT EXISTS \"ShapeCraftItems\" (\"ItemNameID\" INTEGER NOT NULL, \"Body\" BLOB NOT NULL);";
 
 /// Planes and axes made by fixed-frame steps (`CreateCGPlane`, `CreateCGAxis`, as our exports write them) that the
-/// file has no solid for yet: it only gets one once Shapr3D has rebuilt and saved the project.
+/// file has no solid for yet: it only gets one once an app has rebuilt and saved the project.
 fn fixed_construction(c: &rusqlite::Connection, steps: &[Step], items: &[Item], bodies: &[Body]) -> Result<Vec<Construction>> {
     let num = |v: &Value| v.as_f64().filter(|x| x.is_finite() && x.abs() < 1e6);
     let tagged = |v: &Value, tag: i64| -> Option<Value> {

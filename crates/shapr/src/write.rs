@@ -569,7 +569,7 @@ impl Writer {
         Ok(step)
     }
 
-    /// A construction plane as Shapr3D's own fixed-frame plane step (`CreateCGPlane`): origin (mm), normal and x
+    /// A construction plane as the format's own fixed-frame plane step (`CreateCGPlane`): origin (mm), normal and x
     /// direction, the square's side `size` (mm). It shows in Items and History like one made there.
     pub fn add_plane(
         &mut self,
@@ -592,7 +592,7 @@ impl Writer {
         Ok(step)
     }
 
-    /// A construction axis as Shapr3D's two-point axis step (`CreateCGAxis`), its ends in mm.
+    /// A construction axis as the format's two-point axis step (`CreateCGAxis`), its ends in mm.
     pub fn add_axis(&mut self, name: &str, a: [f64; 3], b: [f64; 3], hidden: bool, folder: &[String]) -> Result<i64> {
         let point = |p: [f64; 3]| param(list(vec![Value::from(5), list(p.into_iter().map(|c| Value::F64(c / 1000.0)).collect())]));
         let (pa, pb) = (self.node(3, point(a))?, self.node(3, point(b))?);
@@ -601,7 +601,7 @@ impl Writer {
         Ok(step)
     }
 
-    /// The item a construction step makes, named as Shapr3D names one: the step's body, its anchor and metadata.
+    /// The item a construction step makes, named as .shapr files name one: the step's body, its anchor and metadata.
     fn construction_item(&mut self, step: i64, name: &str, hidden: bool, folder: &[String]) -> Result<()> {
         let key = serde_json::json!({ "nodeID": step, "entropy": [0] });
         let named = self.name(0, serde_json::json!({ "callKey": key, "qualifier": 4, "sourceTopologyNames": [] }))?;
@@ -613,10 +613,10 @@ impl Writer {
         self.file_under(folder, &item.to_string(), 6)
     }
 
-    /// A picture placed in the model, as Shapr3D keeps one: the image (PNG, base64) in `Images` and its rectangle
+    /// A picture placed in the model, as .shapr files keep one: the image (PNG, base64) in `Images` and its rectangle
     /// as a one-face sheet in `ImageShapes`, centred on `origin` (mm), `width` along `x`, `height` along normal × x.
     #[allow(clippy::too_many_arguments)]
-    /// `opacity` 0–1 goes as the face's translucency (1 − opacity); a hidden picture is fully translucent, as Shapr3D
+    /// `opacity` 0–1 goes as the face's translucency (1 − opacity); a hidden picture is fully translucent, as the format
     /// keeps one.
     pub fn add_picture(
         &mut self,
@@ -1159,7 +1159,7 @@ impl Writer {
         let text = |v: serde_json::Value| String::from_utf8_lossy(&json(v)).into_owned();
         self.db
             .conn
-            // Each element is an object {"id": curve}; bare numbers crash the reference while it opens the file.
+            // Each element is an object {"id": curve}; bare numbers crash other apps while they open the file.
             .execute("INSERT INTO ConstructionSketches VALUES (?1, ?2)", (id, text(construction_json(&construction))))?;
         self.db.conn.execute(
             "INSERT INTO ConstraintPointProperties VALUES (?1, ?2)",
@@ -1202,9 +1202,9 @@ impl Writer {
         Ok((id, ids))
     }
 
-    /// A body made by Shapr3D's own Extrude of one sketch profile: the profile's outer loop as `fins` (curve id and
+    /// A body made by the format's own Extrude of one sketch profile: the profile's outer loop as `fins` (curve id and
     /// whether the curve runs along the loop, which goes counter-clockwise), `distance` mm along the sketch normal
-    /// (each way when `symmetric`), no draft. Shapr3D builds the body when it opens the file, and the step stays
+    /// (each way when `symmetric`), no draft. The body is built when the file is opened, and the step stays
     /// editable there. Returns the step.
     /// `holes`: the profile's inner loops, each running clockwise; `draft` in radians.
     #[allow(clippy::too_many_arguments)]
@@ -1287,7 +1287,7 @@ impl Writer {
     }
 
     /// A Fillet of edges of a body [`Writer::add_extrude`] made, each edge given by the two faces it joins (the
-    /// extrude's start or end cap, or the side over one of its fins), with one radius (mm), as Shapr3D's own step.
+    /// extrude's start or end cap, or the side over one of its fins), with one radius (mm), as the format's own step.
     pub fn add_extrude_fillet(&mut self, x: &ExtrudeNames, edges: &[(ExtrudeFace, ExtrudeFace)], radius: f64) -> Result<i64> {
         let mut faces: HashMap<ExtrudeFace, i64> = HashMap::new();
         let mut face = |w: &mut Self, f: ExtrudeFace| -> Result<i64> {
@@ -1645,7 +1645,7 @@ fn constraint_json(
     })
 }
 
-/// `ConstructionSketches.ConstructionCurves`: `{"elements":[{"id":curve},…]}`, the layout the reference writes.
+/// `ConstructionSketches.ConstructionCurves`: `{"elements":[{"id":curve},…]}`, the layout the format uses.
 fn construction_json(curves: &[i64]) -> serde_json::Value {
     serde_json::json!({ "elements": curves.iter().map(|c| serde_json::json!({ "id": c })).collect::<Vec<_>>() })
 }
@@ -1680,7 +1680,7 @@ mod tests {
         let j: serde_json::Value = serde_json::from_str(&data).unwrap();
         let elements = j["elements"].as_array().unwrap();
         assert_eq!(elements.len(), 1);
-        // Bare numbers here make the reference crash while opening the file.
+        // Bare numbers here make other apps crash while opening the file.
         assert!(elements[0]["id"].is_i64(), "{data}");
     }
 

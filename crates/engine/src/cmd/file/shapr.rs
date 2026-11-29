@@ -93,7 +93,7 @@ pub(super) fn import_shapr(s: &mut Session, path: &std::path::Path) -> Result<Va
                 let id = s.doc.alloc_id();
                 let mut sketch = Sketch::new(id, sk.name.chars().take(200).collect(), plane, None);
                 sketch.visible = !sk.hidden;
-                // Shapr3D keeps an ellipse as two control-point halves: those pairs come in as one ellipse.
+                // .shapr files keep an ellipse as two control-point halves: those pairs come in as one ellipse.
                 let ellipses = ellipse_pairs(&sk.curves);
                 // Curve index → our entity, for curves that come in as exactly one line, arc or circle.
                 let mut one_to_one: std::collections::HashMap<usize, u32> = std::collections::HashMap::new();
@@ -715,7 +715,7 @@ fn curve_construction(c: &shapecraft_shapr::SketchCurve) -> bool {
     }
 }
 
-/// A one-span control-point curve that is half an ellipse, as Shapr3D writes them: its centre, the half axis from
+/// A one-span control-point curve that is half an ellipse, as .shapr files hold them: its centre, the half axis from
 /// the start to the end (`u`, the start is centre − u) and the other half axis (`v`, the curve bulges that way).
 fn half_ellipse(c: &shapecraft_shapr::SketchCurve) -> Option<(glam::DVec2, glam::DVec2, glam::DVec2)> {
     let shapecraft_shapr::SketchCurve::Nurbs { degree, poles, weights, knots, .. } = c else { return None };
@@ -781,7 +781,7 @@ fn ellipses_of(
     Some(SketchEntity::Ellipse { center: c, rx: u.length(), ry: v.length(), angle: u.y.atan2(u.x) })
 }
 
-/// One of Shapr3D's sketch curves as our entities (a control-point curve may become several pieces).
+/// One of a .shapr sketch's curves as our entities (a control-point curve may become several pieces).
 fn sketch_entities(curve: &shapecraft_shapr::SketchCurve) -> Vec<(SketchEntity, bool)> {
     match curve {
         shapecraft_shapr::SketchCurve::Nurbs { degree, poles, weights, knots, construction, .. } => {
@@ -1027,7 +1027,7 @@ fn shapr_sketch(sk: &Sketch) -> shapecraft_shapr::Sketch {
                 }
                 SketchEntity::Arc { a, mid, b } => {
                     let Some((c, _)) = shapecraft_doc::circle_through(*a, *mid, *b) else { break 'entity };
-                    // Shapr3D's arcs run counter-clockwise from start to end.
+                    // .shapr arcs run counter-clockwise from start to end.
                     let ccw = (*mid - *a).perp_dot(*b - *mid) > 0.0;
                     reversed = !ccw;
                     let (start, end) = if ccw { (a, b) } else { (b, a) };
@@ -1036,7 +1036,7 @@ fn shapr_sketch(sk: &Sketch) -> shapecraft_shapr::Sketch {
                 SketchEntity::Spline { points } => {
                     curves.push(C::Spline { id: 0, points: points.iter().map(|p| p.to_array()).collect(), poles: Vec::new(), construction })
                 }
-                // As Shapr3D keeps an ellipse: two rational halves, each a control-point curve over a box.
+                // As .shapr files keep an ellipse: two rational halves, each a control-point curve over a box.
                 SketchEntity::Ellipse { center, rx, ry, angle } => {
                     let u = glam::DVec2::from_angle(*angle) * *rx;
                     let v = glam::DVec2::from_angle(*angle).perp() * *ry;
@@ -1090,7 +1090,7 @@ fn shapr_sketch(sk: &Sketch) -> shapecraft_shapr::Sketch {
     }
 }
 
-/// Shapr3D's constraints on a sketch as ours. Only constraints whose curves came in one for one are taken, and only
+/// A .shapr sketch's constraints as ours. Only constraints whose curves came in one for one are taken, and only
 /// those that already hold on the curves as they came in: one meaning something slightly different here would
 /// otherwise move the sketch the next time it is solved.
 fn imported_constraints(
@@ -1184,8 +1184,8 @@ struct Written {
     reversed: bool,
 }
 
-/// Our constraints as Shapr3D's, for the curves `shapr_sketch` wrote (rectangles also get their sides' horizontal
-/// and vertical constraints, as Shapr3D's rectangle has). Ones with no counterpart there are left out.
+/// Our constraints as .shapr constraint rows, for the curves `shapr_sketch` wrote (rectangles also get their sides' horizontal
+/// and vertical constraints, as a rectangle there has). Ones with no counterpart there are left out.
 fn exported_constraints(sk: &Sketch, written: &[Option<Written>]) -> Vec<shapecraft_shapr::SketchConstraint> {
     use shapecraft_doc::{Along, Constraint as C, Element as E};
     use shapecraft_shapr::{PointRole as R, SketchConstraint as K, SketchPoint as P};
@@ -1297,7 +1297,7 @@ type NativeExtrude = (Vec<(i64, bool)>, Vec<Vec<(i64, bool)>>, f64, bool, f64, O
 /// The edges a fillet after the extrude rounds (by the faces each joins) and its radius.
 type NativeFillet = (Vec<(shapecraft_shapr::write::ExtrudeFace, shapecraft_shapr::write::ExtrudeFace)>, f64);
 
-/// A body this project made with one Extrude of one sketch profile and nothing since, as Shapr3D's own Extrude:
+/// A body this project made with one Extrude of one sketch profile and nothing since, as the format's own Extrude:
 /// the profile's loops of whole curves (outer counter-clockwise, holes clockwise), the distance, whether it goes
 /// both ways and the draft. `None` for anything else (several profiles, a body changed after, a profile not made of
 /// whole curves), which goes as the body itself.
@@ -1898,7 +1898,7 @@ pub(super) fn export_shapr(s: &mut Session, p: &Params) -> Result<Value> {
                     }
                 }
             }
-            // Construction planes and axes made here, as Shapr3D's own fixed plane and two-point axis steps.
+            // Construction planes and axes made here, as the format's own fixed plane and two-point axis steps.
             Out::Plane(i) => {
                 let p = &s.doc.planes[i];
                 let n = p.plane.x.cross(p.plane.y).normalize_or_zero();
@@ -1933,7 +1933,7 @@ pub(super) fn export_shapr(s: &mut Session, p: &Params) -> Result<Value> {
                         w.add_extrude_fillet(&names, &edges, radius).map_err(bad)?;
                         fillets += 1;
                     }
-                    // A copy of the body as it is, for opening the file here before Shapr3D has rebuilt it.
+                    // A copy of the body as it is, for opening the file here before another app has rebuilt it.
                     if let [xt] = parasolid_parts(s, shape)?.as_slice() {
                         w.stash_body(names.step, xt).map_err(bad)?;
                     }
@@ -1950,7 +1950,7 @@ pub(super) fn export_shapr(s: &mut Session, p: &Params) -> Result<Value> {
             }
         }
     }
-    // Pictures, as PNG (Shapr3D keeps them so; they make no step).
+    // Pictures, as PNG (.shapr files keep them so; they make no step).
     let mut pictures = 0;
     for img in s.doc.images.iter().filter(|i| !from_file.contains(&i.id)) {
         let Some(png) = img.png() else { continue };

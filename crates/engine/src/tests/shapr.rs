@@ -548,7 +548,7 @@ fn our_shapr_files_bring_their_history_back() {
     assert_eq!(u.doc.bodies.len(), 1);
     // The file's own Shapr3D steps are listed under that Import step.
     let import = u.doc.history.iter().find(|h| h.kind == "import_file").unwrap();
-    // (The block went as Shapr3D's own Extrude and Fillet.)
+    // (The block went as the format's own Extrude and Fillet.)
     let ops: Vec<&str> = import.shapr_steps.iter().map(|[_, op]| op.as_str()).collect();
     assert_eq!(ops, ["MaterializeSketchPlane", "Extrude", "Fillet"], "{:?}", import.shapr_steps);
     assert_eq!(u.doc.bodies[0].name, "Block");
@@ -604,7 +604,7 @@ fn shapr_export_keeps_every_sketch_curve() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Shapr3D keeps ellipses, letters and control-point splines as control-point (type 3) curves: an ellipse in two
+/// .shapr files keep ellipses, letters and control-point splines as control-point (type 3) curves: an ellipse in two
 /// rational halves comes in as one ellipse; a quadratic curve with a corner comes in as two pieces that follow it.
 #[test]
 fn shapr_control_point_curves_come_in() {
@@ -664,8 +664,8 @@ fn shapr_control_point_curves_come_in() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Construction planes and axes go out as Shapr3D's fixed plane and two-point axis steps and come back from them
-/// (before Shapr3D has saved the file, which then has no solid for them).
+/// Construction planes and axes go out as fixed plane and two-point axis steps and come back from them
+/// (before another app has saved the file, which then has no solid for them).
 #[test]
 fn shapr_planes_and_axes_go_out_and_come_back() {
     let dir = std::env::temp_dir().join(format!("shapecraft-shapr-planes-{}", std::process::id()));
@@ -694,7 +694,7 @@ fn shapr_planes_and_axes_go_out_and_come_back() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A picture goes out as Shapr3D keeps one (an image and its rectangle) and comes back the same size, in the same
+/// A picture goes out as .shapr files keep one (an image and its rectangle) and comes back the same size, in the same
 /// place, as see-through and as hidden as it was.
 #[test]
 fn shapr_pictures_go_out_and_come_back() {
@@ -753,7 +753,7 @@ fn shapr_empty_folders_go_out_and_come_back() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Sketch constraints and dimensions go out as Shapr3D's constraint rows and come back as ours; ones that don't hold
+/// Sketch constraints and dimensions go out as .shapr constraint rows and come back as ours; ones that don't hold
 /// on the curves as they are, or name curves that came in as something else, are left out.
 #[test]
 fn shapr_sketch_constraints_go_out_and_come_back() {
@@ -799,7 +799,7 @@ fn shapr_sketch_constraints_go_out_and_come_back() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A body made by one Extrude of a plain profile goes out as Shapr3D's own Extrude (its loop of whole curves,
+/// A body made by one Extrude of a plain profile goes out as the format's own Extrude (its loop of whole curves,
 /// counter-clockwise), so it stays editable there; the file alone (without our own history) rebuilds it here too.
 /// A body changed after its extrude goes as the body itself.
 #[test]
