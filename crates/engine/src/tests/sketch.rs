@@ -801,6 +801,39 @@ fn offset_edge_takes_body_edges_on_the_sketch_plane() {
     assert!(s.execute("offset_edge", &json!({"edges": off, "distance": 1})).is_err());
 }
 
+/// #112: a sketch on a face whose face goes away upstream (the profile under it deleted in the past) stays where it
+/// was, as observed, instead of failing and refusing to open again.
+#[test]
+fn a_sketch_whose_face_went_away_stays_and_opens() {
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("rectangle", &json!({"corner": [0, 0], "opposite": [40, 30]})).unwrap();
+    let sk1 = s.active_sketch.unwrap();
+    let out = s.execute("extrude", &json!({"sketch": sk1.0, "region": 0, "distance": 10})).unwrap();
+    let (body, top) = (out.value["body"].as_u64().unwrap(), out.value["face"].as_u64().unwrap());
+    s.execute("sketch", &json!({"body": body, "face": top})).unwrap();
+    let sk2 = s.active_sketch.unwrap();
+    let plane = s.doc.sketch(sk2).unwrap().plane;
+    s.execute("circle", &json!({"center": [3, 2], "radius": 4})).unwrap();
+    s.execute("exit_sketching", &json!({})).unwrap();
+    let sketch_step = |s: &Session| s.doc.history.iter().position(|h| h.sketch == Some(sk2)).unwrap();
+    // The first sketch's rectangle goes: no body, no face for the second sketch.
+    s.execute("edit_sketch_step", &json!({"step": 0})).unwrap();
+    s.execute(
+        "select",
+        &json!({"picks": (0..4).map(|e| json!({"kind": "sketch_entity", "sketch": sk1.0, "entity": e})).collect::<Vec<_>>()}),
+    )
+    .unwrap();
+    s.execute("delete", &json!({})).unwrap();
+    s.execute("exit_sketching", &json!({})).unwrap();
+    let k = sketch_step(&s);
+    assert!(s.doc.history[k].error.is_none(), "{:?}", s.doc.history[k].error);
+    let sk = s.doc.sketch(sk2).expect("still in the model");
+    assert!(sk.plane.origin.distance(plane.origin) < 1e-9 && sk.entities.len() == 1, "where it was, with its circle");
+    s.execute("edit_sketch_step", &json!({"step": k})).unwrap();
+    assert_eq!(s.active_sketch, Some(sk2));
+}
+
 #[test]
 fn a_sketch_edited_in_the_past_again_and_again_stays_editable() {
     // #112: edit an earlier sketch, delete curves, leave; again with a new line; the third time the sketch step

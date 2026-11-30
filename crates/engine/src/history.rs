@@ -208,7 +208,19 @@ impl Session {
         active_sketch: Option<ItemId>,
         refs: Vec<shapecraft_doc::TopoRef>,
     ) {
-        let entry = LogEntry { command: id.to_string(), params: params.clone(), selection, active_sketch, refs };
+        let mut logged = params.clone();
+        // A sketch on a face keeps the plane it got (#112): if an edit upstream takes the face away, the sketch stays
+        // where it was instead of failing (and then refusing to open), as observed.
+        if id == "sketch"
+            && params.get("body").is_some()
+            && params.get("at").is_none()
+            && let Some(sk) = self.active_sketch.and_then(|k| self.doc.sketch(k))
+            && let Some(obj) = logged.as_object_mut()
+        {
+            let v = |d: glam::DVec3| [d.x, d.y, d.z];
+            obj.insert("at".into(), serde_json::json!({"origin": v(sk.plane.origin), "x": v(sk.plane.x), "y": v(sk.plane.y)}));
+        }
+        let entry = LogEntry { command: id.to_string(), params: logged, selection, active_sketch, refs };
         let quiet = QUIET.contains(&id);
         let feat = feature(id);
         let open = self.active_sketch.or(active_sketch);
@@ -603,6 +615,16 @@ impl Session {
             step.error = None;
             if !step.suppressed {
                 let saved = (fresh.doc.clone(), fresh.active_sketch);
+                // A sketch step on a face saved before it kept its plane (#112): take it from the sketch as it stands.
+                if let (Some(sk), Some(e)) = (step.sketch.and_then(|k| self.doc.sketch(k)), step.entries.first_mut())
+                    && e.command == "sketch"
+                    && e.params.get("body").is_some()
+                    && e.params.get("at").is_none()
+                    && let Some(obj) = e.params.as_object_mut()
+                {
+                    let v = |d: glam::DVec3| [d.x, d.y, d.z];
+                    obj.insert("at".into(), serde_json::json!({"origin": v(sk.plane.origin), "x": v(sk.plane.x), "y": v(sk.plane.y)}));
+                }
                 for e in &mut step.entries {
                     // Faces and edges are numbered afresh by every change upstream: point the step at the ones that
                     // look like what it picked, and remember them as they are now.

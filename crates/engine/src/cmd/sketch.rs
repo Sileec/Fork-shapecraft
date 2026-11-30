@@ -515,13 +515,27 @@ fn duplicate_sketch(s: &mut Session, p: &Params) -> Result<Value> {
 fn new_sketch(s: &mut Session, p: &Params) -> Result<Value> {
     // "look": false is for the open app (don't turn the camera to the new plane); headless it changes nothing.
     let _ = p.bool_or("look", true);
-    let (plane, on_body) =
-        plane_from(s, p)?.ok_or_else(|| EngineError::BadParams("give a plane, a face or an origin and normal".into()))?;
+    // Where it was made, for a step replayed after its face went away (#112; see `Session::record`).
+    let at = p.raw("at").and_then(|a| {
+        let v = |k: &str| {
+            let n = a.get(k)?.as_array()?;
+            let f = |i: usize| n.get(i)?.as_f64().filter(|x| x.is_finite());
+            Some(glam::DVec3::new(f(0)?, f(1)?, f(2)?))
+        };
+        let (origin, x, y) = (v("origin")?, v("x")?.try_normalize()?, v("y")?.try_normalize()?);
+        (x.dot(y).abs() < 1e-6).then_some(SketchPlane { origin, x, y })
+    });
+    let (plane, on_body, faced) = match (plane_from(s, p), at) {
+        (Ok(Some((plane, on_body))), _) => (plane, on_body, true),
+        (Err(_) | Ok(None), Some(at)) => (at, p.opt_id("body").filter(|b| s.doc.body(*b).is_some()), false),
+        (Err(e), None) => return Err(e),
+        (Ok(None), None) => return Err(EngineError::BadParams("give a plane, a face or an origin and normal".into())),
+    };
     let id = s.doc.alloc_id();
     let name = s.doc.next_sketch_name();
     s.doc.sketches.push(Sketch::new(id, name.clone(), plane, on_body));
     // On a face: its outline closes regions with what's drawn (#107).
-    if let (Some(body), Ok(face)) = (on_body, p.f64("face")) {
+    if let (Some(body), Ok(face), true) = (on_body, p.f64("face"), faced) {
         let bounds = face_outline(s, id, body, face as u32);
         if let Some(sk) = s.doc.sketch_mut(id) {
             sk.bounds = bounds;
