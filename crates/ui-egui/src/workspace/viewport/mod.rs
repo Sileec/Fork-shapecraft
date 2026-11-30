@@ -104,6 +104,25 @@ impl Workspace {
         // A finger on a touch screen only turns the view: the drawing stays aimed where the pen left it, so an
         // unfinished line or rectangle doesn't follow the finger (#14).
         let finger = self.finger_moves_only();
+        // Right after a tool starts, a pointer that hasn't moved isn't aimed with (#110): a pen lifted off the menu
+        // leaves its last spot behind. A move of a few points or a press ends the wait.
+        let cursor = match (self.aim_hold, cursor) {
+            _ if ui.input(|i| i.pointer.any_pressed() || i.pointer.any_down()) => {
+                self.aim_hold = None;
+                cursor
+            }
+            (Some(None), Some(p)) => {
+                self.aim_hold = Some(Some(p));
+                None
+            }
+            (Some(Some(was)), Some(p)) if p.distance(was) < 3.0 => None,
+            (Some(_), Some(_)) => {
+                self.aim_hold = None;
+                cursor
+            }
+            (_, None) => cursor,
+            (None, _) => cursor,
+        };
         if !over_field && !finger {
             self.cursor = cursor;
         }
@@ -354,8 +373,9 @@ impl Workspace {
                 None => {}
             }
         }
-        // Offset Edge on a region: Cancel, and Done once pulled (s11-075/077).
-        if self.offsetting_region() {
+        // Offset Edge: Cancel, and Done once pulled (s11-075/077; s24-009). In a sketch too, so a pen or a finger
+        // can finish it without Return (#110).
+        if matches!(self.tool, Tool::OffsetEdge(_)) {
             let pulled = matches!(&self.tool, Tool::OffsetEdge(t) if t.distance.abs() > 1e-9);
             match self.bottom_actions(ui, pulled) {
                 Some("Cancel") => self.escape(),

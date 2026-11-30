@@ -66,6 +66,7 @@ impl Workspace {
             return;
         }
         self.tool_from_nothing = self.session.selection.is_empty();
+        self.aim_hold = Some(None);
         // The key of the tool a pick already started leaves it as it is (s24 matrix).
         let same = match &self.tool {
             Tool::OffsetFace(_) => kind == ToolKind::OffsetFace,

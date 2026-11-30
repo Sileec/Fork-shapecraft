@@ -317,8 +317,10 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
         || matches!(ws.tool, Tool::SketchFillet { .. })
         || ws.is_live() && !matches!(ws.tool, Tool::Idle)
         || ws.picked_modify_tool();
-    if let Some(text) =
-        ws.session.selection_summary().filter(|_| !ws.offsetting_region() && !sketch_move && !matches!(ws.tool, Tool::Text { .. }))
+    if let Some(text) = ws
+        .session
+        .selection_summary()
+        .filter(|_| !matches!(ws.tool, Tool::OffsetEdge(_)) && !sketch_move && !matches!(ws.tool, Tool::Text { .. }))
     {
         // Edges and sketch curves add their total length in an inner chip, and a round button that opens Measure
         // (as observed: "1 edge | ∿ 7.4 mm | ‹").

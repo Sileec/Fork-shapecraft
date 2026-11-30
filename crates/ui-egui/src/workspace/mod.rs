@@ -385,6 +385,9 @@ pub struct Workspace {
     /// A left-column button to press on the next frame (control channel `ui.press`).
     pub(crate) press_label: Option<String>,
     pub(crate) seen_bottom: Vec<String>,
+    /// Set when a tool starts: the pointer isn't aimed with until it moves or presses (#110: a pen lifted off a menu
+    /// leaves its last position behind, and a snap point showed there). Holds where it was first seen.
+    pub(crate) aim_hold: Option<Option<egui::Pos2>>,
     pub(crate) confirm: Option<bool>,
     pub(crate) confirm_seen: Option<bool>,
     pub(crate) confirm_click: Option<&'static str>,
@@ -864,6 +867,7 @@ impl Workspace {
             seen_column: Vec::new(),
             press_label: None,
             seen_bottom: Vec::new(),
+            aim_hold: None,
             confirm: None,
             confirm_seen: None,
             confirm_click: None,

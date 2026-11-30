@@ -457,6 +457,27 @@ mod tests {
             assert!((a.y - 4.0).abs() < 1.0 && (a.y - b.y).abs() < 1e-9 && (b.x - a.x - 10.0).abs() < 1e-9, "slid: {es:?}");
         }
 
+        /// #110: a tool started while the pointer rests in the view (a pen lifted off the menu leaves it there)
+        /// doesn't aim at that spot until the pointer moves; a press aims at once.
+        #[test]
+        fn a_new_tool_waits_for_the_pointer_to_move() {
+            let (mut ws, ctx) = sketch_with(&[]);
+            let rest = screen(&ws, DVec2::new(5.0, 5.0));
+            frame(&ctx, &mut ws, vec![Event::PointerMoved(rest)]);
+            ws.start_tool(crate::workspace::toolbar::ToolKind::Line);
+            for _ in 0..3 {
+                frame(&ctx, &mut ws, Vec::new());
+            }
+            assert!(ws.cursor.is_none(), "no point at the stale spot");
+            frame(&ctx, &mut ws, vec![Event::PointerMoved(rest + egui::vec2(12.0, 0.0))]);
+            assert!(ws.cursor.is_some(), "aimed once it moves");
+            ws.start_tool(crate::workspace::toolbar::ToolKind::Line);
+            frame(&ctx, &mut ws, Vec::new());
+            frame(&ctx, &mut ws, vec![button(rest + egui::vec2(12.0, 0.0), true)]);
+            assert!(ws.cursor.is_some(), "a press aims at once");
+            frame(&ctx, &mut ws, vec![button(rest + egui::vec2(12.0, 0.0), false)]);
+        }
+
         /// #87: a drag that starts on nothing still draws the selection box.
         #[test]
         fn a_drag_on_nothing_still_boxes() {
