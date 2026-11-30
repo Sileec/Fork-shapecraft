@@ -45,6 +45,42 @@ fn sketch_on_face_merges_and_cuts() {
     assert!((volume(&mut s) - expected).abs() < 1e-3);
 }
 
+/// #107: on a face, curves closed by the face's edges make regions (after the sketch's own, so saved region numbers
+/// keep their meaning); the face on its own isn't one. A line from edge to edge splits the top, and one half pulls
+/// up into a step; a circle inside the face keeps region 0 and the ring around it comes after.
+#[test]
+fn face_edges_close_sketch_regions() {
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("rectangle", &json!({"corner": [0, 0], "opposite": [10, 10]})).unwrap();
+    let out = s.execute("extrude", &json!({"sketch": s.active_sketch.unwrap().0, "region": 0, "distance": 10})).unwrap();
+    let body = out.value["body"].as_u64().unwrap();
+    let top = out.value["face"].as_u64().unwrap();
+    s.execute("sketch", &json!({"body": body, "face": top})).unwrap();
+    let sk = s.active_sketch.unwrap();
+    assert!(s.doc.sketch(sk).unwrap().regions().is_empty(), "nothing drawn: the face alone is no region");
+    // Sketch coordinates on the face are centred on it: a line across at u = 2.
+    s.execute("line", &json!({"a": [2, -5], "b": [2, 5]})).unwrap();
+    let rs = s.doc.sketch(sk).unwrap().regions().to_vec();
+    assert_eq!(rs.len(), 2, "{:?}", rs.iter().map(|r| r.area).collect::<Vec<_>>());
+    assert!((rs[0].area - 70.0).abs() < 1e-6 && (rs[1].area - 30.0).abs() < 1e-6);
+    s.execute("extrude", &json!({"sketch": sk.0, "region": 1, "distance": 4})).unwrap();
+    assert_eq!(s.doc.bodies.len(), 1, "merged with the body");
+    assert!((volume(&mut s) - 1120.0).abs() < 1e-3, "{}", volume(&mut s));
+
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("rectangle", &json!({"corner": [0, 0], "opposite": [10, 10]})).unwrap();
+    let out = s.execute("extrude", &json!({"sketch": s.active_sketch.unwrap().0, "region": 0, "distance": 10})).unwrap();
+    let (body, top) = (out.value["body"].as_u64().unwrap(), out.value["face"].as_u64().unwrap());
+    s.execute("sketch", &json!({"body": body, "face": top})).unwrap();
+    s.execute("circle", &json!({"center": [0, 0], "radius": 2})).unwrap();
+    let rs = s.doc.sketch(s.active_sketch.unwrap()).unwrap().regions().to_vec();
+    assert_eq!(rs.len(), 2);
+    let disc = std::f64::consts::PI * 4.0;
+    assert!((rs[0].area - disc).abs() < 1e-3 && (rs[1].area - (100.0 - disc)).abs() < 1e-3, "the circle stays region 0");
+}
+
 #[test]
 fn loft_two_sketches_and_sweep_along_a_path() {
     let mut s = session();

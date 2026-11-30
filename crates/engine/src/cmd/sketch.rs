@@ -520,6 +520,13 @@ fn new_sketch(s: &mut Session, p: &Params) -> Result<Value> {
     let id = s.doc.alloc_id();
     let name = s.doc.next_sketch_name();
     s.doc.sketches.push(Sketch::new(id, name.clone(), plane, on_body));
+    // On a face: its outline closes regions with what's drawn (#107).
+    if let (Some(body), Ok(face)) = (on_body, p.f64("face")) {
+        let bounds = face_outline(s, id, body, face as u32);
+        if let Some(sk) = s.doc.sketch_mut(id) {
+            sk.bounds = bounds;
+        }
+    }
     s.active_sketch = Some(id);
     s.selection.clear();
     // The frame, so a script knows where (u, v) land in the world without probing.
@@ -1276,6 +1283,21 @@ pub fn body_edge_entities(s: &Session, sketch: ItemId, edges: &[(ItemId, u32)]) 
                 .ok_or_else(|| EngineError::NotAvailable("that edge's curve can't be drawn in the sketch".into()))
         })
         .collect()
+}
+
+/// A flat face's edges as curves of `sketch` (whichever can be drawn in it).
+fn face_outline(s: &Session, sketch: ItemId, body: ItemId, face: u32) -> Vec<SketchEntity> {
+    let Some(b) = s.doc.body(body) else { return Vec::new() };
+    let edges: Vec<(ItemId, u32)> = b
+        .mesh
+        .edge_faces
+        .iter()
+        .zip(&b.mesh.edge_ids)
+        .filter(|(faces, _)| faces.contains(&face))
+        .map(|(_, &e)| (body, e))
+        .take(2000)
+        .collect();
+    edges.iter().filter_map(|e| body_edge_entities(s, sketch, std::slice::from_ref(e)).ok()).flatten().collect()
 }
 
 /// Offset Edge on body edges lying on the sketch's plane: their offset, connected ones offset as one chain.

@@ -538,6 +538,9 @@ pub struct Sketch {
     pub construction: std::collections::BTreeSet<u32>,
     /// Linked patterns of its curves.
     pub patterns: Vec<SketchPattern>,
+    /// The outline of the body face it was started on, as it was then (#107): its curves close regions with the
+    /// sketch's own, as observed, but aren't drawn or picked. Regions only these make (the face itself) aren't kept.
+    pub bounds: Vec<SketchEntity>,
     /// Derived from the entities by the engine (see [`Sketch::regions_key`]); not saved.
     pub regions: Arc<Vec<Region>>,
     pub regions_for: u64,
@@ -557,6 +560,7 @@ impl PartialEq for Sketch {
             && self.constraints == o.constraints
             && self.construction == o.construction
             && self.patterns == o.patterns
+            && self.bounds == o.bounds
     }
 }
 
@@ -572,6 +576,7 @@ impl Sketch {
             constraints: Vec::new(),
             construction: Default::default(),
             patterns: Vec::new(),
+            bounds: Vec::new(),
             regions: Arc::default(),
             regions_for: 0,
             used: Vec::new(),
@@ -629,6 +634,9 @@ impl Sketch {
             serde_json::to_string(e).unwrap_or_default().hash(&mut h);
         }
         self.construction.hash(&mut h);
+        for e in &self.bounds {
+            serde_json::to_string(e).unwrap_or_default().hash(&mut h);
+        }
         h.finish() | 1
     }
 
@@ -638,34 +646,44 @@ impl Sketch {
 
     /// The sketch's curves in world space, for the kernel.
     pub fn curves(&self) -> Vec<PlanarCurve> {
-        let w = |p: DVec2| self.plane.to_world(p);
         let mut out = Vec::new();
         for (i, e) in self.entities.iter().enumerate() {
-            if self.construction.contains(&(i as u32)) {
-                continue;
+            if !self.construction.contains(&(i as u32)) {
+                self.push_curves(e, &mut out);
             }
-            match *e {
-                SketchEntity::Line { a, b } => out.push(PlanarCurve::Line { a: w(a), b: w(b) }),
-                SketchEntity::Circle { center, radius } => out.push(PlanarCurve::Circle { center: w(center), radius }),
-                SketchEntity::Arc { a, mid, b } => out.push(PlanarCurve::Arc { a: w(a), mid: w(mid), b: w(b) }),
-                SketchEntity::Ellipse { center, rx, ry, angle } => {
-                    let major = self.plane.x * angle.cos() + self.plane.y * angle.sin();
-                    out.push(PlanarCurve::Ellipse { center: w(center), major, rx, ry });
-                }
-                SketchEntity::Spline { ref points } => out.push(PlanarCurve::Spline { points: points.iter().map(|p| w(*p)).collect() }),
-                SketchEntity::ControlSpline { ref poles } => {
-                    out.push(PlanarCurve::BSpline { poles: poles.iter().map(|p| w(*p)).collect() })
-                }
-                SketchEntity::Rectangle { .. } | SketchEntity::Polygon { .. } | SketchEntity::Text { .. } => {
-                    for pts in e.outlines() {
-                        for seg in pts.windows(2) {
-                            out.push(PlanarCurve::Line { a: w(seg[0]), b: w(seg[1]) });
-                        }
+        }
+        out
+    }
+
+    /// The outline of the face it was started on, in world space (see [`Sketch::bounds`]).
+    pub fn bounds_curves(&self) -> Vec<PlanarCurve> {
+        let mut out = Vec::new();
+        for e in &self.bounds {
+            self.push_curves(e, &mut out);
+        }
+        out
+    }
+
+    fn push_curves(&self, e: &SketchEntity, out: &mut Vec<PlanarCurve>) {
+        let w = |p: DVec2| self.plane.to_world(p);
+        match *e {
+            SketchEntity::Line { a, b } => out.push(PlanarCurve::Line { a: w(a), b: w(b) }),
+            SketchEntity::Circle { center, radius } => out.push(PlanarCurve::Circle { center: w(center), radius }),
+            SketchEntity::Arc { a, mid, b } => out.push(PlanarCurve::Arc { a: w(a), mid: w(mid), b: w(b) }),
+            SketchEntity::Ellipse { center, rx, ry, angle } => {
+                let major = self.plane.x * angle.cos() + self.plane.y * angle.sin();
+                out.push(PlanarCurve::Ellipse { center: w(center), major, rx, ry });
+            }
+            SketchEntity::Spline { ref points } => out.push(PlanarCurve::Spline { points: points.iter().map(|p| w(*p)).collect() }),
+            SketchEntity::ControlSpline { ref poles } => out.push(PlanarCurve::BSpline { poles: poles.iter().map(|p| w(*p)).collect() }),
+            SketchEntity::Rectangle { .. } | SketchEntity::Polygon { .. } | SketchEntity::Text { .. } => {
+                for pts in e.outlines() {
+                    for seg in pts.windows(2) {
+                        out.push(PlanarCurve::Line { a: w(seg[0]), b: w(seg[1]) });
                     }
                 }
             }
         }
-        out
     }
 
     /// The sketch elements that run along a region's boundary (the curves that make it).

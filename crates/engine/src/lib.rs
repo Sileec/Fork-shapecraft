@@ -754,8 +754,38 @@ fn compute_regions(kernel: &dyn Kernel, sk: &shapecraft_doc::Sketch) -> Vec<shap
     if curves.is_empty() {
         return Vec::new();
     }
-    let Ok(faces) = kernel.planar_regions(sk.frame(), &curves) else { return Vec::new() };
-    let mut regions: Vec<shapecraft_doc::Region> = faces
+    let mut regions = region_cells(kernel, sk, &curves);
+    // Largest first, so a lone shape is region 0 and a plate with holes comes before its holes. Equal areas keep
+    // the kernel's order (saved steps name regions by index, so this order must not change).
+    regions.sort_by(|a, b| b.area.total_cmp(&a.area));
+    // On a face (#107): what the curves close together with the face's edges comes after, so the numbers above stay
+    // as they were. The face alone (what its edges close with nothing drawn) isn't a region.
+    let bounds = sk.bounds_curves();
+    if !bounds.is_empty() {
+        let same = |a: &shapecraft_doc::Region, b: &shapecraft_doc::Region| {
+            let tol = 1e-6 * (1.0 + a.area.abs());
+            (a.area - b.area).abs() <= tol && a.centroid.distance(b.centroid) <= 1e-6 * (1.0 + a.centroid.length())
+        };
+        let face = region_cells(kernel, sk, &bounds);
+        let mut closed = region_cells(kernel, sk, &[curves, bounds].concat());
+        closed.retain(|r| !regions.iter().chain(&face).any(|o| same(r, o)));
+        closed.sort_by(|a, b| b.area.total_cmp(&a.area));
+        regions.extend(closed);
+    }
+    for (i, r) in regions.iter_mut().enumerate() {
+        r.index = i as u32;
+    }
+    regions
+}
+
+/// The faces `curves` close on the sketch's plane, meshed.
+fn region_cells(
+    kernel: &dyn Kernel,
+    sk: &shapecraft_doc::Sketch,
+    curves: &[shapecraft_kernel::PlanarCurve],
+) -> Vec<shapecraft_doc::Region> {
+    let Ok(faces) = kernel.planar_regions(sk.frame(), curves) else { return Vec::new() };
+    faces
         .into_iter()
         .filter_map(|face| {
             let mesh = kernel.tessellate(&face, shapecraft_doc::project::deflection()).ok()?;
@@ -774,14 +804,7 @@ fn compute_regions(kernel: &dyn Kernel, sk: &shapecraft_doc::Sketch) -> Vec<shap
                 triangles,
             })
         })
-        .collect();
-    // Largest first, so a lone shape is region 0 and a plate with holes comes before its holes. Equal areas keep
-    // the kernel's order (saved steps name regions by index, so this order must not change).
-    regions.sort_by(|a, b| b.area.total_cmp(&a.area));
-    for (i, r) in regions.iter_mut().enumerate() {
-        r.index = i as u32;
-    }
-    regions
+        .collect()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

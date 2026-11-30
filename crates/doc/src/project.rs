@@ -144,6 +144,8 @@ struct SketchRecord {
     construction: std::collections::BTreeSet<u32>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     patterns: Vec<crate::SketchPattern>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    bounds: Vec<SketchEntity>,
 }
 
 /// Display tolerance used when meshing loaded bodies.
@@ -208,6 +210,7 @@ fn file_of(doc: &Document) -> ProjectFile {
                 constraints: s.constraints.clone(),
                 construction: s.construction.clone(),
                 patterns: s.patterns.clone(),
+                bounds: s.bounds.clone(),
             })
             .collect(),
         plane_counter,
@@ -589,6 +592,7 @@ fn build(
             sk.constraints = s.constraints;
             sk.construction = s.construction;
             sk.patterns = s.patterns;
+            sk.bounds = s.bounds.into_iter().take(10_000).collect();
             sk
         })
         .collect();
