@@ -481,28 +481,37 @@ pub fn new_token() -> String {
 
 /// The addresses a tablet can reach this host at, each with the key.
 fn urls(bind: SocketAddr, port: u16, token: &str) -> Vec<String> {
-    let mut hosts = Vec::new();
-    if bind.ip().is_loopback() {
-        hosts.push("localhost".to_string());
-    } else {
-        if let Some(name) = host_name() {
-            hosts.push(name);
-        }
-        if let Some(ip) = lan_ip() {
-            hosts.push(ip);
-        }
-    }
+    let hosts = if bind.ip().is_loopback() { vec!["localhost".to_string()] } else { lan_hosts(host_name(), lan_ip()) };
     hosts.into_iter().map(|h| format!("http://{h}:{port}/?k={token}")).collect()
 }
 
-/// This computer's network name (`name.local` on a Mac, as Bonjour answers it).
+/// The names to offer, best first (#110): `name.local` (multicast DNS answers it on every network: Bonjour on a Mac,
+/// Avahi on Linux, Windows itself), then the address, then the bare name (only where the router's DNS knows it).
+fn lan_hosts(name: Option<String>, ip: Option<String>) -> Vec<String> {
+    let mut hosts = Vec::new();
+    match name {
+        Some(n) if !n.contains('.') => {
+            hosts.push(format!("{n}.local"));
+            hosts.extend(ip);
+            hosts.push(n);
+        }
+        Some(n) => {
+            hosts.push(n);
+            hosts.extend(ip);
+        }
+        None => hosts.extend(ip),
+    }
+    hosts
+}
+
+/// This computer's network name, as `hostname` gives it.
 fn host_name() -> Option<String> {
     let out = std::process::Command::new("hostname").output().ok()?;
     let name = String::from_utf8_lossy(&out.stdout).trim().to_string();
     if name.is_empty() || name.contains(char::is_whitespace) {
         return None;
     }
-    Some(if cfg!(target_os = "macos") && !name.contains('.') { format!("{name}.local") } else { name })
+    Some(name)
 }
 
 /// The address other devices on the network see: the one a datagram to a private address would leave from.
@@ -664,6 +673,15 @@ mod tests {
         assert_eq!(&head, b"HTTP/1.1 200");
         drop(host);
         let _ = std::fs::remove_dir_all(projects);
+    }
+
+    #[test]
+    fn a_bare_name_is_offered_with_local_first() {
+        let h = lan_hosts(Some("mipc".into()), Some("192.168.1.9".into()));
+        assert_eq!(h, ["mipc.local", "192.168.1.9", "mipc"]);
+        let h = lan_hosts(Some("mac.local".into()), Some("10.0.0.2".into()));
+        assert_eq!(h, ["mac.local", "10.0.0.2"]);
+        assert_eq!(lan_hosts(None, Some("10.0.0.2".into())), ["10.0.0.2"]);
     }
 
     #[test]
