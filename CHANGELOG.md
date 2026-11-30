@@ -2,6 +2,36 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
+## 0.13.7-alpha
+**Sketch points drag, a face's edges close sketch profiles, folders from a selection, and the Mac starts again after an
+early quit.**
+### New
+- **Sketch points drag with no tool running.** Grab a line's or arc's end and it moves, with whatever meets it there
+  following; a circle's, arc's, ellipse's or polygon's centre carries the whole curve. The point snaps to the rest of the
+  sketch as you drag. Thanks [@jon-daemon](https://github.com/jon-daemon) (#107) and
+  [@johanl19](https://github.com/johanl19) (#110).
+- **A face's edges close sketch profiles.** In a sketch started on a flat face, lines drawn from edge to edge split the
+  face into regions you can extrude, without projecting the edges first. Thanks
+  [@jon-daemon](https://github.com/jon-daemon) (#107).
+- **Item ▸ New Folder with Selection (⌘G / Ctrl+G)** puts the picked rows into a new folder, also from a row's menu, and
+  dragging one of several picked rows moves them all. Thanks [@stranius](https://github.com/stranius) (#109).
+- **Preferences ▸ General ▸ Lines and Points ▸ Draw thicker** draws sketch curves, body edges and points heavier. Off by
+  default. Thanks [@jon-daemon](https://github.com/jon-daemon) (#107).
+### Changed
+- **Offset Edge in a sketch shows Cancel, and Done once pulled,** at the bottom of the view, so a pen or a finger can
+  finish it without Return. Thanks [@johanl19](https://github.com/johanl19) (#110).
+- **The tablet link offers name.local first**, then the address, then the bare computer name, so the QR code works on
+  networks whose router doesn't know the computer's name. Thanks [@johanl19](https://github.com/johanl19) (#110).
+### Fixed
+- **ShapeCraft starts again on a Mac that was quit within seconds of opening it** (from the Dock, a log out or an update).
+  Such a quit made the next start skip Metal, and every start after failed with "Failed to create surface". A graphics
+  path skipped after a crash now gets the last try instead of none. Thanks
+  [@medeirosblanco-bot](https://github.com/medeirosblanco-bot) (#111).
+- **A sketch whose face goes away after an edit earlier in History stays where it was** and opens again, instead of
+  failing with "isn't in the model". Thanks [@johanl19](https://github.com/johanl19) (#112).
+- **Picking a tool with a pen no longer shows a snap point where the pointer was last**; the point appears once the pen
+  moves or touches down. Thanks [@johanl19](https://github.com/johanl19) (#110).
+
 ## 0.13.6-alpha
 **.shapr files go back and forth: no more crash on the other side, sketches keep their ellipses, letters and
 constraints, and plain extrudes and fillets stay editable.**

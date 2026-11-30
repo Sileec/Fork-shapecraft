@@ -166,8 +166,8 @@ pub(crate) struct Built {
 
 /// What the bodies' edges depend on. They don't depend on the camera, and a big model has far more of them than
 /// everything else in the view put together, so they're only rebuilt when this changes.
-/// How much thicker lines and points are drawn than the reference draws them (Preferences ▸ General ▸ Lines and
-/// Points, #107): 1 by default.
+/// How much thicker lines and points are drawn than usual (Preferences ▸ General ▸ Lines and Points, #107): 1 by
+/// default.
 static LINE_SCALE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x3f80_0000);
 
 pub fn set_line_scale(scale: f32) {

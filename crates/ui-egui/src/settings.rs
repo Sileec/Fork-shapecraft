@@ -46,8 +46,8 @@ pub struct Settings {
     /// Preferences ▸ General ▸ Animations: popups that grow and bounce, sliding columns, pressed buttons, gliding
     /// rows and fades (`crate::motion`). Off, things just appear, for the slowest machines.
     pub fancy_animations: bool,
-    /// Preferences ▸ General ▸ Lines and Points (#107): sketch curves, body edges and points drawn thicker than the
-    /// reference draws them. Off by default.
+    /// Preferences ▸ General ▸ Lines and Points (#107): sketch curves, body edges and points drawn thicker than usual.
+    /// Off by default.
     #[serde(default)]
     pub thick_lines: bool,
     /// Points on this screen per real millimetre, from View ▸ Calibrate Actual Size (0 = not calibrated yet).

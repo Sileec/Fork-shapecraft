@@ -1497,7 +1497,7 @@ fn general_tab(ui: &mut Ui, r: Rect, s: &mut Settings, shortcuts: bool) -> (bool
     row_label(&p, col, y, "Animations:");
     check(ui, pos2(col, y), "pref-fancy", &mut s.fancy_animations, "Fancy animations");
     y += pitch;
-    // Off, as the reference draws them (#107 asked for heavier ones).
+    // Off by default (#107 asked for heavier ones).
     row_label(&p, col, y, "Lines and Points:");
     check(ui, pos2(col, y), "pref-thick-lines", &mut s.thick_lines, "Draw thicker");
     y += pitch;
