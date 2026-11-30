@@ -27,6 +27,7 @@ fn main() -> anyhow::Result<()> {
 
 fn run() -> anyhow::Result<()> {
     crash_log::install();
+    settle_graphics_on_exit();
     shapecraft_ui::app_log::install();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let value = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).cloned();
@@ -125,6 +126,27 @@ fn run() -> anyhow::Result<()> {
     graphics::report_failure(&reason);
     Err(anyhow::anyhow!(reason))
 }
+
+/// Any orderly end of the process counts as the graphics path having settled. On a Mac, Quit from the Dock, a log out or an
+/// update calls `exit()` from inside the event loop, so `run_native` never returns; a quit in the first seconds then
+/// looked like a driver crash, and Metal, the only path that draws there, was skipped from then on (#111). A crash in
+/// native code runs no exit handlers, so it still leaves the marker behind.
+#[cfg(unix)]
+fn settle_graphics_on_exit() {
+    unsafe extern "C" {
+        fn atexit(callback: extern "C" fn()) -> std::ffi::c_int;
+    }
+    extern "C" fn on_exit() {
+        graphics::settled();
+    }
+    // SAFETY: `atexit` only stores the function pointer; `on_exit` removes a file and never unwinds.
+    unsafe {
+        atexit(on_exit);
+    }
+}
+
+#[cfg(not(unix))]
+fn settle_graphics_on_exit() {}
 
 /// Runs only the tablet host, with no window, until the process is stopped.
 fn serve(spec: &str, opts: Options, saved: &Settings, kernel: Arc<dyn shapecraft_kernel::Kernel>) -> anyhow::Result<()> {

@@ -112,17 +112,23 @@ fn take_crash(dir: &Path) -> (Vec<&'static str>, Option<&'static str>) {
     (skip, crashed)
 }
 
-/// `passes` without the skipped paths, unless the user asked for that path by name for this run (`--graphics`). A crash
-/// on Intel's Vulkan driver inside Windows Sandbox (igvk64.dll, 0xC0000005) took the app down where DirectX 12 and
-/// OpenGL both work, and nothing in the process can catch that. When every path is skipped, nothing is.
+/// `passes` with the skipped paths moved to the end, unless the user asked for that path by name for this run
+/// (`--graphics`). A crash on Intel's Vulkan driver inside Windows Sandbox (igvk64.dll, 0xC0000005) took the app down
+/// where DirectX 12 and OpenGL both work, and nothing in the process can catch that. A skipped path still gets the last
+/// try: on a Mac, Metal is the only path that draws, and a skip there (#111: a quit within the first seconds once
+/// counted as a crash) left nothing to start on.
 fn passes_without(choice: &str, skip: &[&str], forced: bool) -> Vec<Vec<&'static str>> {
     let skip: Vec<&str> = skip.iter().copied().filter(|p| !(forced && *p == choice)).collect();
-    let kept: Vec<Vec<&'static str>> = passes(choice)
-        .into_iter()
-        .map(|pass| pass.into_iter().filter(|p| !skip.contains(p)).collect::<Vec<_>>())
-        .filter(|pass| !pass.is_empty())
-        .collect();
-    if kept.is_empty() { passes(choice) } else { kept }
+    let all = passes(choice);
+    let part = |keep: bool| {
+        all.iter()
+            .map(|pass| pass.iter().copied().filter(|p| skip.contains(p) != keep).collect::<Vec<_>>())
+            .filter(|pass| !pass.is_empty())
+            .collect::<Vec<_>>()
+    };
+    let mut ordered = part(true);
+    ordered.extend(part(false));
+    ordered
 }
 
 /// A `--graphics` value that names no path: worth a line in the log, since Preferences decides instead.
@@ -170,7 +176,8 @@ fn mark_starting(path: &str) {
     }
 }
 
-/// This run got past the point where a driver crash counts against its path: it ended on its own, or is restarting itself.
+/// This run got past the point where a driver crash counts against its path: it ended on its own (the desktop app also
+/// calls this from an exit handler: a Mac Quit from the Dock ends the process inside the event loop), or is restarting itself.
 pub fn settled() {
     if let Some(dir) = state_dir() {
         let _ = std::fs::remove_file(dir.join(STARTING));
@@ -184,6 +191,10 @@ pub fn frame_drawn() {
         let _ = std::thread::Builder::new().name("graphics-settle".into()).spawn(|| {
             std::thread::sleep(SETTLE);
             settled();
+            // A skipped path that got the last try and has drawn this long is trusted again.
+            if let Some(active) = status().active.filter(|a| skipped().contains(&a.path)) {
+                try_again(active.path);
+            }
         });
     });
 }
@@ -356,6 +367,15 @@ pub fn take_slow_warning() -> bool {
     status().active.is_some_and(|a| a.path == CPU) && !SHOWN.swap(true, Ordering::Relaxed)
 }
 
+/// This platform's paths in words: "Metal, OpenGL or the processor".
+fn path_names() -> String {
+    let names: Vec<&str> = choices().iter().filter(|c| **c != AUTOMATIC).map(|c| if *c == CPU { "the processor" } else { c }).collect();
+    match names.split_last() {
+        Some((last, rest)) if !rest.is_empty() => format!("{} or {last}", rest.join(", ")),
+        _ => names.join(""),
+    }
+}
+
 /// No path worked at all: say so in words instead of vanishing. Failing to show this is no worse than not asking.
 pub fn report_failure(reason: &str) {
     let display = std::env::var_os("WAYLAND_DISPLAY").or_else(|| std::env::var_os("DISPLAY")).is_some();
@@ -371,7 +391,8 @@ pub fn report_failure(reason: &str) {
         .set_level(crate::dialogs::MessageLevel::Error)
         .set_title("ShapeCraft can't start")
         .set_description(format!(
-            "No graphics path worked on this computer (Vulkan, OpenGL or the processor). Updating the graphics driver usually helps.\n\n{reason}"
+            "No graphics path worked on this computer ({}). Updating the graphics driver usually helps.\n\n{reason}",
+            path_names()
         ))
         .show();
 }
@@ -409,12 +430,14 @@ mod tests {
     }
 
     #[test]
-    fn a_path_that_crashed_is_left_out() {
-        assert_eq!(passes_without(AUTOMATIC, &[VULKAN], false), [vec![METAL, DX12], vec![OPENGL], vec![CPU]]);
-        assert_eq!(passes_without(VULKAN, &[VULKAN], false), [vec![METAL, DX12], vec![OPENGL], vec![CPU]]);
+    fn a_path_that_crashed_goes_last() {
+        assert_eq!(passes_without(AUTOMATIC, &[VULKAN], false), [vec![METAL, DX12], vec![OPENGL], vec![CPU], vec![VULKAN]]);
+        assert_eq!(passes_without(VULKAN, &[VULKAN], false), [vec![METAL, DX12], vec![OPENGL], vec![CPU], vec![VULKAN]]);
         assert_eq!(passes_without(VULKAN, &[VULKAN], true), passes(VULKAN));
-        assert_eq!(passes_without(OPENGL, &[OPENGL], false), [vec![VULKAN, METAL, DX12, CPU]]);
+        assert_eq!(passes_without(OPENGL, &[OPENGL], false), [vec![VULKAN, METAL, DX12, CPU], vec![OPENGL]]);
         assert_eq!(passes_without(AUTOMATIC, &ORDER, false), passes(AUTOMATIC));
+        // #111: a Mac with Metal skipped still ends on Metal when nothing else draws.
+        assert_eq!(passes_without(AUTOMATIC, &[METAL], false).last(), Some(&vec![METAL]));
     }
 
     #[test]
