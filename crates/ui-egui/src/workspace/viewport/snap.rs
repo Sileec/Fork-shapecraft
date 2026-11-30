@@ -143,21 +143,32 @@ impl Workspace {
         let local = plane.to_local(hit);
         let mut keys = vec![plane.to_local(DVec3::ZERO)];
         let mut names = vec!["Origin"];
-        if let Some(sk) = self.session.active_sketch() {
-            for e in &sk.entities {
+        // The sketch's curves to snap to. While a point is dragged: the sketch as it was when the drag began, less
+        // the curves that move with the point (it would only catch itself).
+        let dragged = self.curve_drag.as_ref().and_then(|d| d.point_snap_base());
+        // `orig` maps them back to the sketch's own numbering.
+        let (snap_curves, orig): (Option<std::borrow::Cow<[SketchEntity]>>, Vec<usize>) = match &dragged {
+            Some((base, moving)) => {
+                let orig: Vec<usize> = (0..base.len()).filter(|i| !moving.contains(i)).collect();
+                (Some(orig.iter().filter_map(|&i| base.get(i).cloned()).collect::<Vec<_>>().into()), orig)
+            }
+            None => (self.session.active_sketch().map(|sk| sk.entities.as_slice().into()), Vec::new()),
+        };
+        if let Some(entities) = &snap_curves {
+            for e in entities.iter() {
                 for (p, n) in named_key_points(e) {
                     keys.push(p);
                     names.push(n);
                 }
             }
             // A rectangle's middle (it is four lines, so no one curve has it): #86, as observed.
-            for p in shapecraft_doc::rectangle_centers(&sk.entities) {
+            for p in shapecraft_doc::rectangle_centers(entities) {
                 keys.push(p);
                 names.push("Center");
             }
             // Where curves cross (small sketches only: every pair is tried).
-            if sk.entities.len() <= 200 {
-                for p in shapecraft_doc::sketch_ops::crossings(&sk.entities, 500) {
+            if entities.len() <= 200 {
+                for p in shapecraft_doc::sketch_ops::crossings(entities, 500) {
                     keys.push(p);
                     names.push("Intersection");
                 }
@@ -203,14 +214,14 @@ impl Workspace {
             return Some(Snap { p, point: true, guides: Vec::new(), name, curve: None });
         }
         // Anywhere along a curve of the sketch: the nearest point on it (#102). Key points above win; a curve being
-        // dragged would only catch itself.
+        // dragged would only catch itself (a dragged point snaps to the curves that stay).
         if self.snap_opts.guide_points
-            && self.curve_drag.is_none()
-            && let Some(sk) = self.session.active_sketch()
-            && sk.entities.len() <= 5000
+            && (self.curve_drag.is_none() || dragged.is_some())
+            && let Some(entities) = &snap_curves
+            && entities.len() <= 5000
         {
             let mut on: Option<(f64, DVec2, u32)> = None;
-            for (i, e) in sk.entities.iter().enumerate() {
+            for (i, e) in entities.iter().enumerate() {
                 if let Some(q) = nearest_on(e, local)
                     && let Some(dpx) = screen_dist(q)
                     && dpx < snap_px * 0.8
@@ -220,6 +231,7 @@ impl Workspace {
                 }
             }
             if let Some((_, p, i)) = on {
+                let i = orig.get(i as usize).map_or(i, |&k| k as u32);
                 return Some(Snap { p, point: true, guides: Vec::new(), name: Some("Edge"), curve: Some(i) });
             }
         }

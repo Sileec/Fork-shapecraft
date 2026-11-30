@@ -1,6 +1,10 @@
 //! Dragging a sketch's curves straight in the view, with no tool running, as observed (#87): a line's side slides
 //! (a rectangle stays a rectangle), a rectangle's corner moves with the opposite one held, a circle's rim sets its
 //! radius, and a polygon or ellipse grows or shrinks about its middle. One step, live while dragging.
+//!
+//! A key point drags too (#107, #110; observed i107-04/09): a line's or arc's end moves and whatever meets it there
+//! follows, a circle's, arc's, ellipse's or polygon's centre carries the whole curve, a polygon's corner turns and
+//! grows it. The point snaps to the rest of the sketch as it was when the drag began (never to itself).
 
 use egui::{Pos2, Ui};
 use glam::DVec2;
@@ -24,10 +28,14 @@ pub(crate) struct CurveDrag {
     /// Where it was grabbed, on the sketch plane.
     start: DVec2,
     grab: Grab,
+    /// A key point being dragged (Grab::Point).
+    point: Option<crate::workspace::tools::PointMove>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Grab {
+    /// A key point, moved with whatever meets it (see `point`).
+    Point,
     /// A line, pushed sideways; lines meeting its ends stretch with it.
     Side,
     /// A rectangle's corner: the rectangle's four lines (in order) and which of its frame's corners.
@@ -41,6 +49,13 @@ enum Grab {
 impl CurveDrag {
     /// The changed curves for the pointer at `at` (on the sketch plane, already snapped), as `set_entity` takes them.
     fn edits(&self, at: DVec2) -> Vec<serde_json::Value> {
+        if let (Grab::Point, Some(pm)) = (self.grab, &self.point) {
+            let d = at - pm.at;
+            if d.length() < 1e-9 {
+                return Vec::new();
+            }
+            return pm.edits(pm.plane.x * d.x + pm.plane.y * d.y);
+        }
         let Some(e) = self.base.get(self.entity as usize) else { return Vec::new() };
         match (self.grab, e) {
             (Grab::Side, SketchEntity::Line { a, b }) => {
@@ -68,6 +83,25 @@ impl CurveDrag {
                 vec![json!([self.entity, SketchEntity::Ellipse { center: *center, rx: rx * s, ry: ry * s, angle: *angle }])]
             }
             _ => Vec::new(),
+        }
+    }
+
+    /// While a point is dragged: the sketch as it was, and which of its elements move with the point (they mustn't
+    /// be snapped to).
+    pub(super) fn point_snap_base(&self) -> Option<(&[SketchEntity], Vec<usize>)> {
+        let pm = self.point.as_ref().filter(|_| self.grab == Grab::Point)?;
+        let size = pm.base.iter().flat_map(shapecraft_doc::constraints::points).fold(1.0f64, |m, q| m.max(q.length()));
+        let moving = (0..pm.base.len())
+            .filter(|&i| shapecraft_doc::constraints::points(&pm.base[i]).iter().any(|q| q.distance(pm.at) < 1e-7 * size))
+            .collect();
+        Some((&pm.base, moving))
+    }
+
+    /// What shows as picked while dragging: the point (orange ring, as observed), else the curve.
+    fn pick(&self) -> Pick {
+        match (&self.point, self.grab) {
+            (Some(pm), Grab::Point) => Pick::SketchPoint { sketch: self.sketch, entity: pm.picked.0, index: pm.picked.1 },
+            _ => Pick::SketchEntity { sketch: self.sketch, entity: self.entity },
         }
     }
 
@@ -121,7 +155,7 @@ impl Workspace {
         let sk = self.session.active_sketch()?;
         let start = self.on_sketch(p)?;
         let screen = |q: DVec2| self.to_screen(sk.plane.to_world(q)).map(|s| to_d(s).distance(to_d(p)));
-        let drag = |entity, grab| CurveDrag { sketch: sk.id, entity, base: sk.entities.clone(), start, grab };
+        let drag = |entity, grab| CurveDrag { sketch: sk.id, entity, base: sk.entities.clone(), start, grab, point: None };
         for (i, e) in sk.entities.iter().enumerate() {
             if !matches!(e, SketchEntity::Line { .. }) {
                 continue;
@@ -134,13 +168,28 @@ impl Workspace {
                 return Some(drag(i as u32, Grab::Corner(lp, k)));
             }
         }
+        // A key point under the press: it moves, and what meets it follows. A line's middle isn't one: grabbed
+        // there, the line slides as before (as observed).
+        if let Some(Pick::SketchPoint { entity, index, .. }) = self.sketch_point_at(p)
+            && let Some(e) = sk.entities.get(entity as usize)
+            && let Some(&at) = shapecraft_doc::constraints::points(e).get(index as usize)
+            && !matches!(e, SketchEntity::Text { .. } | SketchEntity::Rectangle { .. })
+        {
+            let point = crate::workspace::tools::PointMove {
+                sketch: sk.id,
+                at,
+                plane: sk.plane,
+                base: sk.entities.clone(),
+                constraints: sk.constraints.clone(),
+                picked: (entity, index),
+            };
+            return Some(CurveDrag { start: at, point: Some(point), ..drag(entity, Grab::Point) });
+        }
         let (Pick::SketchEntity { sketch, entity }, _) = self.pick_at(p)? else { return None };
         if sketch != sk.id {
             return None;
         }
         let grab = match sk.entities.get(entity as usize)? {
-            // A loose line's end is a point, not the line (points don't drag yet): leave it to the box.
-            SketchEntity::Line { a, b } if [a, b].iter().any(|q| screen(**q).is_some_and(|d| d < CORNER_PX)) => return None,
             SketchEntity::Line { .. } => Grab::Side,
             SketchEntity::Circle { .. } => Grab::Rim,
             SketchEntity::Polygon { .. } | SketchEntity::Ellipse { .. } => Grab::Scale,
@@ -161,19 +210,23 @@ impl Workspace {
             && let Some(origin) = ui.input(|i| i.pointer.press_origin())
             && let Some(mut drag) = self.grab_curve(origin)
         {
-            drag.start = self.grid_snapped(drag.start);
+            if drag.grab != Grab::Point {
+                drag.start = self.grid_snapped(drag.start);
+            }
             self.live_step = None;
             self.dim_edit = None;
             self.numeric = None;
-            self.session.selection = vec![Pick::SketchEntity { sketch: drag.sketch, entity: drag.entity }];
+            self.session.selection = vec![drag.pick()];
             self.curve_drag = Some(drag);
         }
         let Some(drag) = self.curve_drag.clone() else { return false };
         if let Some(at) = ui.input(|i| i.pointer.interact_pos()).and_then(|p| self.on_sketch(p)) {
-            let edits = drag.edits(self.grid_snapped(at));
+            // A point goes where the sketch's snaps put it (key points, curves, guide lines, the grid).
+            let at = if drag.grab == Grab::Point { self.sketch_cursor().unwrap_or(at) } else { self.grid_snapped(at) };
+            let edits = drag.edits(at);
             let nothing = edits.is_empty();
             self.run_live("set_entity", json!({ "sketch": drag.sketch.0, "entities": edits }), nothing);
-            self.session.selection = vec![Pick::SketchEntity { sketch: drag.sketch, entity: drag.entity }];
+            self.session.selection = vec![drag.pick()];
         }
         if resp.drag_stopped() {
             self.curve_drag = None;
@@ -209,7 +262,7 @@ mod tests {
     fn a_side_slides_and_the_rectangle_stays_square() {
         let base = rect();
         // Line 1 is the right side (10,0)→(10,6).
-        let d = CurveDrag { sketch: ItemId(1), entity: 1, base: base.clone(), start: DVec2::new(10.0, 3.0), grab: Grab::Side };
+        let d = CurveDrag { sketch: ItemId(1), entity: 1, base: base.clone(), start: DVec2::new(10.0, 3.0), grab: Grab::Side, point: None };
         let out = apply(&base, &d.edits(DVec2::new(13.0, 4.0)));
         let f = frame(&out);
         assert!((f.width - 13.0).abs() < 1e-9 && (f.height - 6.0).abs() < 1e-9, "{f:?}");
@@ -222,7 +275,14 @@ mod tests {
         let base = rect();
         let lp = shapecraft_doc::rectangle_loop(&base, 0).unwrap();
         let k = frame(&base).corners().iter().position(|c| c.distance(DVec2::new(10.0, 6.0)) < 1e-9).unwrap();
-        let d = CurveDrag { sketch: ItemId(1), entity: 0, base: base.clone(), start: DVec2::new(10.0, 6.0), grab: Grab::Corner(lp, k) };
+        let d = CurveDrag {
+            sketch: ItemId(1),
+            entity: 0,
+            base: base.clone(),
+            start: DVec2::new(10.0, 6.0),
+            grab: Grab::Corner(lp, k),
+            point: None,
+        };
         let out = apply(&base, &d.edits(DVec2::new(14.0, 9.0)));
         let f = frame(&out);
         assert!(f.origin.distance(DVec2::ZERO) < 1e-9 && (f.width - 14.0).abs() < 1e-9 && (f.height - 9.0).abs() < 1e-9, "{f:?}");
@@ -236,11 +296,12 @@ mod tests {
             SketchEntity::Circle { center: DVec2::new(1.0, 1.0), radius: 3.0 },
             SketchEntity::Polygon { center: DVec2::ZERO, radius: 5.0, sides: 5, angle: 0.0 },
         ];
-        let d = CurveDrag { sketch: ItemId(1), entity: 0, base: base.clone(), start: DVec2::new(4.0, 1.0), grab: Grab::Rim };
+        let d = CurveDrag { sketch: ItemId(1), entity: 0, base: base.clone(), start: DVec2::new(4.0, 1.0), grab: Grab::Rim, point: None };
         assert!(
             matches!(apply(&base, &d.edits(DVec2::new(8.0, 1.0)))[0], SketchEntity::Circle { radius, .. } if (radius - 7.0).abs() < 1e-9)
         );
-        let d = CurveDrag { sketch: ItemId(1), entity: 1, base: base.clone(), start: DVec2::new(-4.0, 0.0), grab: Grab::Scale };
+        let d =
+            CurveDrag { sketch: ItemId(1), entity: 1, base: base.clone(), start: DVec2::new(-4.0, 0.0), grab: Grab::Scale, point: None };
         assert!(
             matches!(apply(&base, &d.edits(DVec2::new(-6.0, 0.0)))[1], SketchEntity::Polygon { radius, sides: 5, .. } if (radius - 7.5).abs() < 1e-9)
         );
@@ -338,6 +399,62 @@ mod tests {
             let es = ws.session.active_sketch().unwrap().entities.clone();
             let f = shapecraft_doc::rectangle_frame(&es, shapecraft_doc::rectangle_loop(&es, 0).unwrap()).unwrap();
             assert!((f.width - 30.0).abs() < 1.0 && (f.height - 15.0).abs() < 1.0, "{f:?}");
+        }
+
+        /// #107, #110: a loose line's end drags, and the line meeting it there follows; the point shows picked.
+        #[test]
+        fn dragging_a_shared_end_moves_both_lines() {
+            let (mut ws, ctx) = sketch_with(&[json!(["line", {"a": [0, 0], "b": [10, 0]}]), json!(["line", {"a": [10, 0], "b": [10, 8]}])]);
+            let (a, b) = (screen(&ws, DVec2::new(10.0, 0.0)), screen(&ws, DVec2::new(14.3, 3.2)));
+            frame(&ctx, &mut ws, vec![Event::PointerMoved(a)]);
+            frame(&ctx, &mut ws, vec![button(a, true)]);
+            for k in 1..=8 {
+                frame(&ctx, &mut ws, vec![Event::PointerMoved(a + (b - a) * (k as f32 / 8.0))]);
+            }
+            assert!(ws.area.is_none(), "no selection box");
+            assert!(matches!(ws.session.selection.as_slice(), [shapecraft_doc::Pick::SketchPoint { entity: 0, index: 1, .. }]));
+            frame(&ctx, &mut ws, vec![button(b, false)]);
+            frame(&ctx, &mut ws, Vec::new());
+            let es = ws.session.active_sketch().unwrap().entities.clone();
+            let (SketchEntity::Line { a: a0, b: b0 }, SketchEntity::Line { a: a1, b: b1 }) = (&es[0], &es[1]) else { panic!("{es:?}") };
+            assert!(a0.distance(DVec2::ZERO) < 1e-9 && b1.distance(DVec2::new(10.0, 8.0)) < 1e-9, "the far ends stay: {es:?}");
+            assert!(b0.distance(*a1) < 1e-9 && b0.distance(DVec2::new(14.3, 3.2)) < 1.0, "the shared end moved: {es:?}");
+            let _ = ws.run("undo", json!({}));
+            let es = ws.session.active_sketch().unwrap().entities.clone();
+            assert!(matches!(es[0], SketchEntity::Line { b, .. } if b.distance(DVec2::new(10.0, 0.0)) < 1e-9), "one undo: {es:?}");
+        }
+
+        /// #107: an end dragged near another curve's end lands exactly on it (snapping stays on while dragging),
+        /// and never on its own old spot.
+        #[test]
+        fn a_dragged_end_snaps_to_other_points() {
+            let (mut ws, ctx) = sketch_with(&[json!(["line", {"a": [2, 1], "b": [10, 1]}]), json!(["line", {"a": [20, 6], "b": [30, 6]}])]);
+            let (from, to) = (screen(&ws, DVec2::new(10.0, 1.0)), screen(&ws, DVec2::new(20.15, 6.1)));
+            drag(&ctx, &mut ws, from, to);
+            let es = ws.session.active_sketch().unwrap().entities.clone();
+            assert!(matches!(es[0], SketchEntity::Line { b, .. } if b.distance(DVec2::new(20.0, 6.0)) < 1e-9), "{es:?}");
+            // A small nudge isn't swallowed by the point's own old position.
+            let (from, to) = (screen(&ws, DVec2::new(2.0, 1.0)), screen(&ws, DVec2::new(2.0, -7.0)));
+            drag(&ctx, &mut ws, from, to);
+            let es = ws.session.active_sketch().unwrap().entities.clone();
+            assert!(matches!(es[0], SketchEntity::Line { a, .. } if a.distance(DVec2::new(2.0, -7.0)) < 1.0), "{es:?}");
+        }
+
+        /// #107: a circle's centre carries the circle; a line grabbed in its middle still slides.
+        #[test]
+        fn a_centre_carries_its_circle_and_a_middle_slides_the_line() {
+            let (mut ws, ctx) =
+                sketch_with(&[json!(["circle", {"center": [3, 2], "radius": 5}]), json!(["line", {"a": [20, 0], "b": [30, 0]}])]);
+            let (from, to) = (screen(&ws, DVec2::new(3.0, 2.0)), screen(&ws, DVec2::new(-8.0, 9.0)));
+            drag(&ctx, &mut ws, from, to);
+            let es = ws.session.active_sketch().unwrap().entities.clone();
+            let SketchEntity::Circle { center, radius } = es[0] else { panic!("{es:?}") };
+            assert!(center.distance(DVec2::new(-8.0, 9.0)) < 1.0 && (radius - 5.0).abs() < 1e-9, "{es:?}");
+            let (from, to) = (screen(&ws, DVec2::new(25.0, 0.0)), screen(&ws, DVec2::new(25.0, 4.0)));
+            drag(&ctx, &mut ws, from, to);
+            let es = ws.session.active_sketch().unwrap().entities.clone();
+            let SketchEntity::Line { a, b } = es[1] else { panic!("{es:?}") };
+            assert!((a.y - 4.0).abs() < 1.0 && (a.y - b.y).abs() < 1e-9 && (b.x - a.x - 10.0).abs() < 1e-9, "slid: {es:?}");
         }
 
         /// #87: a drag that starts on nothing still draws the selection box.
