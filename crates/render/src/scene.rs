@@ -166,8 +166,22 @@ pub(crate) struct Built {
 
 /// What the bodies' edges depend on. They don't depend on the camera, and a big model has far more of them than
 /// everything else in the view put together, so they're only rebuilt when this changes.
+/// How much thicker lines and points are drawn than the reference draws them (Preferences ▸ General ▸ Lines and
+/// Points, #107): 1 by default.
+static LINE_SCALE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x3f80_0000);
+
+pub fn set_line_scale(scale: f32) {
+    let s = if scale.is_finite() { scale.clamp(0.5, 4.0) } else { 1.0 };
+    LINE_SCALE.store(s.to_bits(), std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn line_scale() -> f32 {
+    f32::from_bits(LINE_SCALE.load(std::sync::atomic::Ordering::Relaxed))
+}
+
 pub(crate) fn edges_key(scene: &SceneInput) -> u64 {
     let mut h = DefaultHasher::new();
+    line_scale().to_bits().hash(&mut h);
     // Every body, hidden ones included: a body's own flag is not what the view follows, so its folder's flag can
     // hide it without the body changing — effective visibility is part of the key, or the wires of a hidden
     // subtree would stay on screen until something else happened to change it.
@@ -189,6 +203,7 @@ pub(crate) fn edges_key(scene: &SceneInput) -> u64 {
 /// another makes two bodies' edges again and not every body's.
 pub(crate) fn edges_of_key(scene: &SceneInput, body: &shapecraft_doc::Body, mesh: &Arc<Mesh>, chosen: &Chosen) -> u64 {
     let mut h = DefaultHasher::new();
+    line_scale().to_bits().hash(&mut h);
     body.id.hash(&mut h);
     Arc::as_ptr(mesh).hash(&mut h);
     scene.doc.item_shown(body.id).hash(&mut h);

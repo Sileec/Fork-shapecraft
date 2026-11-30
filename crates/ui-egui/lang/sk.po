@@ -8189,3 +8189,11 @@ msgstr "Odporúčané: najlepšia možnosť, ktorú tento počítač má, okrem 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Crashed ShapeCraft at start · pick it to try again"
 msgstr "Pri spustení zhodil ShapeCraft · vyberte ho a skúsi sa znova"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Lines and Points:"
+msgstr "Čiary a body:"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Draw thicker"
+msgstr "Kresliť hrubšie"

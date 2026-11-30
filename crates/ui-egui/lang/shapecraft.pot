@@ -8188,3 +8188,11 @@ msgstr ""
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Crashed ShapeCraft at start · pick it to try again"
 msgstr ""
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Lines and Points:"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Draw thicker"
+msgstr ""

@@ -2988,6 +2988,7 @@ impl eframe::App for ShapeCraftApp {
         // Last: the projects screen and a project dissolve into each other, and popups that appeared or went away
         // this frame grow out of / shrink into their point.
         crate::motion::set_fancy(self.settings_now().fancy_animations);
+        shapecraft_render::set_line_scale(if self.settings_now().thick_lines { 1.7 } else { 1.0 });
         crate::motion::screen(ui.ctx(), u64::from(self.ws.is_some()), self.ws.is_some());
         crate::motion::finish(ui.ctx());
     }

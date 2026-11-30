@@ -204,6 +204,7 @@ fn pixel_at(camera: &Camera, (lo, hi): ([f32; 3], [f32; 3]), height: f64) -> f64
 fn line_vertices(segments: &[Segment]) -> (Vec<LineVertex>, Vec<LineVertex>) {
     let mut lines = Vec::new();
     let mut overlays = Vec::new();
+    let scale = crate::scene::line_scale();
     for s in segments {
         let color = s.color.linear();
         let (a, b) = (s.a.as_vec3().to_array(), s.b.as_vec3().to_array());
@@ -211,7 +212,7 @@ fn line_vertices(segments: &[Segment]) -> (Vec<LineVertex>, Vec<LineVertex>) {
         let dst = if s.overlay { &mut overlays } else { &mut lines };
         let clip = if s.clip { 1.0 } else { 0.0 };
         for (t, side) in quad {
-            dst.push(LineVertex { a, b, color, params: [t, side, s.width, clip] });
+            dst.push(LineVertex { a, b, color, params: [t, side, s.width * scale, clip] });
         }
     }
     (lines, overlays)
@@ -1703,11 +1704,12 @@ impl Renderer {
         self.under.upload(&self.device, &self.queue, &under);
         self.under_overlays.upload(&self.device, &self.queue, &under_overlays);
         let mut dots = Vec::new();
+        let scale = crate::scene::line_scale();
         for (p, col, size) in &built.dots {
             let center = p.as_vec3().to_array();
             let color = col.linear();
             for (x, y) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
-                dots.push(DotVertex { center, color, params: [x, y, size.abs(), if *size < 0.0 { 1.6 } else { 0.0 }] });
+                dots.push(DotVertex { center, color, params: [x, y, size.abs() * scale, if *size < 0.0 { 1.6 } else { 0.0 }] });
             }
         }
         let mut fills = Vec::new();

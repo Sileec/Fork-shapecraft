@@ -8189,3 +8189,11 @@ msgstr "Consigliato: la via migliore su questo computer, tranne {}"
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Crashed ShapeCraft at start · pick it to try again"
 msgstr "Ha bloccato ShapeCraft all'avvio · sceglila per riprovare"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Lines and Points:"
+msgstr "Linee e punti:"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Draw thicker"
+msgstr "Disegna più spessi"

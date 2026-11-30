@@ -8189,3 +8189,11 @@ msgstr "권장: 이 컴퓨터에서 가장 좋은 방식, {} 제외"
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Crashed ShapeCraft at start · pick it to try again"
 msgstr "시작할 때 ShapeCraft가 충돌함 · 선택하면 다시 시도합니다"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Lines and Points:"
+msgstr "선과 점:"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Draw thicker"
+msgstr "더 굵게 그리기"
