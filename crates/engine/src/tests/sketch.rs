@@ -800,3 +800,50 @@ fn offset_edge_takes_body_edges_on_the_sketch_plane() {
     let off = json!([{"body": body.0, "edge": s.doc.bodies[0].mesh.edge_ids[side]}]);
     assert!(s.execute("offset_edge", &json!({"edges": off, "distance": 1})).is_err());
 }
+
+#[test]
+fn a_sketch_edited_in_the_past_again_and_again_stays_editable() {
+    // #112: edit an earlier sketch, delete curves, leave; again with a new line; the third time the sketch step
+    // came back as failed ("isn't in the model") and couldn't be opened again.
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("rectangle", &json!({"corner": [0, 0], "opposite": [40, 30]})).unwrap();
+    let sk1 = s.active_sketch.unwrap();
+    s.execute("extrude", &json!({"sketch": sk1.0, "region": 0, "distance": 10})).unwrap();
+    let faces = s.execute("inspect", &json!({"faces": true})).unwrap().value["bodies"][0]["faces"].clone();
+    let face = faces
+        .as_array()
+        .unwrap()
+        .iter()
+        .position(|f| f.to_string().contains("\"z\"") || f["normal"][2].as_f64().is_some_and(|z| z > 0.99))
+        .unwrap_or(1);
+    s.execute("sketch", &json!({"body": s.doc.bodies[0].id.0, "face": face})).unwrap();
+    let sk2 = s.active_sketch.unwrap();
+    s.execute("rectangle", &json!({"corner": [5, 5], "opposite": [15, 15]})).unwrap();
+    s.execute("circle", &json!({"center": [25, 20], "radius": 4})).unwrap();
+    s.execute("line", &json!({"a": [2, 25], "b": [12, 28]})).unwrap();
+    s.execute("exit_sketching", &json!({})).unwrap();
+    s.execute("extrude", &json!({"sketch": sk2.0, "region": 0, "distance": 5})).unwrap();
+    let step = || 2;
+    let ok = |s: &Session| s.doc.history.iter().all(|h| h.error.is_none());
+    for round in 0..4 {
+        s.execute("edit_sketch_step", &json!({"step": step()})).unwrap_or_else(|e| panic!("round {round}: {e}"));
+        let n = s.doc.sketch(sk2).unwrap().entities.len();
+        if round == 1 {
+            s.execute("line", &json!({"a": [30, 2], "b": [38, 8]})).unwrap();
+        }
+        s.execute(
+            "select",
+            &json!({"picks": [{"kind": "sketch_entity", "sketch": sk2.0, "entity": n.min(s.doc.sketch(sk2).unwrap().entities.len()) - 1}]}),
+        )
+        .unwrap();
+        s.execute("delete", &json!({})).unwrap();
+        s.execute("exit_sketching", &json!({})).unwrap();
+        assert!(
+            s.doc.history[step()].error.is_none(),
+            "round {round}: {:?}",
+            s.doc.history.iter().map(|h| (&h.label, &h.error)).collect::<Vec<_>>()
+        );
+        let _ = ok(&s);
+    }
+}

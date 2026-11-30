@@ -244,3 +244,79 @@ fn moving_a_mesh_body_is_a_step_and_undoes() {
     s.execute("undo", &json!({})).unwrap();
     assert!(info(&mut s, id)["bounds"]["min"][0].as_f64().unwrap().abs() < 1e-9);
 }
+
+#[test]
+fn a_moved_mesh_stays_put_when_a_later_sketch_opens() {
+    // #108: import an STL, move it, sketch a rectangle; opening that sketch again put the mesh back where it came in.
+    let d = dir("i108");
+    let mut s = session();
+    let id = import(&mut s, &cube_stl(&d, "c.stl", [0.0; 3]));
+    // The Move tool's arrow: the first pull adds the step, later pulls amend it.
+    s.execute("translate", &json!({"items": [id], "by": [10, 0, 0]})).unwrap();
+    s.amend("translate", &json!({"items": [id], "by": [30, 0, 0]})).unwrap();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("rectangle", &json!({"corner": [-5, -5], "opposite": [50, 20]})).unwrap();
+    s.execute("exit_sketching", &json!({})).unwrap();
+    let at = |s: &mut Session| info(s, id)["bounds"]["min"][0].as_f64().unwrap();
+    assert!((at(&mut s) - 30.0).abs() < 1e-9);
+    let step = s.doc.history.iter().position(|h| h.kind == "sketch").unwrap();
+    s.execute("edit_sketch_step", &json!({"step": step})).unwrap();
+    assert!((at(&mut s) - 30.0).abs() < 1e-9, "while the sketch is open: {}", at(&mut s));
+    s.execute("exit_sketching", &json!({})).unwrap();
+    assert!((at(&mut s) - 30.0).abs() < 1e-9, "after: {}", at(&mut s));
+}
+
+#[test]
+fn a_moved_mesh_stays_put_after_reopening() {
+    let d = dir("i108b");
+    let mut s = session();
+    let stl = cube_stl(&d, "c.stl", [0.0; 3]);
+    let id = import(&mut s, &stl);
+    s.execute("translate", &json!({"items": [id], "by": [30, 0, 0]})).unwrap();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("rectangle", &json!({"corner": [-5, -5], "opposite": [50, 20]})).unwrap();
+    s.execute("exit_sketching", &json!({})).unwrap();
+    let proj = d.join("proj");
+    s.execute("save", &json!({"path": proj})).unwrap();
+    for gone in [false, true] {
+        if gone {
+            // The STL the import came from isn't there any more.
+            std::fs::remove_file(&stl).unwrap();
+        }
+        let doc = shapecraft_doc::project::load(s.kernel.as_ref(), &proj).unwrap();
+        let mut t = Session::with_document(s.kernel.clone(), doc, Some(proj.clone()));
+        let at = |t: &mut Session| info(t, id)["bounds"]["min"][0].as_f64().unwrap();
+        assert!((at(&mut t) - 30.0).abs() < 1e-9);
+        let step = t.doc.history.iter().position(|h| h.kind == "sketch").unwrap();
+        t.execute("edit_sketch_step", &json!({"step": step})).unwrap();
+        assert!((at(&mut t) - 30.0).abs() < 1e-9, "file gone {gone}, while the sketch is open: {}", at(&mut t));
+        t.execute("exit_sketching", &json!({})).unwrap();
+        assert!((at(&mut t) - 30.0).abs() < 1e-9, "file gone {gone}, after: {}", at(&mut t));
+    }
+}
+
+#[test]
+fn a_mesh_moved_by_its_folder_stays_put_when_a_later_sketch_opens() {
+    let d = dir("i108c");
+    let mut s = session();
+    let id = import(&mut s, &cube_stl(&d, "c.stl", [0.0; 3]));
+    let folder = s.doc.folders.last().unwrap().id.0;
+    for (by, items) in [([0, 0, 0], json!([folder])), ([30, 0, 0], json!([folder]))] {
+        s.execute("translate", &json!({"items": items, "by": by})).ok();
+    }
+    s.execute("rotate", &json!({"items": [id], "axis": [0, 0, 1], "origin": [35, 5, 5], "angle": 90})).ok();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("rectangle", &json!({"corner": [-5, -5], "opposite": [50, 20]})).unwrap();
+    s.execute("exit_sketching", &json!({})).unwrap();
+    let at = |s: &mut Session| info(s, id)["bounds"]["min"][0].as_f64().unwrap();
+    let was = at(&mut s);
+    assert!((was - 30.0).abs() < 1e-3, "{was}");
+    let step = s.doc.history.iter().position(|h| h.kind == "sketch").unwrap();
+    s.execute("edit_sketch_step", &json!({"step": step})).unwrap();
+    assert!(
+        (at(&mut s) - was).abs() < 1e-9,
+        "while the sketch is open: {} {:?}",
+        at(&mut s),
+        s.doc.history.iter().map(|h| (&h.label, &h.error)).collect::<Vec<_>>()
+    );
+}
