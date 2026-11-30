@@ -272,6 +272,7 @@ pub fn tree() -> Vec<(&'static str, Vec<Entry>)> {
                 sep(),
                 item("Zoom to", None, Ui(UiAction::ZoomToSelection), Selection),
                 item("Reveal in Items Sidebar", Some("Alt+Shift+I"), Ui(UiAction::RevealInItems), Selection),
+                item("New Folder with Selection", Some("CmdOrCtrl+G"), Ui(UiAction::NewFolderWithSelection), Selection),
                 sep(),
                 item("Show Hidden Bodies", Some("Alt+H"), Ui(UiAction::ShowHiddenBodies), InProject),
                 item("Invert Body Visibility", Some("Alt+Shift+H"), Ui(UiAction::InvertVisibility), InProject),

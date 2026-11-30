@@ -561,21 +561,41 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
         }
         if ui.input(|i| i.pointer.any_released()) {
             ws.items_dragging = None;
+            // A picked row takes every picked row along (#109); any other row goes alone.
+            let picked = picked_rows(ws);
             let doc = &ws.session.doc;
-            let moved = drop.is_some();
-            match drop {
+            let mut items: Vec<shapecraft_doc::ItemId> = if picked.contains(&item) { picked } else { vec![item] };
+            // Never into itself: a folder dropped among its own contents stays out of the move.
+            if let Some(Drop::Onto(t) | Drop::Between { folder: Some(t), .. }) = drop {
+                items.retain(|i| *i != t && !doc.is_within(t, *i));
+            }
+            let ids: Vec<u64> = items.iter().map(|i| i.0).collect();
+            let moved = drop.is_some() && !items.is_empty();
+            match drop.filter(|_| moved) {
                 // The folder stays as it was (closed, as observed).
                 Some(Drop::Onto(t)) if doc.folder(t).is_some() => {
-                    let _ = ws.run("move_to_folder", json!({ "items": [item.0], "folder": t.0 }));
+                    let _ = ws.run("move_to_folder", json!({ "items": ids, "folder": t.0 }));
                 }
                 // Onto another item: a new folder holding both, where that item was (s24-023/024).
                 Some(Drop::Onto(t)) => {
                     let parent = doc.folder_of(t);
-                    let _ = ws.run("new_folder", json!({ "items": [item.0, t.0], "parent": parent.map(|f| f.0), "at": t.0 }));
+                    let mut with = ids.clone();
+                    with.push(t.0);
+                    let _ = ws.run("new_folder", json!({ "items": with, "parent": parent.map(|f| f.0), "at": t.0 }));
                 }
                 Some(Drop::Between { folder, after, before, .. }) => {
                     let id = |i: Option<shapecraft_doc::ItemId>| i.map(|i| i.0);
-                    let _ = ws.run("place_item", json!({ "item": item.0, "folder": id(folder), "after": id(after), "before": id(before) }));
+                    // One after another, each after the one placed before it.
+                    let mut after = id(after);
+                    for (k, i) in ids.iter().enumerate() {
+                        if ws.run("place_item", json!({ "item": i, "folder": id(folder), "after": after, "before": id(before) })).is_some()
+                            && k > 0
+                        {
+                            // One undo takes the whole drop back.
+                            ws.session.join_last_step();
+                        }
+                        after = Some(*i);
+                    }
                 }
                 None => {}
             }
@@ -710,6 +730,54 @@ fn drop_at(doc: &shapecraft_doc::Document, rows: &[Row], item: shapecraft_doc::I
         return None;
     }
     Some(Drop::Between { folder, after, before, y: top + g as f32 * h - 1.0, depth })
+}
+
+/// The Items rows the selection covers whole, top-most first: a folder whose every item is picked stands for them.
+/// A picked face or edge doesn't count (its body isn't picked).
+pub(in crate::workspace) fn picked_rows(ws: &Workspace) -> Vec<shapecraft_doc::ItemId> {
+    let doc = &ws.session.doc;
+    let picked: std::collections::BTreeSet<u64> = ws.session.selection.iter().filter_map(|p| p.item()).map(|i| i.0).collect();
+    if picked.is_empty() {
+        return Vec::new();
+    }
+    let full = |f: shapecraft_doc::ItemId| {
+        let deep = doc.folder_items_deep(f);
+        !deep.is_empty() && deep.iter().all(|i| picked.contains(&i.0))
+    };
+    // A row is taken when it's picked (or a full folder) and no folder above it is taken already.
+    let taken = |i: shapecraft_doc::ItemId| picked.contains(&i.0) || (doc.folder(i).is_some() && full(i));
+    let mut rows: Vec<shapecraft_doc::ItemId> = ws.session.selection.iter().filter_map(|p| p.item()).collect();
+    rows.extend(doc.folders.iter().map(|f| f.id).filter(|f| full(*f)));
+    let mut out: Vec<shapecraft_doc::ItemId> = Vec::new();
+    for r in rows {
+        let mut up = doc.folder_of(r);
+        let mut depth = 0;
+        let mut inside_taken = false;
+        while let Some(f) = up.filter(|_| depth < 64) {
+            inside_taken |= taken(f);
+            up = doc.folder_of(f);
+            depth += 1;
+        }
+        if !inside_taken && !out.contains(&r) {
+            out.push(r);
+        }
+    }
+    out
+}
+
+impl Workspace {
+    /// New Folder with Selection (#109): the picked rows (or `extra` alone, a row right-clicked outside the selection)
+    /// move into a new folder, put where the first of them was. With nothing picked it's a plain new folder.
+    pub(in crate::workspace) fn new_folder_with_selection(&mut self, extra: Option<shapecraft_doc::ItemId>) {
+        let mut rows = picked_rows(self);
+        let doc = &self.session.doc;
+        if let Some(e) = extra.filter(|e| !rows.iter().any(|r| r == e || doc.is_within(*e, *r))) {
+            rows = vec![e];
+        }
+        let parent = rows.first().and_then(|r| doc.folder_of(*r)).filter(|p| rows.iter().all(|r| doc.folder_of(*r) == Some(*p)));
+        let ids: Vec<u64> = rows.iter().map(|r| r.0).collect();
+        let _ = self.run("new_folder", json!({ "items": ids, "parent": parent.map(|f| f.0), "at": rows.first().map(|r| r.0) }));
+    }
 }
 
 /// The folder whose whole contents are what's picked (a click on its row picks them), if any.
@@ -914,6 +982,63 @@ mod rename_tests {
             .map(|b| d.item_name(b.id).unwrap_or_default().to_string())
             .chain(d.sketches.iter().map(|s| d.item_name(s.id).unwrap_or_default().to_string()))
             .collect()
+    }
+
+    /// #109: with rows picked, ⌘G (Item ▸ New Folder with Selection) puts them in a new folder, where they were.
+    #[test]
+    fn new_folder_with_selection_takes_the_picked_rows() {
+        let (ctx, mut ws, _) = setup();
+        let body = ws.session.doc.bodies[0].id;
+        let sketch = ws.session.doc.sketches[0].id;
+        ws.session.selection = vec![Pick::Body { body }, Pick::Sketch { sketch }];
+        ws.ui_action(crate::workspace::toolbar::UiAction::NewFolderWithSelection);
+        frame(&ctx, &mut ws, Vec::new());
+        let doc = &ws.session.doc;
+        assert_eq!(doc.folders.len(), 1, "one new folder");
+        let f = doc.folders[0].id;
+        assert_eq!(doc.folder_of(body), Some(f));
+        assert_eq!(doc.folder_of(sketch), Some(f));
+        // A row right-clicked outside the selection goes in alone; the folder as a whole is one row now.
+        ws.session.selection = vec![Pick::Body { body }, Pick::Sketch { sketch }];
+        assert_eq!(picked_rows(&ws), vec![f]);
+        ws.new_folder_with_selection(Some(body));
+        assert_eq!(ws.session.doc.folders.len(), 2);
+        assert_eq!(ws.session.doc.folder_of(f), Some(ws.session.doc.folders[1].id));
+    }
+
+    /// #109: dragging one of several picked rows onto a folder takes them all in.
+    #[test]
+    fn dragging_picked_rows_moves_them_all() {
+        let (ctx, mut ws, row) = setup();
+        let body = ws.session.doc.bodies[0].id;
+        let sketch = ws.session.doc.sketches[0].id;
+        let folder = ws.session.execute("new_folder", &json!({})).unwrap().value["folder"].as_u64().unwrap();
+        frame(&ctx, &mut ws, Vec::new());
+        ws.session.selection = vec![Pick::Body { body }, Pick::Sketch { sketch }];
+        // Rows (newest first): the folder at the top, then the body and the sketch.
+        let rows: Vec<Pos2> = (0..3).map(|i| row(&ws, i)).collect();
+        let (from, to) = (rows[1], rows[0]);
+        frame(&ctx, &mut ws, vec![Event::PointerMoved(from)]);
+        frame(
+            &ctx,
+            &mut ws,
+            vec![Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE }],
+        );
+        for k in 1..=8 {
+            frame(&ctx, &mut ws, vec![Event::PointerMoved(from + (to - from) * (k as f32 / 8.0))]);
+        }
+        frame(
+            &ctx,
+            &mut ws,
+            vec![Event::PointerButton { pos: to, button: PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE }],
+        );
+        frame(&ctx, &mut ws, Vec::new());
+        let doc = &ws.session.doc;
+        let f = Some(shapecraft_doc::ItemId(folder));
+        assert_eq!((doc.folder_of(body), doc.folder_of(sketch)), (f, f), "{:?}", doc.folders);
+        // One undo takes the drop back.
+        ws.session.execute("undo", &json!({})).unwrap();
+        assert_eq!(ws.session.doc.folder_of(body), None);
     }
 
     /// #46: right-click a row, Rename, type, Return: the item takes the new name.

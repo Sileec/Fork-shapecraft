@@ -505,6 +505,7 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
         if is_image {
             entries.extend(["Opacity 100%", "Opacity 75%", "Opacity 50%", "Opacity 25%"]);
         }
+        entries.push("New Folder with Selection");
         entries.push("Delete");
         let mut chosen = None;
         let shown = egui::Area::new(ui.scope_id().with("item-menu")).fixed_pos(at).order(egui::Order::Foreground).show(ui.ctx(), |ui| {
@@ -549,6 +550,10 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
                     let plane = sk.plane;
                     ws.focus_plane_public(plane);
                 }
+                ws.item_menu = None;
+            }
+            Some("New Folder with Selection") => {
+                ws.new_folder_with_selection(Some(id));
                 ws.item_menu = None;
             }
             Some("Delete") => {

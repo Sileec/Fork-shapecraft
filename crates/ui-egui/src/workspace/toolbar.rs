@@ -177,6 +177,8 @@ pub enum UiAction {
     InvertVisibility,
     ZoomToSelection,
     RevealInItems,
+    /// Item ▸ New Folder with Selection (⌘G): the picked items go into a new Items folder (#109).
+    NewFolderWithSelection,
     RenameProject,
     Visualized,
     MeasureMode(u8),

@@ -220,6 +220,7 @@ impl Workspace {
                 Some(id) => self.reveal_item(id),
                 None => self.show_items = true,
             },
+            UiAction::NewFolderWithSelection => self.new_folder_with_selection(None),
             UiAction::RenameProject => self.renaming = Some((None, self.session.doc.name.clone(), true)),
             UiAction::Visualized => self.toggle_visualized(),
             UiAction::MeasureMode(i) => {
