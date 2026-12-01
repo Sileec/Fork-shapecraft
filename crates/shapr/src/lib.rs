@@ -562,8 +562,21 @@ fn history_steps(c: &rusqlite::Connection) -> Result<Vec<Step>> {
         .find(|(ty, _)| *ty == 0)
         .and_then(|(_, v)| v.as_array()?.iter().find_map(|x| x.as_array().cloned()))
         .unwrap_or_default();
-    for child in root_children {
+    // History groups (type 7, `[name, [ids]]`, files from late 2026) hold steps of their own, in place: read in order.
+    let mut order = Vec::new();
+    let mut stack: Vec<Value> = root_children.into_iter().rev().collect();
+    while let Some(child) = stack.pop() {
         let Some(id) = child.as_i64() else { continue };
+        match nodes.get(&id) {
+            Some((7, v)) if order.len() < 100_000 => {
+                let inner = v.as_array().and_then(|a| a.iter().find_map(|x| x.as_array().cloned())).unwrap_or_default();
+                stack.extend(inner.into_iter().rev());
+            }
+            Some(_) => order.push(id),
+            None => {}
+        }
+    }
+    for id in order {
         let Some((_, v)) = nodes.get(&id) else { continue };
         let Some(a) = v.as_array() else { continue };
         // A step is `[_, _, name, op, [params]]`, or `[_, name, op, [params]]` in the older files: the name and
@@ -3825,6 +3838,31 @@ mod older_layout_tests {
         let all = instances(&[(&step, call)], &[6199].into_iter().collect());
         assert_eq!(all.len(), 1);
         assert!((all[&6199].motion.w_axis.z - 7.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn steps_inside_history_groups_are_read_in_place() -> Result<()> {
+        let c = rusqlite::Connection::open_in_memory()?;
+        c.execute_batch("CREATE TABLE HistoryTreeNodes (HistoryTreeNodeID INTEGER, HistoryTreeNodeType INTEGER, Properties BLOB);")?;
+        let ids = |v: &[i64]| Value::Array(v.iter().map(|&i| Value::from(i)).collect());
+        let step = |name: &str, op: &str| {
+            Value::Array(vec![Value::from(115), Value::from(115), Value::from(name), Value::from(op), Value::Array(vec![])])
+        };
+        let rows = [
+            (1, 0, Value::Array(vec![Value::from("<root>"), ids(&[12, 214, 189])])),
+            (12, 2, step("Box 01", "Box")),
+            (214, 7, Value::Array(vec![Value::from("Group 01"), ids(&[50, 215])])),
+            (215, 7, Value::Array(vec![Value::from("Group 02"), ids(&[60])])),
+            (50, 2, step("Cylinder 01", "Cylinder")),
+            (60, 2, step("Sphere 01", "Sphere")),
+            (189, 2, step("Bridge Curve 01", "BridgeCurve")),
+        ];
+        for (id, ty, v) in rows {
+            c.execute("INSERT INTO HistoryTreeNodes VALUES (?1, ?2, ?3)", (id, ty, pack(&v)))?;
+        }
+        let names: Vec<String> = history_steps(&c)?.into_iter().map(|s| s.name).collect();
+        assert_eq!(names, ["Box 01", "Cylinder 01", "Sphere 01", "Bridge Curve 01"]);
+        Ok(())
     }
 
     #[test]
