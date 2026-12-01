@@ -765,6 +765,11 @@ fn constrain(s: &mut Session, p: &Params) -> Result<Value> {
                 };
                 Constraint::Distance { a: shapecraft_doc::constraints::Element::Segment { entity, index }, value, along }
             } else {
+                // Only round curves have a radius (a line refused here, not left for the solver to choke on).
+                let round = sketch.entities.get(entity as usize).and_then(shapecraft_doc::constraints::curve).is_some();
+                if !round {
+                    return Err(EngineError::NotAvailable("a radius needs a circle or an arc".into()));
+                }
                 Constraint::Radius { a: shapecraft_doc::constraints::Element::Curve { entity }, value }
             }
         }

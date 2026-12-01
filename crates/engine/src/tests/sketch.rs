@@ -188,6 +188,7 @@ fn a_slot_is_held_together() {
     assert_eq!(areas(&s), 1, "the construction line doesn't split it");
     // The radius and the length are driven like any other size, and the slot follows.
     s.execute("constrain", &json!({"kind": "radius", "value": 3, "entities": [1]})).unwrap();
+    assert!(s.execute("constrain", &json!({"kind": "radius", "value": 3, "entities": [4]})).is_err(), "a line has no radius");
     s.execute("constrain", &json!({"kind": "distance", "value": 20, "entities": [4]})).unwrap();
     let sk = s.active_sketch().unwrap().clone();
     let E::Line { a, b } = sk.entities[4] else { panic!() };
