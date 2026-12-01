@@ -529,17 +529,77 @@ pub struct Extended {
 pub fn extend(entities: &[SketchEntity], index: usize, at: DVec2) -> Result<Extended, &'static str> {
     let target = entities.get(index).ok_or("no such sketch curve")?;
     let cutters: Vec<Cutter> = entities.iter().enumerate().filter(|(j, _)| *j != index).flat_map(|(_, e)| cutters(e)).collect();
-    // The first crossing past the start of `way`, at least a hair away.
+    let mut beyond: Vec<Cutter> = Vec::new();
+    // Where the other curves would go on count too, and so do the sketch's axes: a line runs on both ways, an arc
+    // round its whole circle (as the reference's Extend stops). Not a line lying along the one being extended: its
+    // ends would count as crossings (a line ahead on the same line is dealt with below).
+    let along = |a: DVec2, b: DVec2| match *target {
+        SketchEntity::Line { a: p, b: q } => (q - p).try_normalize().is_some_and(|d| {
+            let tol = 1e-7 * (1.0 + p.length());
+            d.perp_dot(a - p).abs() < tol && d.perp_dot(b - p).abs() < tol
+        }),
+        _ => false,
+    };
+    let mut lines = vec![(DVec2::new(-REACH, 0.0), DVec2::new(REACH, 0.0)), (DVec2::new(0.0, -REACH), DVec2::new(0.0, REACH))];
+    for (_, e) in entities.iter().enumerate().filter(|(j, _)| *j != index) {
+        match *e {
+            SketchEntity::Line { a, b } => {
+                if let Some(d) = (b - a).try_normalize() {
+                    lines.push((a - d * REACH, b + d * REACH));
+                }
+            }
+            SketchEntity::Arc { a, mid, b } => {
+                if let Some((c, r)) = circle_through(a, mid, b) {
+                    beyond.push(Cutter::Prim(Prim::Arc(c, r, 0.0, TAU)));
+                }
+            }
+            _ => {}
+        }
+    }
+    beyond.extend(lines.into_iter().filter(|(a, b)| !along(*a, *b)).map(|(a, b)| Cutter::Prim(Prim::Seg(a, b))));
+    // The first crossing past the start of `way`, at least a hair away. A real curve's crossing wins over a
+    // continuation's at the same place (the continuations are long, so their crossings are a little less exact).
     let first = |way: Prim, length: f64| {
         let least = 1e-6 / length.max(1e-9);
-        cuts(way, &cutters).into_iter().filter(|(t, _)| *t > least).min_by(|x, y| x.0.total_cmp(&y.0))
+        let pick = |list: &[Cutter]| cuts(way, list).into_iter().filter(|(t, _)| *t > least).min_by(|x, y| x.0.total_cmp(&y.0));
+        match (pick(&cutters), pick(&beyond)) {
+            (Some(real), Some(far)) => Some(if far.0 < real.0 - 1e-6 / length.max(1e-9) { far } else { real }),
+            (real, far) => real.or(far),
+        }
     };
     let found = match *target {
         SketchEntity::Line { a, b } => {
             let dir = (b - a).try_normalize().ok_or("this line has no length")?;
+            // A line lying on the same line further on: this one stops at its near end (the two stay apart).
+            let in_line = |from: DVec2, dir: DVec2| {
+                let tol = 1e-7 * (1.0 + from.length());
+                entities
+                    .iter()
+                    .enumerate()
+                    .filter(|(j, _)| *j != index)
+                    .filter_map(|(_, e)| match *e {
+                        SketchEntity::Line { a: p, b: q } => Some((p, q)),
+                        _ => None,
+                    })
+                    .filter(|(p, q)| dir.perp_dot(*p - from).abs() < tol && dir.perp_dot(*q - from).abs() < tol)
+                    .flat_map(|(p, q)| [(p - from).dot(dir), (q - from).dot(dir)])
+                    .filter(|t| *t > 1e-6)
+                    .min_by(|x, y| x.total_cmp(y))
+            };
             let out = |end: u32| {
                 let (from, dir) = if end == 0 { (a, -dir) } else { (b, dir) };
-                let (_, to) = first(Prim::Seg(from, from + dir * REACH), REACH)?;
+                let crossing = first(Prim::Seg(from, from + dir * REACH), REACH).map(|(t, x)| (t * REACH, x));
+                let along = in_line(from, dir).map(|t| (t, from + dir * t));
+                let (_, to) = match (crossing, along) {
+                    (Some(c), Some(l)) => {
+                        if l.0 < c.0 {
+                            l
+                        } else {
+                            c
+                        }
+                    }
+                    (c, l) => c.or(l)?,
+                };
                 let curve = if end == 0 { SketchEntity::Line { a: to, b } } else { SketchEntity::Line { a, b: to } };
                 Some(Extended { curve, end, to })
             };
@@ -848,6 +908,28 @@ mod tests {
         let SketchEntity::Arc { a, mid, b } = e.curve else { panic!() };
         assert!(a == v(0.0, 20.0) && b == e.to && (mid.distance(v(10.0, 20.0)) - 10.0).abs() < 1e-9 && mid.y > 20.0);
         assert!(extend(&es, 1, v(14.0, 0.0)).is_err(), "a circle has no end");
+    }
+
+    #[test]
+    fn extend_stops_at_continuations_axes_and_lines_ahead() {
+        // A vertical line ahead but short of the path: its continuation stops the extension.
+        let es = vec![SketchEntity::Line { a: v(1.0, 5.0), b: v(4.0, 5.0) }, SketchEntity::Line { a: v(9.0, -3.0), b: v(9.0, 1.0) }];
+        let e = extend(&es, 0, v(3.5, 5.0)).unwrap();
+        assert!(e.end == 1 && e.to.distance(v(9.0, 5.0)) < 1e-9, "{e:?}");
+        // Back the other way it meets the sketch's Y axis first.
+        let e = extend(&es, 0, v(1.5, 5.0)).unwrap();
+        assert!(e.end == 0 && e.to.distance(v(0.0, 5.0)) < 1e-9, "{e:?}");
+        // A line on the same line further on: stops at its near end, the two stay apart.
+        let es = vec![SketchEntity::Line { a: v(1.0, 5.0), b: v(4.0, 5.0) }, SketchEntity::Line { a: v(7.0, 5.0), b: v(12.0, 5.0) }];
+        let e = extend(&es, 0, v(3.5, 5.0)).unwrap();
+        assert!(e.to.distance(v(7.0, 5.0)) < 1e-9, "{e:?}");
+        // An arc's whole circle counts (center (20, 5), radius 3: its near side at x = 17).
+        let es = vec![
+            SketchEntity::Line { a: v(1.0, 5.0), b: v(4.0, 5.0) },
+            SketchEntity::Arc { a: v(20.0, 8.0), mid: v(23.0, 5.0), b: v(20.0, 2.0) },
+        ];
+        let e = extend(&es, 0, v(3.5, 5.0)).unwrap();
+        assert!(e.to.distance(v(17.0, 5.0)) < 1e-6, "{e:?}");
     }
 
     #[test]
