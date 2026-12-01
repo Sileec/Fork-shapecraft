@@ -100,6 +100,8 @@ fn run() -> anyhow::Result<()> {
                 let app = ShapeCraftApp::new(kernel, opts, &cc.egui_ctx);
                 #[cfg(target_os = "linux")]
                 let app = linux::Desktop::new(app);
+                #[cfg(target_os = "macos")]
+                let app = MacApp(app);
                 Ok(Box::new(app))
             }),
         )
@@ -147,6 +149,31 @@ fn settle_graphics_on_exit() {
 
 #[cfg(not(unix))]
 fn settle_graphics_on_exit() {}
+
+/// The app on a Mac, which ends the process as soon as its own way out (saving, the last backup) is done (#113). After
+/// that the window system tears the window down, and on newer macOS that teardown raises an Objective-C exception
+/// (removing a theme observer that is already gone), so every Quit left a crash report behind.
+#[cfg(target_os = "macos")]
+struct MacApp(ShapeCraftApp);
+
+#[cfg(target_os = "macos")]
+impl eframe::App for MacApp {
+    fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        self.0.logic(ctx, frame);
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        self.0.ui(ui, frame);
+    }
+
+    fn on_exit(&mut self) {
+        self.0.on_exit();
+        // The exit handlers still run (the graphics path counts as settled); OCCT's statics are spared if a measurement
+        // is still going.
+        shapecraft_kernels::finish_process(0);
+        std::process::exit(0);
+    }
+}
 
 /// Runs only the tablet host, with no window, until the process is stopped.
 fn serve(spec: &str, opts: Options, saved: &Settings, kernel: Arc<dyn shapecraft_kernel::Kernel>) -> anyhow::Result<()> {
