@@ -214,6 +214,9 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
             None => ws.renaming = None,
         }
     }
+    if !touch {
+        items_keys(ws, ui, &rows, row_h, view.height(), max_scroll);
+    }
     // Where a dragged row would land, from the pointer over the (evenly spaced, scrolled) rows.
     let top = rows_top - ws.items_scroll;
     let drop = ws
@@ -504,6 +507,7 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
                 ui.ctx().request_repaint();
             }
             ws.items_focus = true;
+            ws.items_cursor = Some(id);
         }
         if resp.double_clicked() {
             ws.renaming = Some((Some(id), name.clone(), true));
@@ -863,6 +867,99 @@ fn touch_footer(ws: &mut Workspace, ui: &mut Ui, r: Rect, footer_y: f32) {
     }
 }
 
+/// Keyboard navigation of the list (26.220), while it has the focus (a row was clicked last): ↑/↓ go to the row above
+/// or below and pick it, → opens a folder and ← closes it (or goes up to its folder), Return or F2 renames the row.
+fn items_keys(ws: &mut Workspace, ui: &mut Ui, rows: &[Row], row_h: f32, view_h: f32, max_scroll: f32) {
+    use egui::{Key, Modifiers};
+    if !ws.items_focus
+        || rows.is_empty()
+        || ws.renaming.is_some()
+        || ws.popup_takes_keys()
+        || ui.ctx().egui_wants_keyboard_input()
+        // A tool only offered for the selection (its arrow showing) doesn't hold the keys; one at work does.
+        || !(matches!(ws.tool, crate::workspace::tools::Tool::Idle) || ws.predicted)
+        || ws.numeric.is_some()
+    {
+        return;
+    }
+    let order: Vec<shapecraft_doc::ItemId> = rows.iter().map(|r| r.0).collect();
+    let picked = picked_rows(ws);
+    let at = ws.items_cursor.and_then(|c| order.iter().position(|r| *r == c)).or_else(|| order.iter().position(|r| picked.contains(r)));
+    let pressed = |k: Key| ui.input_mut(|i| i.consume_key(Modifiers::NONE, k));
+    let to = if pressed(Key::ArrowDown) {
+        Some(at.map_or(0, |i| (i + 1).min(order.len() - 1)))
+    } else if pressed(Key::ArrowUp) {
+        Some(at.map_or(0, |i| i.saturating_sub(1)))
+    } else {
+        None
+    };
+    let doc = &ws.session.doc;
+    let cur = at.map(|i| order[i]);
+    let is_folder = |id: shapecraft_doc::ItemId| doc.folder(id).is_some();
+    if let Some(id) = cur.filter(|id| is_folder(*id)) {
+        if pressed(Key::ArrowRight) {
+            ws.items_expanded.insert(id);
+        } else if ws.items_expanded.contains(&id) && pressed(Key::ArrowLeft) {
+            ws.items_expanded.remove(&id);
+        }
+    }
+    // ← on a row inside a folder goes up to the folder.
+    if let Some(id) = cur
+        && let Some(parent) = ws.session.doc.folder_of(id)
+        && !(is_folder_open(ws, id))
+        && order.contains(&parent)
+        && pressed(Key::ArrowLeft)
+    {
+        pick_row(ws, parent);
+        return;
+    }
+    if let Some(id) = cur
+        && (pressed(Key::Enter) || pressed(Key::F2))
+    {
+        let name = rows.iter().find(|r| r.0 == id).map(|r| r.1.clone()).unwrap_or_default();
+        ws.renaming = Some((Some(id), name, true));
+        return;
+    }
+    if let Some(i) = to {
+        pick_row(ws, order[i]);
+        // Keep it in sight.
+        let y = i as f32 * row_h;
+        let low = (y + row_h - view_h).max(0.0);
+        ws.items_scroll = ws.items_scroll.clamp(low.min(y), y).clamp(0.0, max_scroll);
+    }
+}
+
+fn is_folder_open(ws: &Workspace, id: shapecraft_doc::ItemId) -> bool {
+    ws.session.doc.folder(id).is_some() && ws.items_expanded.contains(&id)
+}
+
+/// Picks an Items row from the keyboard: its item (a folder: everything in it), without opening a sketch.
+fn pick_row(ws: &mut Workspace, id: shapecraft_doc::ItemId) {
+    let doc = &ws.session.doc;
+    let pick_of = |item: shapecraft_doc::ItemId| -> Option<Pick> {
+        if doc.body(item).is_some() {
+            Some(Pick::Body { body: item })
+        } else if doc.sketch(item).is_some() {
+            Some(Pick::Sketch { sketch: item })
+        } else if doc.plane(item).is_some() {
+            Some(Pick::Plane { plane: item })
+        } else if doc.axes.iter().any(|a| a.id == item) {
+            Some(Pick::Axis { axis: item })
+        } else {
+            doc.image(item).map(|_| Pick::Image { image: item })
+        }
+    };
+    let picks: Vec<Pick> = match doc.folder(id) {
+        Some(_) => doc.folder_items_deep(id).iter().filter_map(|i| pick_of(*i)).collect(),
+        None => pick_of(id).into_iter().collect(),
+    };
+    ws.items_cursor = Some(id);
+    let _ = ws.run("select", json!({ "picks": picks }));
+    ws.predict_tool();
+    // Offering the selection's tool takes the focus off the list; the keys stay with it.
+    ws.items_focus = true;
+}
+
 /// Items ▸ More... on a touch screen, grouped as on iPad.
 const TOUCH_MORE: &[&[&str]] =
     &[&["Invert Body Visibility", "Show Hidden Bodies"], &["New Drawing..."], &["Reveal Selection", "Zoom to"], &["Isolate", "Show/Hide"]];
@@ -1060,6 +1157,35 @@ mod rename_tests {
         let ev = |pressed| Event::Key { key, physical_key: None, pressed, repeat: false, modifiers };
         frame(ctx, ws, vec![ev(true), ev(false)]);
         frame(ctx, ws, Vec::new());
+    }
+
+    /// 26.220: once a row was clicked, ↑/↓ walk the rows picking each (a sketch is picked, not opened), and Return
+    /// renames the row the keys are on. A search narrows the list by name.
+    #[test]
+    fn arrow_keys_walk_the_rows_and_return_renames() {
+        let (ctx, mut ws, row) = setup();
+        let at = row(&ws, 0);
+        click(&ctx, &mut ws, at, PointerButton::Primary);
+        let first = ws.items_cursor.unwrap();
+        press(&ctx, &mut ws, Key::ArrowDown, Modifiers::NONE);
+        let second = ws.items_cursor.unwrap();
+        assert_ne!(first, second);
+        assert!(ws.session.selection.iter().any(|p| p.item() == Some(second)), "{:?}", ws.session.selection);
+        assert!(ws.session.active_sketch.is_none() || ws.session.doc.sketch(second).is_none(), "a sketch isn't opened");
+        press(&ctx, &mut ws, Key::ArrowUp, Modifiers::NONE);
+        assert_eq!(ws.items_cursor, Some(first));
+        press(&ctx, &mut ws, Key::Enter, Modifiers::NONE);
+        assert!(matches!(ws.renaming, Some((Some(id), ..)) if id == first));
+        type_name(&ctx, &mut ws, "Base");
+        assert_eq!(ws.session.doc.item_name(first), Some("Base"));
+        // Searching keeps the matching rows only.
+        ws.items_search = "bas".into();
+        frame(&ctx, &mut ws, Vec::new());
+        ws.items_cursor = None;
+        click(&ctx, &mut ws, at, PointerButton::Primary);
+        assert_eq!(ws.items_cursor, Some(first));
+        press(&ctx, &mut ws, Key::ArrowDown, Modifiers::NONE);
+        assert_eq!(ws.items_cursor, Some(first), "it's the only row");
     }
 
     /// F2 renames what's picked; with nothing picked it renames nothing, the project least of all.

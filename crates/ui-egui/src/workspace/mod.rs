@@ -410,6 +410,8 @@ pub struct Workspace {
     pub(crate) items_filter: usize,
     /// The Items sidebar's search text (26.220 \"Search Items\").
     pub(crate) items_search: String,
+    /// The Items row the arrow keys are on (26.220 keyboard navigation).
+    pub(crate) items_cursor: Option<ItemId>,
     pub(crate) items_menu: Option<&'static str>,
     /// How far the Items sidebar's list is scrolled down, in points.
     pub(crate) items_scroll: f32,
@@ -891,6 +893,7 @@ impl Workspace {
             item_menu: None,
             items_filter: 0,
             items_search: String::new(),
+            items_cursor: None,
             items_menu: None,
             items_scroll: 0.0,
             section: None,
