@@ -77,7 +77,7 @@ impl Workspace {
         self.camera.project(p, self.size()).map(|(s, _)| self.view_rect.min + vec2(s.x as f32, s.y as f32))
     }
 
-    /// Find Open Ends' marks: a red dot in a soft red halo on each loose end (as observed, 26.220). They go once the
+    /// Find Open Ends' marks: a red dot in a soft red halo on each loose end. They go once the
     /// sketch changes or isn't open any more.
     fn draw_open_ends(&mut self, ui: &mut Ui) {
         let Some((sketch, ends, rev)) = &self.open_ends else { return };
@@ -86,7 +86,7 @@ impl Workspace {
             return;
         }
         let p = ui.painter().with_clip_rect(self.view_rect);
-        // Measured (26.220, p0-sk7): a #FA6C7F dot of radius 3 in a thin dark ring, on a see-through disc of the same
+        // A #FA6C7F dot of radius 3 in a thin dark ring, on a see-through disc of the same
         // pink out to radius 9.
         for q in ends.iter().filter_map(|w| self.to_screen(*w)) {
             p.circle_filled(q, 9.0, Color32::from_rgba_unmultiplied(0xfa, 0x6c, 0x7f, 115));

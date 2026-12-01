@@ -188,7 +188,7 @@ pub fn show_at(ui: &mut Ui, id: &str, place: Place, bounds: Rect, rows: &[Row]) 
                     } else if *saved && resp.clicked() {
                         clicked = Some((i, 0));
                     }
-                    // A saved one's right-click offers Update / Rename / Delete (26.220).
+                    // A saved one's right-click offers Update / Rename / Delete.
                     if *saved && resp.secondary_clicked() {
                         clicked = Some((i, 2));
                     }

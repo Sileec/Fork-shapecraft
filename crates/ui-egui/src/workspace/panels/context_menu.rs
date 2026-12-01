@@ -273,7 +273,7 @@ pub(super) fn context_menu(ws: &mut Workspace, ui: &mut Ui, at: Pos2, under: Opt
         ];
     } else {
         rows.extend([("Show/Hide", false), ("Isolate", false)]);
-        // In an open sketch, over one of its curves: Find Open Ends (26.220, p0 sketch menu).
+        // In an open sketch, over one of its curves: Find Open Ends.
         if ws.session.active_sketch.is_some() && under.and_then(|p| p.sketch()) == ws.session.active_sketch {
             rows.push(("Find Open Ends", false));
         }

@@ -289,7 +289,7 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
     }
 }
 
-/// A saved view's right-click menu (Update / Rename / Delete, 26.220) and its rename field. Returns the area they
+/// A saved view's right-click menu (Update / Rename / Delete) and its rename field. Returns the area they
 /// cover, so a click there doesn't close the View popover.
 fn saved_view_menus(ws: &mut Workspace, ui: &mut Ui) -> Option<Rect> {
     if let Some((slot, at)) = ws.view_menu {

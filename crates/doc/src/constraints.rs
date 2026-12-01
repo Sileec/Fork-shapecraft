@@ -86,12 +86,12 @@ pub enum Constraint {
     Vertical {
         a: Element,
     },
-    /// Two points level with each other across the sketch (26.220: Horizontal on a pair of points).
+    /// Two points level with each other across the sketch.
     HorizontalPoints {
         a: Element,
         b: Element,
     },
-    /// Two points one above the other (26.220: Vertical on a pair of points).
+    /// Two points one above the other.
     VerticalPoints {
         a: Element,
         b: Element,

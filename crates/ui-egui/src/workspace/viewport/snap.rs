@@ -519,7 +519,7 @@ pub(in crate::workspace) fn slot_end(middle: bool, a: DVec2, cursor: DVec2, leng
     }
 }
 
-/// A slot's radius: the cursor's distance from the nearest arc center (26.220), which beside the slot is its
+/// A slot's radius: the cursor's distance from the nearest arc center, which beside the slot is its
 /// distance from the center line and past either end its distance from that end's center.
 pub(in crate::workspace) fn slot_radius(a: DVec2, b: DVec2, cursor: DVec2) -> f64 {
     let d = b - a;

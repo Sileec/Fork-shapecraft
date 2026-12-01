@@ -56,7 +56,7 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
             theme::strong(14.5),
             theme::c(0x9f9e9f),
         );
-        // 26.220 (p0-h2): a "Search Items" field 10 px in, and the filter as a round icon button at its right; a rule
+        // A "Search Items" field 10 px in, and the filter as a round icon button at its right; a rule
         // under them.
         let field = Rect::from_min_max(pos2(r.left() + 10.0, r.top() + 36.0), pos2(r.right() - 53.0, r.top() + 55.0));
         super::sidebar_search(ui, field, &mut ws.items_search, "Search Items", "items");
@@ -867,7 +867,7 @@ fn touch_footer(ws: &mut Workspace, ui: &mut Ui, r: Rect, footer_y: f32) {
     }
 }
 
-/// Keyboard navigation of the list (26.220), while it has the focus (a row was clicked last): ↑/↓ go to the row above
+/// Keyboard navigation of the list, while it has the focus (a row was clicked last): ↑/↓ go to the row above
 /// or below and pick it, → opens a folder and ← closes it (or goes up to its folder), Return or F2 renames the row.
 fn items_keys(ws: &mut Workspace, ui: &mut Ui, rows: &[Row], row_h: f32, view_h: f32, max_scroll: f32) {
     use egui::{Key, Modifiers};
@@ -1159,7 +1159,7 @@ mod rename_tests {
         frame(ctx, ws, Vec::new());
     }
 
-    /// 26.220: once a row was clicked, ↑/↓ walk the rows picking each (a sketch is picked, not opened), and Return
+    /// Once a row was clicked, ↑/↓ walk the rows picking each (a sketch is picked, not opened), and Return
     /// renames the row the keys are on. A search narrows the list by name.
     #[test]
     fn arrow_keys_walk_the_rows_and_return_renames() {

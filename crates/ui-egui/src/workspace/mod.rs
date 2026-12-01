@@ -254,7 +254,7 @@ pub struct Workspace {
     pub(crate) right_pop: Option<(RightPop, Pos2, f64)>,
     /// View ▸ Saved Views: a right-clicked slot's menu (Update / Rename / Delete), and a slot being renamed.
     pub(crate) view_menu: Option<(usize, Pos2)>,
-    /// Find Open Ends (26.220): the sketch, its loose ends (world), and the revision they were found at. They show
+    /// Find Open Ends: the sketch, its loose ends (world), and the revision they were found at. They show
     /// as red dots until the sketch changes or is left.
     pub(crate) open_ends: Option<(ItemId, Vec<glam::DVec3>, u64)>,
     pub(crate) view_rename: Option<(usize, String, bool, Pos2)>,
@@ -372,7 +372,7 @@ pub struct Workspace {
     pub(crate) side_drag: Option<(ItemId, u32, Vec<shapecraft_doc::SketchEntity>, Pos2)>,
     /// A sketch curve being dragged straight in the view (a side, a rectangle's corner, a circle's rim…): #87.
     pub(crate) curve_drag: Option<viewport::CurveDrag>,
-    /// Trim by dragging (26.220): where the pointer was last frame, and how many pieces this drag has cut.
+    /// Trim by dragging: where the pointer was last frame, and how many pieces this drag has cut.
     pub(crate) trim_drag: Option<(Pos2, usize)>,
     /// The revision a pulled tool's step left (Extrude, Offset Face, Shell, Chamfer/Fillet): pulling again amends
     /// that step, as the reference's live handles do, until another tool or selection takes over.
@@ -408,9 +408,9 @@ pub struct Workspace {
     pub(crate) item_menu: Option<(ItemId, Pos2)>,
     /// The Items sidebar's filter (index into its choices) and which of its menus is open.
     pub(crate) items_filter: usize,
-    /// The Items sidebar's search text (26.220 \"Search Items\").
+    /// The Items sidebar's search text ("Search Items").
     pub(crate) items_search: String,
-    /// The Items row the arrow keys are on (26.220 keyboard navigation).
+    /// The Items row the arrow keys are on (keyboard navigation).
     pub(crate) items_cursor: Option<ItemId>,
     pub(crate) items_menu: Option<&'static str>,
     /// How far the Items sidebar's list is scrolled down, in points.

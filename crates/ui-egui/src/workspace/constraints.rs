@@ -111,7 +111,7 @@ impl Workspace {
                 let picked: Vec<u32> = self.picked_elements().into_iter().map(|(e, _)| e).collect();
                 let _ = self.run("constrain", json!({ "kind": "lock", "entities": picked }));
             }
-            // Two points: they line up (26.220).
+            // Two points: they line up.
             "horizontal_vertical" if self.picked_elements().is_empty() => {
                 let _ = self.run("constrain", json!({ "kind": kind }));
             }

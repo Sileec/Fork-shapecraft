@@ -881,7 +881,7 @@ fn a_sketch_edited_in_the_past_again_and_again_stays_editable() {
     }
 }
 
-/// 26.220: Horizontal/Vertical on two picked points lines them up across the sketch; the first stays put.
+/// Horizontal/Vertical on two picked points lines them up across the sketch; the first stays put.
 #[test]
 fn horizontal_vertical_lines_up_two_points() {
     use shapecraft_doc::{Constraint, Element};

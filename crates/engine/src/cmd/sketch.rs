@@ -848,7 +848,7 @@ fn picked_points(s: &Session, p: &Params) -> Result<Vec<shapecraft_doc::constrai
         .collect())
 }
 
-/// Horizontal/Vertical on two points (26.220): they line up across the sketch, level when they're more side by side
+/// Horizontal/Vertical on two points: they line up across the sketch, level when they're more side by side
 /// than one above the other, else one above the other. The first holds still. Points come from `elements` or the
 /// picked points.
 fn level_points(s: &mut Session, p: &Params) -> Result<Value> {

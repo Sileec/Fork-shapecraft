@@ -729,7 +729,7 @@ impl Sketch {
         self.entities.iter().flat_map(|e| e.outlines().into_iter().flatten().map(|p| self.plane.to_world(p)))
     }
 
-    /// Find Open Ends (26.220): the ends of open curves (lines, arcs, splines) that touch nothing else — no other
+    /// Find Open Ends: the ends of open curves (lines, arcs, splines) that touch nothing else — no other
     /// curve's end and no point along another curve (the face outline it was started on counts too). These are what
     /// keep a profile from closing. Construction curves neither have open ends nor join others. Sketch coordinates.
     pub fn open_ends(&self) -> Vec<DVec2> {

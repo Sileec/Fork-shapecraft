@@ -32,7 +32,7 @@ pub struct HistoryUi {
     pub merge: Option<(bool, bool, f64)>,
     /// The step being renamed in place: its index, the text, and whether it still has to take the focus.
     pub renaming: Option<(usize, String, bool)>,
-    /// The "Search Steps" text under the header (26.220): only steps whose name has it are listed.
+    /// The "Search Steps" text under the header: only steps whose name has it are listed.
     pub search: String,
     /// The breakpoint is being dragged.
     bp_drag: bool,
@@ -323,7 +323,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     if ws.history.merge.is_some() {
         merge_popover(ws, ui, pos2(chevron.x, r.top() + 31.0));
     }
-    // 26.220 (p0-step): "Search Steps" under the header with the filter icon at its right, and a rule below.
+    // "Search Steps" under the header with the filter icon at its right, and a rule below.
     let field = Rect::from_min_max(pos2(r.left() + 10.0, r.top() + 41.0), pos2(r.right() - 53.0, r.top() + 60.0));
     super::panels::sidebar_search(ui, field, &mut ws.history.search, "Search Steps", "history");
     icons::paint(&p, Rect::from_center_size(pos2(r.right() - 27.0, field.center().y), vec2(14.0, 14.0)), Icon::Filter, Tokens::text_dim());
@@ -574,7 +574,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
             ws.history.menu = if menu_open { None } else { Some((i, dots + vec2(-7.0, 10.0))) };
             ws.popup_opened_at = ws.now;
         } else if !renaming && resp.secondary_clicked() && !locked {
-            // 26.220: a right-click on a step opens its menu where the pointer is.
+            // A right-click on a step opens its menu where the pointer is.
             let at = ui.input(|inp| inp.pointer.interact_pos()).unwrap_or(dots);
             ws.history.menu = Some((i, at));
             ws.popup_opened_at = ws.now;
@@ -770,7 +770,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         let all = ws.session.all_steps();
         let suppressed = all.get(step).is_some_and(|h| h.suppressed);
         let label = all.get(step).map(|h| h.label.clone()).unwrap_or_default();
-        // With a breakpoint already in the list the first entry moves it under this step (26.220).
+        // With a breakpoint already in the list the first entry moves it under this step.
         let has_bp = all.iter().any(|h| h.kind == BREAKPOINT);
         let rows = [
             (if has_bp { "Move Breakpoint Here" } else { "Insert Breakpoint" }, Some(Icon::Breakpoint)),

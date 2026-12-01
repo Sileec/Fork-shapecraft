@@ -164,7 +164,7 @@ fn saved_views_are_kept_with_the_project() {
     assert!(s.doc.saved_views[2].is_some());
     assert!(s.execute("save_view", &json!({"slot": 9, "view": view})).is_err());
     assert!(s.execute("save_view", &json!({"slot": 1, "view": {"target": [0, 0, 0], "yaw": 0, "pitch": 0, "distance": -1}})).is_err());
-    // 26.220: a saved view can be renamed; updating it keeps the name; renaming an empty slot fails.
+    // A saved view can be renamed; updating it keeps the name; renaming an empty slot fails.
     s.execute("save_view", &json!({"slot": 3, "name": "  Front detail "})).unwrap();
     s.execute("save_view", &json!({"slot": 3, "view": view})).unwrap();
     assert!(s.execute("save_view", &json!({"slot": 4, "name": "x"})).is_err());

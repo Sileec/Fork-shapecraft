@@ -236,7 +236,7 @@ impl Workspace {
 }
 
 impl Workspace {
-    /// Continuous trimming (26.220): with Trim running, a drag cuts away every piece of curve the pointer crosses,
+    /// Continuous trimming: with Trim running, a drag cuts away every piece of curve the pointer crosses,
     /// as a click would one by one; the whole drag is one undo step. Returns whether the drag was this one's.
     pub(super) fn trim_drags(&mut self, ui: &Ui, resp: &egui::Response) -> bool {
         if !matches!(self.tool, Tool::Trim { .. }) || self.session.active_sketch.is_none() {
@@ -527,7 +527,7 @@ mod tests {
             frame(&ctx, &mut ws, vec![button(rest + egui::vec2(12.0, 0.0), false)]);
         }
 
-        /// 26.220 continuous trimming: with Trim running, a drag across two lines cuts the crossed piece of each, in
+        /// Continuous trimming: with Trim running, a drag across two lines cuts the crossed piece of each, in
         /// one undo step.
         #[test]
         fn a_trim_drag_cuts_every_piece_it_crosses() {

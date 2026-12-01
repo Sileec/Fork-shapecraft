@@ -32,14 +32,14 @@ pub(super) use items::{items_sidebar, picked_folder};
 pub(super) use popups::popups;
 pub(super) use titlebar::{titlebar, touch_title, viewer_welcome};
 
-/// A sidebar's search field (26.220: "Search Items", "Search Steps"): a dark rounded box with a magnifier, the
+/// A sidebar's search field ("Search Items", "Search Steps"): a dark rounded box with a magnifier, the
 /// hint while empty, and a clear button once something is typed. Escape empties it and lets the keyboard go.
 pub(super) fn search_field(ui: &mut Ui, r: Rect, text: &mut String, hint: &str, id: &str) {
     use egui::vec2;
     let p = ui.painter().clone();
     let field_id = ui.scope_id().with(("search-field", id));
     let focused = ui.memory(|m| m.has_focus(field_id));
-    // Measured (26.220, p0-h2): #343334 inside a #403f40 edge, a #666566 hint.
+    // #343334 inside a #403f40 edge, a #666566 hint.
     p.rect_filled(r, radius(5), crate::theme::c(0x343334));
     let edge = if focused { Tokens::accent() } else { crate::theme::c(0x403f40) };
     p.rect_stroke(r, radius(5), Stroke::new(1.0, edge), StrokeKind::Inside);
