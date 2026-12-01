@@ -888,6 +888,12 @@ impl Workspace {
                         );
                         x += 11.0;
                     }
+                    // It ends in an arrow tip by the handle (as observed).
+                    let tip = b0 + d * (len - 18.0);
+                    let ink = Stroke::new(1.2, Color32::from_white_alpha(200));
+                    for side in [1.0, -1.0] {
+                        painter.line_segment([tip, tip - d * 6.0 + d.rot90() * 3.5 * side], ink);
+                    }
                 }
                 // Along the arrow with a blue edge: in the dashed line's middle once there's room, else past the
                 // handle ("0 mm" before any pull), as observed.
