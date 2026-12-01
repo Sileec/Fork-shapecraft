@@ -331,6 +331,33 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
             Some(l) => (Some(shapecraft_doc::format_length(l, units)), false),
             None => (ws.session.selection_radius().map(|r| shapecraft_doc::format_length(2.0 * r, units)), true),
         };
+        // The quick measurements: a couple of faces or edges measured as the Measure card would, for where each value's
+        // label hangs and, for two picks, the shortest distance between them and its X, Y, Z parts (as observed: "2 faces
+        // | ∠ 90° | min 10.07 mm | x … | y … | z …").
+        let quick = crate::workspace::measure::quick_value(ws);
+        let point = |v: &serde_json::Value| -> Option<glam::DVec3> {
+            let a = v.as_array()?;
+            Some(glam::DVec3::new(a.first()?.as_f64()?, a.get(1)?.as_f64()?, a.get(2)?.as_f64()?))
+        };
+        let first_center = quick.as_ref().and_then(|v| v["items"].get(0)).and_then(|it| point(&it["center"]));
+        let span = quick
+            .as_ref()
+            .and_then(|v| v["distance"].as_object())
+            .and_then(|d| Some((d.get("mm")?.as_f64()?, point(d.get("from")?)?, point(d.get("to")?)?)))
+            .filter(|_| ws.session.selection.len() == 2);
+        let mins: Vec<(&'static str, f64)> = span
+            .map(|(mm, a, b)| {
+                let d = b - a;
+                vec![("min", mm), ("x", d.x.abs()), ("y", d.y.abs()), ("z", d.z.abs())]
+            })
+            .unwrap_or_default();
+        let min_g: Vec<_> = mins
+            .iter()
+            .map(|(k, v)| {
+                p.layout_no_wrap(format!("{k} {}", shapecraft_doc::format_length(*v, units)), theme::body(11.0), Tokens::text_strong())
+            })
+            .collect();
+        let mins_w: f32 = min_g.iter().map(|g| g.size().x + 16.0 + 6.0).sum();
         let g = p.layout_no_wrap(crate::i18n::tr_s(text.clone()), theme::body(11.0), Tokens::text());
         let lg = length.as_ref().map(|l| p.layout_no_wrap(crate::i18n::tr_s(l.clone()), theme::body(11.0), Tokens::text_strong()));
         // Two lines meeting at a corner add their angle before the length (s15-006: "2 edges | ∠ 120.9638° | ∿ …").
@@ -345,18 +372,59 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
             .filter(|_| round && lg.is_some())
             .map(|v| p.layout_no_wrap(shapecraft_doc::format_length(v, units), theme::body(11.0), Tokens::text_strong()));
         let height_w = hg.as_ref().map_or(0.0, |h| h.size().x + 24.0 + 6.0);
-        let extra = lg.as_ref().map_or(0.0, |l| l.size().x + 24.0 + 6.0)
-            + angle_w
-            + height_w
-            + if ag.is_some() || lg.is_some() { 22.0 } else { 0.0 };
-        let h = if lg.is_some() || ag.is_some() { 26.0 } else { 22.0 };
+        let length_w = lg.as_ref().map_or(0.0, |l| l.size().x + 24.0 + 6.0);
+        let any = ag.is_some() || lg.is_some() || !min_g.is_empty();
+        let extra = length_w + angle_w + height_w + mins_w + if any { 22.0 } else { 0.0 };
+        let h = if any { 26.0 } else { 22.0 };
         let r = Rect::from_center_size(
             pos2(vp.center().x, crate::tablet::above_home_strip(ui.ctx(), vp.bottom()) - 28.0),
             vec2(g.size().x + 16.0 + extra, h),
         );
         p.rect_filled(r, radius(6), Tokens::pill());
         p.text(pos2(r.left() + 8.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::tr_s(text), theme::body(11.0), Tokens::text());
-        let measured = ag.is_some() || lg.is_some();
+        let measured = any;
+        // Each value's chip: hovering it shows its label in the view, a click pins it there (as observed).
+        let mut targets: Vec<(Rect, crate::workspace::measure::Measured, Option<(glam::DVec3, glam::DVec3)>)> = Vec::new();
+        let angle_at = first_center;
+        if let (Some(ag), Some(d), Some(at)) = (&ag, ws.picked_angle(), angle_at) {
+            let chip = Rect::from_min_size(pos2(r.left() + g.size().x + 14.0, r.top() + 4.0), vec2(ag.size().x + 24.0, 18.0));
+            targets.push((
+                chip,
+                crate::workspace::measure::Measured {
+                    icon: Icon::MAngle,
+                    value: crate::workspace::viewport::format_degrees(d),
+                    sub: "Angle".into(),
+                    anchor: at,
+                },
+                None,
+            ));
+        }
+        if let (Some(l), Some(at)) = (&length, first_center) {
+            let w = lg.as_ref().map_or(0.0, |g| g.size().x + 24.0);
+            let chip = Rect::from_min_size(pos2(r.left() + g.size().x + 14.0 + angle_w, r.top() + 4.0), vec2(w, 18.0));
+            let (icon, sub) = if round { (Icon::MDistance, "Diameter") } else { (Icon::MLength, "Length") };
+            targets.push((chip, crate::workspace::measure::Measured { icon, value: l.clone(), sub: sub.into(), anchor: at }, None));
+        }
+        let mut mx = r.left() + g.size().x + 14.0 + angle_w + length_w + height_w;
+        for (k, mg) in min_g.into_iter().enumerate() {
+            let chip = Rect::from_min_size(pos2(mx, r.top() + 4.0), vec2(mg.size().x + 16.0, 18.0));
+            p.rect_filled(chip, radius(9), theme::c(0x48484b));
+            mx += chip.width() + 6.0;
+            p.galley(pos2(chip.left() + 8.0, chip.center().y - mg.size().y / 2.0), mg, Tokens::text_strong());
+            if let (Some((_, a, b)), Some((key, v))) = (span, mins.get(k)) {
+                let sub = match *key {
+                    "min" => "Minimum Distance".to_string(),
+                    axis => format!("{} Delta", axis.to_uppercase()),
+                };
+                let m = crate::workspace::measure::Measured {
+                    icon: Icon::MDistance,
+                    value: shapecraft_doc::format_length(*v, units),
+                    sub,
+                    anchor: (a + b) / 2.0,
+                };
+                targets.push((chip, m, Some((a, b))));
+            }
+        }
         if let Some(ag) = ag {
             let chip = Rect::from_min_size(pos2(r.left() + g.size().x + 14.0, r.top() + 4.0), vec2(ag.size().x + 24.0, 18.0));
             p.rect_filled(chip, radius(9), theme::c(0x48484b));
@@ -400,6 +468,27 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
                     p.line_segment([pos2(x, tip), pos2(x + 2.5, tip + 2.8 * s)], ink);
                 }
                 p.galley(pos2(chip.left() + 19.0, chip.center().y - hg.size().y / 2.0), hg, Tokens::text_strong());
+            }
+        }
+        for (k, (chip, m, ends)) in targets.into_iter().enumerate() {
+            let resp = ui.interact(chip, ui.scope_id().with(("quick-measure", k)), Sense::click());
+            if resp.hovered() {
+                p.rect_stroke(chip, radius(9), Stroke::new(1.0, Tokens::text_dim()), StrokeKind::Inside);
+                let vp = ui.painter_at(ws.view_rect);
+                if let Some((a, b)) = ends
+                    && let (Some(sa), Some(sb)) = (ws.to_screen(a), ws.to_screen(b))
+                {
+                    vp.add(Shape::dashed_line(&[sa, sb], Stroke::new(1.3, Color32::WHITE), 6.0, 4.0));
+                    vp.circle_filled(sa, 3.0, Color32::WHITE);
+                    vp.circle_filled(sb, 3.0, Color32::WHITE);
+                }
+                if let Some(at) = ws.to_screen(m.anchor) {
+                    crate::workspace::measure::label(&vp, at, &m);
+                }
+            }
+            if resp.clicked() && !ws.pinned.contains(&m) {
+                ws.pinned.push(m);
+                ws.view_opts.pinned = true;
             }
         }
         if measured {

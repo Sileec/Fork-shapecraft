@@ -230,6 +230,26 @@ pub fn rows(ws: &mut Workspace) -> Vec<Measured> {
     out
 }
 
+/// The selection's measurement, as the Measure card has it (cached for the selection and the model), for the quick
+/// measurements under the view: only for a couple of faces, edges or points, which measure in an instant.
+pub(super) fn quick_value(ws: &mut Workspace) -> Option<Value> {
+    let sel = &ws.session.selection;
+    let light = !sel.is_empty() && sel.len() <= 2 && sel.iter().all(|p| matches!(p, Pick::Face { .. } | Pick::Edge { .. }));
+    if !light {
+        return None;
+    }
+    let key = (ws.session.selection.clone(), ws.session.revision);
+    let fresh = ws.measure_cache.as_ref().is_some_and(|(sel, h, _)| *sel == key.0 && *h == key.1);
+    if !fresh {
+        let result = ws.session.execute("measure", &json!({})).map(|o| o.value).map_err(|e| e.to_string());
+        ws.measure_cache = Some((key.0, key.1, result));
+    }
+    match &ws.measure_cache {
+        Some((_, _, Ok(v))) => Some(v.clone()),
+        _ => None,
+    }
+}
+
 /// Include X, Y, Z Deltas: the gap along each axis too.
 fn deltas(ws: &Workspace, a: DVec3, b: DVec3, out: &mut Vec<Measured>) {
     if !ws.measure_deltas {
@@ -405,7 +425,7 @@ pub fn pinned_labels(ws: &Workspace, ui: &Ui) {
     }
 }
 
-fn label(p: &egui::Painter, at: Pos2, m: &Measured) {
+pub(super) fn label(p: &egui::Painter, at: Pos2, m: &Measured) {
     let tip = at + vec2(45.0, -40.0);
     p.line_segment([at, tip], Stroke::new(1.2, Color32::WHITE));
     p.circle_filled(at, 3.0, Color32::WHITE);
