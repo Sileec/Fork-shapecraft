@@ -170,6 +170,7 @@ pub(super) fn tool_mode(ws: &Workspace) -> Option<Vec<ToolDef>> {
             on_off(toolbar::SHOT_EDGES, st.shot_edges),
             res,
             toolbar::SHOT_CAPTURE,
+            toolbar::SHOT_GENERATE,
         ]);
     }
     // Measure takes the column: Exit Measure and the mode (as observed, L24).
