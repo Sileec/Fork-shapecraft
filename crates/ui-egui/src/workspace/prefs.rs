@@ -1436,7 +1436,7 @@ fn general_tab(ui: &mut Ui, r: Rect, s: &mut Settings, shortcuts: bool) -> (bool
     popup(ui, pos2(col, y), 120.0, "pref-start", &mut s.start_with, &["Recents", "New Project"]);
     y += pitch;
     row_label(&p, col, y, "Show Menu Button Labels:");
-    popup(ui, pos2(col, y), 120.0, "pref-labels", &mut s.menu_labels, &["Always", "Never"]);
+    popup(ui, pos2(col, y), 190.0, "pref-labels", &mut s.menu_labels, &["Always", "On Hover, On All Buttons", "Never"]);
     y += pitch;
     row_label(&p, col, y, "Menu Icon Size:");
     popup(ui, pos2(col, y), 120.0, "pref-icon-size", &mut s.menu_icons, &["Small", "Large"]);

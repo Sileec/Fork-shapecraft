@@ -124,6 +124,8 @@ impl Workspace {
         let vp = self.viewport_rect;
         // 8 px from the History sidebar (measured, L05).
         let x = vp.right() - 5.0 - Tokens::tool_button();
+        let hover_labels =
+            self.column_labels(ui, 1, Rect::from_min_max(pos2(x - 5.0, vp.top()), pos2(x + Tokens::tool_button() + 5.0, vp.top() + 340.0)));
         if self.visualizing {
             self.visual_column(ui, x);
             return;
@@ -236,7 +238,7 @@ impl Workspace {
             p.circle_filled(c + vec2(0.0, 3.0), 0.9, Color32::WHITE);
         }
         // On a phone with Menu Labels off, the right column is icons only too (#9).
-        let labels = !(crate::tablet::small_screen() && self.settings.menu_labels == "Never");
+        let labels = !(crate::tablet::small_screen() && self.settings.menu_labels == "Never") && hover_labels;
         for (i, def) in defs.iter().enumerate().filter(|_| labels) {
             let cy = if i < 2 { top + 1.0 + Tokens::tool_pitch() * (i as f32 + 0.5) } else { hist_y + 1.0 + Tokens::tool_pitch() / 2.0 };
             // The label is a button too (as in the reference: clicking "Display Modes" opens its popover).

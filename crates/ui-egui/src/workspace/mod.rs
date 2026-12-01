@@ -420,6 +420,8 @@ pub struct Workspace {
     pub(crate) dim_edit: Option<viewport::DimEdit>,
     /// Isolate: only these bodies are shown (and pickable).
     pub isolated: Option<Vec<ItemId>>,
+    /// Show Menu Button Labels ▸ On Hover: whether the left and the right column were under the pointer last frame.
+    pub(crate) labels_hover: [bool; 2],
     pub show_shortcuts: bool,
     /// View ▸ Calibrate Actual Size is open: the points per mm being tried, and whether Actual Size follows Done.
     pub calibrating: Option<(f64, bool)>,
@@ -899,6 +901,7 @@ impl Workspace {
             section: None,
             dim_edit: None,
             isolated: None,
+            labels_hover: [false; 2],
             show_shortcuts: false,
             calibrating: None,
             key_edits: None,

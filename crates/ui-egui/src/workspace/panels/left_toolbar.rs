@@ -307,11 +307,30 @@ pub(in crate::workspace) fn is_active(ws: &Workspace, def: &ToolDef) -> bool {
 }
 
 impl Workspace {
+    /// Preferences ▸ Show Menu Button Labels for one column (0 left, 1 right): Always and Never as they say; "On Hover,
+    /// On All Buttons" shows all of the column's labels while the pointer is over its buttons, and keeps them while it
+    /// goes on over the labels.
+    pub(in crate::workspace) fn column_labels(&mut self, ui: &Ui, side: usize, buttons: Rect) -> bool {
+        if self.settings.menu_labels != "On Hover, On All Buttons" || crate::tablet::touch_ui() {
+            return true;
+        }
+        let reach = if self.labels_hover[side] { 240.0 } else { 0.0 };
+        let area = if side == 0 { buttons.with_max_x(buttons.max.x + reach) } else { buttons.with_min_x(buttons.min.x - reach) };
+        let over = ui.input(|i| i.pointer.hover_pos()).is_some_and(|p| area.contains(p));
+        if over != self.labels_hover[side] {
+            ui.ctx().request_repaint();
+        }
+        self.labels_hover[side] = over;
+        over
+    }
+
     pub(in crate::workspace) fn floating_controls(&mut self, ui: &mut Ui) {
         toolbar::CORE_MISSING.with(|m| *m.borrow_mut() = self.session.kernel.missing());
         let vp = self.viewport_rect;
         // 8 px from the Items sidebar (measured, L02).
         let x = vp.left() + 5.0;
+        let hover_labels =
+            self.column_labels(ui, 0, Rect::from_min_max(pos2(x - 5.0, vp.top()), pos2(x + Tokens::tool_button() + 5.0, vp.bottom())));
         let mut clicked: Option<ToolDef> = None;
         let gap = toolbar::GROUP_GAP;
 
@@ -325,7 +344,7 @@ impl Workspace {
         let subs: Vec<Option<String>> = vec![Some(workspace)];
         let top_active: Vec<bool> = vec![self.switcher];
         // With Menu Labels off a phone shows these two as icons too.
-        let top_chips = !(crate::tablet::small_screen() && self.settings.menu_labels == "Never");
+        let top_chips = !(crate::tablet::small_screen() && self.settings.menu_labels == "Never") && hover_labels;
         // A view-only phone has no workspaces or Items to switch to: its left side is the view's.
         let viewer = crate::tablet::view_only();
         if viewer {
@@ -349,7 +368,7 @@ impl Workspace {
         // A tool waiting for picks: its option(s), Done, Cancel, each in its own container, centered.
         let mode = tool_mode(self);
         if let Some(defs) = &mode {
-            let labels = self.variant_menu.is_none() && self.settings.menu_labels != "Never";
+            let labels = self.variant_menu.is_none() && self.settings.menu_labels != "Never" && hover_labels;
             let height = defs.len() as f32 * (toolbar::group_height(1) + gap) - gap;
             let mut y = (vp.center().y - height / 2.0).max(sep_y + 10.0);
             for (i, d) in defs.iter().enumerate() {
@@ -656,7 +675,7 @@ impl Workspace {
         seen.extend(confirm.iter().chain(&bottom).map(|d| def_label(d, None)));
         self.seen_column = seen;
         // With a flyout open the reference drops the labels of the main column.
-        let labels = self.flyout.is_none() && self.variant_menu.is_none() && self.settings.menu_labels != "Never";
+        let labels = self.flyout.is_none() && self.variant_menu.is_none() && self.settings.menu_labels != "Never" && hover_labels;
         if mode.is_none() && toolbar::group(ui, pos2(x, y), &[toolbar::SEARCH], &[self.search.is_some()], labels, "search").is_some() {
             clicked = Some(toolbar::SEARCH);
         }
