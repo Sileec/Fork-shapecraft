@@ -110,7 +110,7 @@ unsafe extern "C" {
         pa: *mut f64,
         pb: *mut f64,
     ) -> i32;
-    pub fn sk_shell(s: *const SkShape, faces: *const u32, n: usize, thickness: f64, out: *mut *mut SkShape) -> i32;
+    pub fn sk_shell(s: *const SkShape, faces: *const u32, n: usize, thickness: f64, round: i32, out: *mut *mut SkShape) -> i32;
     pub fn sk_chamfer_edges(s: *const SkShape, ids: *const u32, n: usize, distance: f64, out: *mut *mut SkShape) -> i32;
     pub fn sk_revolve_polygon(xyz: *const f64, n: usize, axis: *const f64, angle: f64, out: *mut *mut SkShape) -> i32;
     pub fn sk_revolve_circle(

@@ -1268,8 +1268,9 @@ int revolve_face(const TopoDS_Face& face, const double* axis, double angle, SkSh
 
 extern "C" {
 
-// Hollows a solid, opening the given faces; thickness grows inwards.
-int sk_shell(const SkShape* s, const uint32_t* faces, size_t n, double thickness, SkShape** out) {
+// Hollows a solid, opening the given faces; thickness grows inwards. `round`: walls meeting at an inside corner are
+// joined by a rounded wall (arcs) instead of meeting sharp (faces extended to their intersection).
+int sk_shell(const SkShape* s, const uint32_t* faces, size_t n, double thickness, int round, SkShape** out) {
   return guard([&] {
     TopTools_IndexedMapOfShape map;
     TopExp::MapShapes(s->shape, TopAbs_FACE, map);
@@ -1283,7 +1284,8 @@ int sk_shell(const SkShape* s, const uint32_t* faces, size_t n, double thickness
       TopExp_Explorer outer(s->shape, TopAbs_SHELL);
       if (!outer.More()) return fail("shell needs a solid");
       BRepOffsetAPI_MakeOffsetShape off;
-      off.PerformByJoin(s->shape, -thickness, 1.0e-4);
+      const GeomAbs_JoinType join = round ? GeomAbs_Arc : GeomAbs_Intersection;
+      off.PerformByJoin(s->shape, -thickness, 1.0e-4, BRepOffset_Skin, Standard_False, Standard_False, join);
       if (!off.IsDone()) return fail("shell failed (wall too thick?)");
       TopExp_Explorer inner(off.Shape(), TopAbs_SHELL);
       if (!inner.More()) return fail("shell failed (wall too thick?)");
@@ -1295,7 +1297,8 @@ int sk_shell(const SkShape* s, const uint32_t* faces, size_t n, double thickness
       return put_checked(out, solid, s->shape, "shell failed (wall too thick?)");
     }
     BRepOffsetAPI_MakeThickSolid mk;
-    mk.MakeThickSolidByJoin(s->shape, open, -thickness, 1.0e-4);
+    mk.MakeThickSolidByJoin(s->shape, open, -thickness, 1.0e-4, BRepOffset_Skin, Standard_False, Standard_False,
+                            round ? GeomAbs_Arc : GeomAbs_Intersection);
     mk.Build();
     if (!mk.IsDone()) return fail("shell failed (wall too thick?)");
     return put_checked(out, mk.Shape(), s->shape, "shell failed (wall too thick?)");

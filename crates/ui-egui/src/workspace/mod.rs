@@ -253,11 +253,11 @@ pub struct Workspace {
     /// The open right-column popover and the top-left of its button.
     pub(crate) right_pop: Option<(RightPop, Pos2, f64)>,
     /// View ▸ Saved Views: a right-clicked slot's menu (Update / Rename / Delete), and a slot being renamed.
-    pub(crate) view_menu: Option<(usize, Pos2)>,
+    pub(crate) view_menu: Option<(usize, Pos2, egui::Rect)>,
     /// Find Open Ends: the sketch, its loose ends (world), and the revision they were found at. They show
     /// as red dots until the sketch changes or is left.
     pub(crate) open_ends: Option<(ItemId, Vec<glam::DVec3>, u64)>,
-    pub(crate) view_rename: Option<(usize, String, bool, Pos2)>,
+    pub(crate) view_rename: Option<(usize, String, bool, egui::Rect)>,
     /// Units popover: a fixed grid size instead of one that follows the zoom; angles as degrees-minutes.
     pub grid_locked: Option<f64>,
     pub degrees_fractional: bool,

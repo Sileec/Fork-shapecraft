@@ -262,8 +262,10 @@ impl Workspace {
                     tools::ShellTool::from_selection(&self.session)
                 };
                 match picked {
-                    Some(t) => {
+                    Some(mut t) => {
                         self.remember("shell");
+                        // The Corner Type picked last time.
+                        t.round = self.variants.get("Shell Corner Type") == Some(&1);
                         self.tool = Tool::Shell(t);
                     }
                     None => self.await_selection(ToolKind::Shell, "Select the faces to open, then Shell"),

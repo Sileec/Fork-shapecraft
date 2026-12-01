@@ -90,6 +90,29 @@ impl Workspace {
         let _ = self.run("save_view", json!({ "slot": slot }));
     }
 
+    /// The saved view (1–8) the camera is at, if any (it shows checked).
+    pub fn saved_view_here(&self) -> Option<usize> {
+        if self.anim.is_some() {
+            return None;
+        }
+        let c = &self.camera;
+        self.session
+            .doc
+            .saved_views
+            .iter()
+            .position(|v| {
+                v.as_ref().is_some_and(|v| {
+                    let near = |a: f64, b: f64| (a - b).abs() < 1e-6 * (1.0 + a.abs());
+                    DVec3::from_array(v.target).distance(c.target) < 1e-6 * (1.0 + c.distance)
+                        && near(v.yaw, c.yaw)
+                        && near(v.pitch, c.pitch)
+                        && near(v.distance, c.distance)
+                        && near(v.roll, c.roll)
+                })
+            })
+            .map(|k| k + 1)
+    }
+
     pub fn go_to_saved_view(&mut self, slot: usize) {
         let Some(Some(v)) = slot.checked_sub(1).and_then(|k| self.session.doc.saved_views.get(k)).cloned() else { return };
         let mut to = self.camera;

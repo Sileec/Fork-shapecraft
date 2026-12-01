@@ -515,6 +515,13 @@ pub trait Kernel: Send + Sync {
     /// Hollows a solid to `thickness` (inwards), leaving `open_faces` open.
     fn shell(&self, shape: &Shape, open_faces: &[u32], thickness: f64) -> Result<Shape>;
 
+    /// Shell with a Corner Type: `round` joins walls at inside corners with rounded walls, else they meet sharp. A
+    /// kernel that has only one way keeps it.
+    fn shell_corners(&self, shape: &Shape, open_faces: &[u32], thickness: f64, round: bool) -> Result<Shape> {
+        let _ = round;
+        self.shell(shape, open_faces, thickness)
+    }
+
     /// Bevels the given edges by an equal distance.
     fn chamfer_edges(&self, shape: &Shape, edges: &[u32], distance: f64) -> Result<Shape>;
 

@@ -126,9 +126,8 @@ impl Workspace {
                 if let Some(v) = typed {
                     t.thickness = v;
                 }
-                if t.thickness > 1e-9
-                    && self.run_live("shell", json!({ "body": t.body.0, "faces": t.faces, "thickness": t.thickness }), false)
-                {
+                let (id, params) = t.request(t.thickness);
+                if t.thickness > 1e-9 && self.run_live(id, params, false) {
                     self.tool = Tool::Shell(ShellTool { dragging: None, ..t });
                 }
             }

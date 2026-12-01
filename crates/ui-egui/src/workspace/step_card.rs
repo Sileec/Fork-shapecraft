@@ -74,6 +74,8 @@ enum Source {
     },
     /// Loft, Sweep or Fill, running.
     Feature(&'static str),
+    /// Shell, running: the faces to open, Thickness, Corner Type.
+    Shell(Box<super::tools::ShellTool>),
     Step(usize),
 }
 
@@ -262,6 +264,16 @@ const POSITIONS: &[(&str, &str, bool)] = &[
 ];
 const ORIENTATIONS: &[(&str, &str, bool)] = &[("Normal to Path", "normal", true), ("Parallel to Profile", "parallel", true)];
 const CORNERS: &[(&str, &str, bool)] = &[("Mitre", "mitre", true), ("Round", "round", true)];
+const SHELL_CORNERS: &[(&str, &str, bool)] = &[("Sharp", "sharp", true), ("Round", "round", true)];
+
+/// Shell's card: the faces to open, Thickness, Corner Type.
+fn shell_rows(faces: usize, thickness: f64, expr: Option<String>, round: bool) -> Vec<Row> {
+    vec![
+        Row::Picks("Open Faces", "face", faces),
+        Row::Number("Thickness", "thickness", FieldKind::Length, thickness, expr),
+        Row::Choice("Corner Type", "corners", if round { "Round" } else { "Sharp" }, SHELL_CORNERS),
+    ]
+}
 const SIZE_TYPES: &[&str] = &["radius", "chordal"];
 const CORNER_TYPES: &[&str] = &["rolling_ball", "setback"];
 const CONTINUITIES: &[(&str, &str, bool)] = &[("G1 - Tangent", "g1", true), ("G2 - Curvature", "g2", true)];
@@ -524,6 +536,14 @@ fn step_rows(ws: &Workspace, i: usize) -> Option<(String, Vec<Row>, String)> {
     if step.kind == "thread" {
         return Some((step.label.clone(), thread_rows(&step_thread(ws, i)?), String::new()));
     }
+    if step.kind == "shell" {
+        let e = step.entries.first()?;
+        let field = history::feature("shell")?.fields.first()?;
+        let faces = e.params.get("faces").and_then(Value::as_array).map_or(0, Vec::len);
+        let round = e.params.get("corners").and_then(Value::as_str) == Some("round");
+        let (th, expr) = (history::value(step, field, &ws.session.doc.variables), history::expression(step, field).map(str::to_string));
+        return Some((step.label.clone(), shell_rows(faces, th, expr, round), String::new()));
+    }
     // An Unlinked Copy has nothing to set (s29-024).
     if step.kind == "unlinked_copy" {
         return None;
@@ -589,6 +609,7 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
         Tool::Loft(_) if ws.options_menu.is_some() => Source::Feature("loft"),
         Tool::Sweep(_) if ws.options_menu.is_some() => Source::Feature("sweep"),
         Tool::Fill(_) if ws.options_menu.is_some() => Source::Feature("fill"),
+        Tool::Shell(t) if ws.options_menu.is_some() => Source::Shell(Box::new(t.clone())),
         Tool::Mirror(t) if ws.options_menu.is_some() && t.split => Source::Split { items: t.items.len(), with: t.with.len(), keep: t.keep },
         Tool::Idle if ws.show_history && ws.drawings.is_none() && !ws.visualizing && ws.settings.card_on_history_edit => {
             match ws.history.open {
@@ -605,6 +626,7 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
         }
         Source::Fillet(t) => ("Fillet".to_string(), fillet_rows(&tool_fillet(t)), String::new()),
         Source::Thread(t) => ("Thread".to_string(), thread_rows(&tool_thread(t)), String::new()),
+        Source::Shell(t) => ("Shell".to_string(), shell_rows(t.faces.len(), t.thickness, None, t.round), String::new()),
         Source::Split { items, with, keep } => (
             "Split Body".to_string(),
             vec![
@@ -1143,6 +1165,23 @@ fn apply(ws: &mut Workspace, source: Source, key: &'static str, value: Value) {
                 _ => {}
             }
             ws.preview = None;
+        }
+        Source::Shell(t) => {
+            let mut t = *t;
+            match key {
+                "corners" => {
+                    t.round = value.as_str() == Some("round");
+                    ws.variants.insert("Shell Corner Type".into(), usize::from(t.round));
+                }
+                "thickness" => t.thickness = value.as_f64().unwrap_or(t.thickness).max(0.0),
+                _ => return,
+            }
+            ws.preview = None;
+            let (id, params) = t.request(t.thickness);
+            ws.tool = Tool::Shell(t.clone());
+            if t.thickness > 1e-9 {
+                let _ = ws.run_live(id, params, false);
+            }
         }
         Source::Split { keep, .. } => {
             if key == "keep" && value.as_bool() != Some(keep) {

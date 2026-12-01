@@ -232,7 +232,13 @@ pub(super) fn shell(s: &mut Session, p: &Params) -> Result<Value> {
     if faces.len() as u32 >= s.kernel.face_count(&b.shape)? {
         faces.clear();
     }
-    let shape = s.kernel.shell(&b.shape, &faces, thickness)?;
+    // Corner Type: Sharp (the default) or Round.
+    let round = match p.opt_str("corners") {
+        None | Some("sharp") => false,
+        Some("round") => true,
+        Some(other) => return Err(EngineError::BadParams(format!("no corner type '{other}' (sharp or round)"))),
+    };
+    let shape = s.kernel.shell_corners(&b.shape, &faces, thickness, round)?;
     set_body_shape(s, body, shape)?;
     s.selection.clear();
     Ok(json!({ "body": body.0 }))

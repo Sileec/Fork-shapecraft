@@ -647,3 +647,31 @@ fn variable_fillet_eases_from_one_radius_to_the_other() {
     s.execute("fillet", &json!({"body": 2, "edges": apart, "radius": 1, "radius2": 3})).unwrap();
     assert!((1000.0 - volume(&mut s) - 2.0 * loss).abs() < 1e-3, "{}", 1000.0 - volume(&mut s));
 }
+
+/// Shell's Corner Type: walls meet sharp at an inside corner by default (the wall is thicker across that corner); Round
+/// keeps the wall 2 mm there too, so the cavity's corner is a quarter circle around the L's inside corner.
+/// An L-shaped block, 10 tall, top open, 2 mm walls: the cavity is the L moved in by 2 and 8 deep.
+#[test]
+fn shell_corner_type_sharp_or_round() {
+    let l_block = || {
+        let mut s = session();
+        s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+        let pts = [[0, 0], [20, 0], [20, 10], [10, 10], [10, 20], [0, 20]];
+        for i in 0..pts.len() {
+            s.execute("line", &json!({"a": pts[i], "b": pts[(i + 1) % pts.len()]})).unwrap();
+        }
+        s.execute("extrude", &json!({"sketch": 1, "region": 0, "distance": 10})).unwrap();
+        s
+    };
+    let mut s = l_block();
+    s.execute("shell", &json!({"thickness": 2})).unwrap();
+    let sharp = volume(&mut s);
+    assert!((sharp - (3000.0 - 156.0 * 8.0)).abs() < 1e-3, "{sharp}");
+    let mut s = l_block();
+    s.execute("shell", &json!({"thickness": 2, "corners": "round"})).unwrap();
+    let round = volume(&mut s);
+    let want = 3000.0 - (156.0 + (4.0 - std::f64::consts::PI)) * 8.0;
+    assert!((round - want).abs() < 1e-2, "{round} vs {want}");
+    let mut s = l_block();
+    assert!(s.execute("shell", &json!({"thickness": 2, "corners": "bevel"})).is_err());
+}

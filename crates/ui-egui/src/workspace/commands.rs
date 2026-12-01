@@ -1,7 +1,7 @@
 //! Running commands from the UI (failures become toasts), live steps a pulled tool amends, and the running
 //! tool's live preview.
 
-use serde_json::{Value, json};
+use serde_json::Value;
 use shapecraft_engine::EngineError;
 
 use super::tools::{self, Tool};
@@ -211,7 +211,7 @@ impl Workspace {
             }
             Tool::Shell(t) => {
                 let th = t.thickness;
-                (th > 1e-9).then(|| ("shell", json!({ "body": t.body.0, "faces": t.faces, "thickness": th })))
+                (th > 1e-9).then(|| t.request(th))
             }
             Tool::Move(t) => t.moves(t.value).then(|| t.request(t.value)),
             Tool::OffsetFace(t) => (t.distance.abs() > 1e-9).then(|| t.request(t.distance)),

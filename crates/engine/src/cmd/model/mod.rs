@@ -102,7 +102,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             menu: "Tools/Shell",
             shortcut: Some("H"),
             help: "Hollow the body, leaving the selected faces open",
-            params: r#"{"thickness": mm, "body": id?, "faces": [n]?}  (default: the selected faces; walls grow inwards)"#,
+            params: r#"{"thickness": mm, "body": id?, "faces": [n]?, "corners": "sharp"|"round"?}  (default: the selected faces; walls grow inwards; corners default sharp)"#,
             modifies: true,
             enabled: has_bodies,
             run: |s, p| exact_only(s, p, "Shell", shell),

@@ -449,6 +449,10 @@ impl Kernel for OcctKernel {
     }
 
     fn shell(&self, shape: &Shape, open_faces: &[u32], thickness: f64) -> Result<Shape> {
+        self.shell_corners(shape, open_faces, thickness, true)
+    }
+
+    fn shell_corners(&self, shape: &Shape, open_faces: &[u32], thickness: f64, round: bool) -> Result<Shape> {
         finite("shell", &[thickness])?;
         if thickness <= 0.0 {
             return Err(KernelError::InvalidInput("wall thickness must be positive".into()));
@@ -462,7 +466,8 @@ impl Kernel for OcctKernel {
         }
         let s = raw(shape)?;
         // SAFETY: `open_faces` outlives the call.
-        let result = blend_out("shell", |out| unsafe { ffi::sk_shell(s, open_faces.as_ptr(), open_faces.len(), thickness, out) })?;
+        let result =
+            blend_out("shell", |out| unsafe { ffi::sk_shell(s, open_faces.as_ptr(), open_faces.len(), thickness, i32::from(round), out) })?;
         let after = self.bounds(&result)?;
         let tol = size.max_element() * 1e-6 + 1e-6;
         if (after.min - before.min).abs().max_element() > tol || (after.max - before.max).abs().max_element() > tol {

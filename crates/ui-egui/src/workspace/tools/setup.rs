@@ -1080,7 +1080,7 @@ impl ShellTool {
                 (DVec3::new((bb.min.x + bb.max.x) / 2.0, (bb.min.y + bb.max.y) / 2.0, bb.max.z), -DVec3::Z)
             }
         };
-        Some(Self { body, faces, thickness: 0.0, anchor, dir, dragging: None })
+        Some(Self { body, faces, thickness: 0.0, anchor, dir, dragging: None, round: false })
     }
 }
 

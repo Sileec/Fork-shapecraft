@@ -870,6 +870,16 @@ pub struct ShellTool {
     /// Into the part: the arrow points the way the wall grows.
     pub dir: DVec3,
     pub dragging: Option<(egui::Pos2, f64)>,
+    /// Corner Type: Round (walls stay one thickness around inside corners) or Sharp (the default).
+    pub round: bool,
+}
+
+impl ShellTool {
+    /// The command that makes it at `thickness`.
+    pub fn request(&self, thickness: f64) -> (&'static str, serde_json::Value) {
+        let corners = if self.round { "round" } else { "sharp" };
+        ("shell", serde_json::json!({ "body": self.body.0, "faces": self.faces, "thickness": thickness, "corners": corners }))
+    }
 }
 
 #[derive(Clone, Debug)]

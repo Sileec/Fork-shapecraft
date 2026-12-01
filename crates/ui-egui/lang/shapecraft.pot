@@ -8236,3 +8236,7 @@ msgstr ""
 #: crates/ui-egui/src/workspace/panels/context_menu.rs
 msgid "{#} open ends"
 msgstr ""
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Sharp"
+msgstr ""

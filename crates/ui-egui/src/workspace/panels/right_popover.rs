@@ -3,7 +3,7 @@
 use egui::{Pos2, Rect, Ui, pos2, vec2};
 use serde_json::json;
 
-use crate::theme::Tokens;
+use crate::theme::{Tokens, radius};
 use crate::workspace::{RightPop, Workspace};
 
 /// The right column's popovers, with what each row does.
@@ -196,11 +196,13 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
             let view = |label, v: V| Row::Choice { label, checked: cur == Some(v), enabled: true };
             const SLOTS: [&str; 8] = ["View 1", "View 2", "View 3", "View 4", "View 5", "View 6", "View 7", "View 8"];
             let saved = ws.session.doc.saved_views.clone();
-            let slot = |k: usize| Row::Saved {
-                label: saved[k].as_ref().map(|v| v.name.as_str()).filter(|n| !n.is_empty()).unwrap_or(SLOTS[k]),
-                saved: saved[k].is_some(),
-            };
-            let rows = [
+            // The saved views, then one empty slot to save the next into (while there's room).
+            let mut slots: Vec<usize> = (0..8).filter(|k| saved[*k].is_some()).collect();
+            if let Some(free) = (0..8).find(|k| saved[*k].is_none()) {
+                slots.push(free);
+            }
+            let here = ws.saved_view_here();
+            let mut rows = vec![
                 Row::Segments(&["Views", "Appearance"], 0),
                 Row::Button("Default View"),
                 Row::Tip(if crate::tablet::touch_ui() {
@@ -218,22 +220,31 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
                 Row::Choice { label: "Nearest Ortho View", checked: false, enabled: true },
                 Row::Separator,
                 Row::Header("Saved Views"),
-                slot(0),
-                slot(1),
-                slot(2),
-                slot(3),
-                slot(4),
-                slot(5),
-                slot(6),
-                slot(7),
+            ];
+            const FIRST_SLOT: usize = 13;
+            for &k in &slots {
+                rows.push(Row::Saved {
+                    label: saved[k].as_ref().map(|v| v.name.as_str()).filter(|n| !n.is_empty()).unwrap_or(SLOTS[k]),
+                    saved: saved[k].is_some(),
+                    current: here == Some(k + 1),
+                });
+            }
+            let grid = FIRST_SLOT + slots.len() + 3;
+            rows.extend([
                 Row::Tip("Saves the camera view with the project"),
                 Row::Separator,
                 Row::Header("Grid Position"),
                 Row::Choice { label: "XY Plane", checked: ws.view_opts.grid && ws.grid_plane == 0, enabled: true },
                 Row::Choice { label: "YZ Plane", checked: ws.view_opts.grid && ws.grid_plane == 1, enabled: true },
                 Row::Choice { label: "ZX Plane", checked: ws.view_opts.grid && ws.grid_plane == 2, enabled: true },
-            ];
+            ]);
             let (c, r) = crate::workspace::popover::show(ui, "pop-view", top_right, bounds, &rows);
+            // The row under the pointer, for a name field laid over it.
+            let row_at = |ui: &Ui| {
+                let y = ui.input(|inp| inp.pointer.interact_pos()).map_or(r.center().y, |q| q.y);
+                Rect::from_min_size(pos2(r.left() + 8.0, y - 12.0), vec2(r.width() - 16.0, 24.0))
+            };
+            let slot_of = |i: usize| i.checked_sub(FIRST_SLOT).and_then(|j| slots.get(j)).map(|k| k + 1);
             match c {
                 Some((0, 1)) => ws.view_tab = 1,
                 Some((1, _)) => ws.standard_view(V::Default),
@@ -244,15 +255,20 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
                 Some((8, _)) => ws.standard_view(V::Right),
                 Some((9, _)) => ws.standard_view(V::Left),
                 Some((10, _)) => ws.nearest_ortho_view(),
-                Some((i @ 13..=20, 1)) => ws.save_view(i - 12),
-                Some((i @ 13..=20, 2)) => {
+                // Save goes straight on to naming it, the default name picked to type over.
+                Some((i, 1)) if let Some(slot) = slot_of(i) => {
+                    ws.save_view(slot);
+                    ws.view_rename = Some((slot, format!("{} {slot}", crate::i18n::tr("View")), true, row_at(ui)));
+                    ws.view_menu = None;
+                }
+                Some((i, 2)) if let Some(slot) = slot_of(i) => {
                     let at = ui.input(|inp| inp.pointer.interact_pos()).unwrap_or(top_right);
-                    ws.view_menu = Some((i - 12, at));
+                    ws.view_menu = Some((slot, at, row_at(ui)));
                     ws.view_rename = None;
                 }
-                Some((i @ 13..=20, _)) => ws.go_to_saved_view(i - 12),
-                Some((i @ 24..=26, _)) => {
-                    ws.grid_plane = i - 24;
+                Some((i, _)) if let Some(slot) = slot_of(i) => ws.go_to_saved_view(slot),
+                Some((i, _)) if (grid..grid + 3).contains(&i) => {
+                    ws.grid_plane = i - grid;
                     ws.view_opts.grid = true;
                 }
                 _ => {}
@@ -268,7 +284,8 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
     // tabs and sliders keep it open. A saved view's right-click (its menu) and a rename keep it open too.
     let choice_closes = match pop {
         RightPop::Display => clicked.is_some_and(|c| (1..=4).contains(&c.0)),
-        RightPop::View => ws.view_tab == 0 && clicked.is_some_and(|c| c.0 != 0 && c.1 != 2),
+        // Saving a view (it goes on to naming it) and a saved view's right-click keep it open.
+        RightPop::View => ws.view_tab == 0 && clicked.is_some_and(|c| c.0 != 0 && c.1 == 0),
         _ => false,
     };
     let outside = ws.now - opened > 0.15
@@ -289,20 +306,22 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
     }
 }
 
-/// A saved view's right-click menu (Update / Rename / Delete) and its rename field. Returns the area they
-/// cover, so a click there doesn't close the View popover.
+/// A saved view's right-click menu (Rename / Update / Delete) and the name field laid over its row. Returns the area
+/// they cover, so a click there doesn't close the View popover.
 fn saved_view_menus(ws: &mut Workspace, ui: &mut Ui) -> Option<Rect> {
-    if let Some((slot, at)) = ws.view_menu {
-        let rows = [("Update", None, false), ("Rename", None, false), ("Delete", None, false)];
+    if let Some((slot, at, row)) = ws.view_menu {
+        let rows = [("Rename", None, false), ("Update", None, false), ("Delete", None, false)];
         let (chosen, rect) = crate::workspace::popover::pull_down(ui, "saved-view-menu", at, 120.0, &rows);
+        // The row stays outlined while its menu is up.
+        ui.painter().rect_stroke(row, radius(5), egui::Stroke::new(1.5, Tokens::accent()), egui::StrokeKind::Inside);
         let outside = ui.input(|i| i.pointer.any_click() && i.pointer.interact_pos().is_some_and(|q| !rect.contains(q)));
         match chosen {
-            Some(0) => ws.save_view(slot),
-            Some(1) => {
+            Some(0) => {
                 let name = ws.session.doc.saved_views.get(slot - 1).and_then(|v| v.as_ref()).map(|v| v.name.clone()).unwrap_or_default();
                 let name = if name.is_empty() { format!("{} {slot}", crate::i18n::tr("View")) } else { name };
-                ws.view_rename = Some((slot, name, true, at));
+                ws.view_rename = Some((slot, name, true, row));
             }
+            Some(1) => ws.save_view(slot),
             Some(_) => ws.delete_view(slot),
             None => {}
         }
@@ -311,13 +330,14 @@ fn saved_view_menus(ws: &mut Workspace, ui: &mut Ui) -> Option<Rect> {
         }
         return Some(rect);
     }
-    let (slot, at) = ws.view_rename.as_ref().map(|(s, _, _, at)| (*s, *at))?;
+    let (slot, row) = ws.view_rename.as_ref().map(|(s, _, _, row)| (*s, *row))?;
     let mut done = None;
     let shown =
-        egui::Area::new(ui.scope_id().with("saved-view-rename")).fixed_pos(at).order(egui::Order::Foreground).show(ui.ctx(), |ui| {
+        egui::Area::new(ui.scope_id().with("saved-view-rename")).fixed_pos(row.min).order(egui::Order::Foreground).show(ui.ctx(), |ui| {
             let Some((_, text, focus, _)) = ws.view_rename.as_mut() else { return };
             let id = ui.scope_id().with("saved-view-rename-field");
-            let resp = ui.add_sized(vec2(170.0, 24.0), egui::TextEdit::singleline(text).id(id).font(crate::theme::body(13.0)));
+            let resp = ui.add_sized(row.size(), egui::TextEdit::singleline(text).id(id).font(crate::theme::body(13.5)));
+            ui.painter().rect_stroke(row.expand(1.0), radius(5), egui::Stroke::new(1.5, Tokens::accent()), egui::StrokeKind::Outside);
             if *focus {
                 resp.request_focus();
                 if let Some(mut state) = egui::TextEdit::load_state(ui.ctx(), id) {
@@ -331,19 +351,25 @@ fn saved_view_menus(ws: &mut Workspace, ui: &mut Ui) -> Option<Rect> {
             }
             let (enter, esc) = ui.input(|i| (i.key_pressed(egui::Key::Enter), i.key_pressed(egui::Key::Escape)));
             if esc {
-                done = Some(None);
-            } else if enter || resp.lost_focus() {
-                done = Some(Some(text.clone()));
+                done = Some((None, false));
+            } else if enter {
+                done = Some((Some(text.clone()), true));
+            } else if resp.lost_focus() {
+                done = Some((Some(text.clone()), false));
             }
         });
     match done {
-        Some(Some(name)) => {
+        Some((Some(name), close)) => {
             // Typing the slot's own default name back clears the custom one.
             let default = format!("{} {slot}", crate::i18n::tr("View"));
             ws.rename_view(slot, if name.trim() == default { "" } else { name.trim() });
             ws.view_rename = None;
+            // Return names it and closes the popover, as Save-then-name does.
+            if close {
+                ws.right_pop = None;
+            }
         }
-        Some(None) => ws.view_rename = None,
+        Some((None, _)) => ws.view_rename = None,
         None => {}
     }
     Some(shown.response.rect)

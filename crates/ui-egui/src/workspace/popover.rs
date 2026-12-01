@@ -30,6 +30,8 @@ pub enum Row<'a> {
     Saved {
         label: &'a str,
         saved: bool,
+        /// The view the camera is at: checked.
+        current: bool,
     },
     /// A slider between two labels, the value shown in blue between them and the range's ends under the track.
     Slider {
@@ -113,7 +115,7 @@ pub fn show_at(ui: &mut Ui, id: &str, place: Place, bounds: Rect, rows: &[Row]) 
     };
     let mut clicked = None;
     // With nothing checked the names sit at the left edge; a check mark makes room for itself (as observed, 402/404).
-    let any_checked = rows.iter().any(|r| matches!(r, Row::Choice { checked: true, .. }));
+    let any_checked = rows.iter().any(|r| matches!(r, Row::Choice { checked: true, .. } | Row::Saved { current: true, .. }));
     let indent = if any_checked { 24.0 } else { 6.0 };
     let shown = egui::Area::new(ui.scope_id().with(id)).fixed_pos(pos2(left, top)).order(egui::Order::Foreground).show(ui.ctx(), |ui| {
         let (rect, _) = ui.allocate_exact_size(vec2(W, h), Sense::hover());
@@ -171,13 +173,16 @@ pub fn show_at(ui: &mut Ui, id: &str, place: Place, bounds: Rect, rows: &[Row]) 
                         clicked = Some((i, 0));
                     }
                 }
-                Row::Saved { label, saved } => {
+                Row::Saved { label, saved, current } => {
                     let resp = ui.interact(r, ui.scope_id().with((id, i)), Sense::click());
                     if resp.hovered() {
                         p.rect_filled(r, radius(5), theme::c(0x3a3a3c));
                     }
                     let col = if *saved { Tokens::text_strong() } else { Tokens::text_faint() };
-                    p.text(pos2(r.left() + 6.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::tr_s(*label), theme::body(13.5), col);
+                    if *current {
+                        p.text(pos2(r.left() + 6.0, r.center().y), Align2::LEFT_CENTER, "✓", theme::body(13.0), col);
+                    }
+                    p.text(pos2(r.left() + indent, r.center().y), Align2::LEFT_CENTER, crate::i18n::tr_s(*label), theme::body(13.5), col);
                     if !saved && resp.hovered() {
                         let b = Rect::from_center_size(pos2(r.right() - 27.0, r.center().y), vec2(48.0, 20.0));
                         p.rect_filled(b, radius(5), theme::c(0x636366));
@@ -718,7 +723,7 @@ fn sheet(ui: &mut Ui, id: &str, rows: &[Row]) -> (Option<(usize, usize)>, Rect) 
                             clicked = Some((i, 0));
                         }
                     }
-                    Row::Saved { label, saved } => {
+                    Row::Saved { label, saved, .. } => {
                         let resp = ui.interact(r, ui.scope_id().with((id, i)), Sense::click());
                         p.text(pos2(tx, r.center().y), Align2::LEFT_CENTER, *label, body.clone(), if *saved { ink } else { dim });
                         if !saved {
