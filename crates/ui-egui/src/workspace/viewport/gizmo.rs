@@ -49,7 +49,12 @@ impl Workspace {
     }
 
     /// +1 or −1: which way along `ax` faces the camera (the reference's gizmo arrows always face you).
-    pub(super) fn toward_viewer(&self, ax: DVec3) -> f64 {
+    /// Which way a Move arrow points along its frame axis as drawn (+1 or −1): values are read along the arrow.
+    pub(in crate::workspace) fn arrow_sign(&self, frame: &super::super::tools::GizmoFrame, a: usize) -> f64 {
+        self.toward_viewer(frame.axes[a.min(2)])
+    }
+
+    pub(in crate::workspace) fn toward_viewer(&self, ax: DVec3) -> f64 {
         let d = ax.dot(self.camera.back());
         if d.abs() > 1e-3 {
             return d.signum();

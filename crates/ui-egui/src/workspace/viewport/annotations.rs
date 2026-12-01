@@ -279,8 +279,10 @@ impl Workspace {
                 painter.circle_filled(c, 2.5, if t.snapped { theme::c(0x8b5cf6) } else { Tokens::accent() });
                 if let Some((tip, dir)) = arrow_tip {
                     // Moving along an arrow: the value capsule past its tip, then Copy, both along the axis.
+                    // Along the arrow as drawn: pulling an arrow out reads positive whichever way the axis runs.
                     let text = typed.map(str::to_string).unwrap_or_else(|| match t.handle {
                         Handle::Ring(_) => format!("{}°", t.value),
+                        Handle::Arrow(a) => format_length(t.value * self.arrow_sign(&t.frame, a), units),
                         _ => format_length(t.value, units),
                     });
                     // Typing (or a click on the handle, #18) swaps the capsule for the value field; Copy goes on
@@ -320,7 +322,7 @@ impl Workspace {
                     let text = match t.handle {
                         Handle::Plane(_) => format_length(t.planar.length(), units),
                         Handle::Ring(_) => format!("{}°", t.value),
-                        Handle::Arrow(_) => format_length(t.value, units),
+                        Handle::Arrow(a) => format_length(t.value * self.arrow_sign(&t.frame, a), units),
                     };
                     value_box(&painter, c + vec2(80.0, -70.0), &text, typed);
                 }

@@ -177,7 +177,9 @@ impl Workspace {
             }
             Tool::Move(mut t) => {
                 let v = match t.handle {
-                    Handle::Arrow(_) | Handle::Plane(_) => typed.unwrap_or(t.value),
+                    // A typed distance goes along the arrow as drawn.
+                    Handle::Arrow(a) => typed.map(|v| v * self.arrow_sign(&t.frame, a)).unwrap_or(t.value),
+                    Handle::Plane(_) => typed.unwrap_or(t.value),
                     Handle::Ring(_) => self.numeric_angle.take().unwrap_or(t.value),
                 };
                 // As observed, the move stays live: the gizmo and its value stay where the drag left them, and
