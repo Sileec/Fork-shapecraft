@@ -8241,3 +8241,71 @@ msgstr "{#} 個開放端點"
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Sharp"
 msgstr "尖角"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Recently Deleted"
+msgstr "最近刪除"
+
+#: crates/ui-egui/src/landing.rs
+msgid "No recently deleted projects"
+msgstr "沒有最近刪除的專案"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Deleted projects stay here for 30 days."
+msgstr "刪除的專案會在這裡保留 30 天。"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Deletes in 1 day"
+msgstr "1 天後刪除"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Deletes in {#} days"
+msgstr "{#} 天後刪除"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Restored {}"
+msgstr "已復原 {}"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Moved to Recently Deleted. It stays there for 30 days"
+msgstr "已移到「最近刪除」，會保留 30 天"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Filter by:"
+msgstr "篩選條件："
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Isolated Items"
+msgstr "隔離的項目"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "No history step matches"
+msgstr "沒有符合"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "your filter"
+msgstr "篩選條件的歷史步驟"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Clear Filter"
+msgstr "清除篩選"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Menu Icon Size:"
+msgstr "選單圖示大小："
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Small"
+msgstr "小"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Large"
+msgstr "大"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "On Hover, On All Buttons"
+msgstr "游標停留時，所有按鈕"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "The plane halfway between the two. Done keeps it; Cancel takes it back."
+msgstr "位於兩者正中的平面。「完成」保留它，「取消」撤回。"

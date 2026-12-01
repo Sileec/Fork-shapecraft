@@ -8241,3 +8241,71 @@ msgstr "Открытых концов: {#}"
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Sharp"
 msgstr "Острый"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Recently Deleted"
+msgstr "Недавно удалённые"
+
+#: crates/ui-egui/src/landing.rs
+msgid "No recently deleted projects"
+msgstr "Нет недавно удалённых проектов"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Deleted projects stay here for 30 days."
+msgstr "Удалённые проекты хранятся здесь 30 дней."
+
+#: crates/ui-egui/src/landing.rs
+msgid "Deletes in 1 day"
+msgstr "Удалится через 1 день"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Deletes in {#} days"
+msgstr "Удалится через {#} дн."
+
+#: crates/ui-egui/src/landing.rs
+msgid "Restored {}"
+msgstr "{} восстановлен"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Moved to Recently Deleted. It stays there for 30 days"
+msgstr "Перемещено в «Недавно удалённые». Хранится там 30 дней"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Filter by:"
+msgstr "Фильтр:"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Isolated Items"
+msgstr "Изолированные элементы"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "No history step matches"
+msgstr "Нет шагов истории,"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "your filter"
+msgstr "подходящих под фильтр"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Clear Filter"
+msgstr "Сбросить фильтр"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Menu Icon Size:"
+msgstr "Размер значков меню:"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Small"
+msgstr "Маленький"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Large"
+msgstr "Большой"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "On Hover, On All Buttons"
+msgstr "При наведении, на всех кнопках"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "The plane halfway between the two. Done keeps it; Cancel takes it back."
+msgstr "Плоскость посередине между ними. «Готово» оставляет её, «Отмена» убирает."

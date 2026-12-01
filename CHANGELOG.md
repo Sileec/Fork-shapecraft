@@ -2,10 +2,21 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
-## 0.13.9-alpha
-**Search in Items and History, trim by dragging, Find Open Ends, Shell corner types, named saved views, and the arrow keys
-in Items.**
+## 0.13.10-alpha
+**Search and filters in Items and History, Recently Deleted, trim by dragging, Find Open Ends, Shell corner types, named
+saved views, and a clean Quit on newer macOS.**
 ### New
+- **Recently Deleted.** Deleted projects and folders now show under Recently Deleted in the home screen's sidebar, each
+  saying how many days it has left. Right-click ▸ Restore puts it back; after 30 days it goes for good.
+- **History filters.** The filter button beside Search Steps narrows History to the steps that use variables, the steps
+  that made the isolated items, or the steps behind what's selected (which also comes on by itself when you pick
+  something). The filter shows as a bar with Clear, and when nothing matches, a Clear Filter button.
+- **Hovering a History step shows what it made**: its shape as that step left it, tinted green and seen through the rest
+  of the model.
+- **Preferences ▸ Menu Icon Size**: Small draws the side columns' buttons smaller, so more tools fit.
+- **Preferences ▸ Show Menu Button Labels ▸ On Hover, On All Buttons**: the labels stay hidden until the pointer is over a
+  column, then all of that column's labels show.
+- **Generative Render in Screenshot mode**, under Capture.
 - **Search Items and Search Steps.** A search field heads the Items list and the History list; type part of a name and
   only what matches stays listed (Items lists matches out of their folders). The Items filter is now the round button
   beside it. Escape in the field empties it.
@@ -24,12 +35,20 @@ in Items.**
 - **The arrow keys walk the Items list** once you've clicked a row: ↑/↓ go to the row above or below and pick it, → opens a
   folder and ← closes it (or goes up to its folder), Return or F2 renames the row.
 ### Changed
+- **Plane - Midplane waits for Done.** The plane is made at once and shown; Done keeps it and Cancel takes it back.
+- **Return on the home screen renames the picked project**, as in a Finder window; double-click, ⌘↓ or ⌘O opens it.
+- **A control spline's polygon hides while Trim or Extend runs**, so only the curves you can cut show.
 - **A History step's right-click opens its menu**, and with a breakpoint already in the list its first entry is Move
   Breakpoint Here.
 - **Shell's walls meet sharp at inside corners unless you pick Round.** Before, they were always rounded there, which
   could fail on some parts (a block with a cylinder on it, opened at the side).
 - **A slot's radius follows the pointer's distance from the nearest arc center** while you draw it, so pulling past an
   end works too; beside the slot it's the same as before.
+### Fixed
+- **Quitting on a Mac no longer leaves a crash report.** On newer macOS, ⌘Q saved everything and closed, then showed
+  "ShapeCraft quit unexpectedly". Thanks [@medeirosblanco-bot](https://github.com/medeirosblanco-bot) (#113).
+- **.shapr files with History groups open right.** Steps inside a group were skipped, so a body a grouped step had used
+  up (the tool body of a Union) came back as an extra body.
 
 ## 0.13.7-alpha
 **Sketch points drag, a face's edges close sketch profiles, folders from a selection, and the Mac starts again after an

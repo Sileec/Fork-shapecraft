@@ -8240,3 +8240,71 @@ msgstr ""
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Sharp"
 msgstr ""
+
+#: crates/ui-egui/src/landing.rs
+msgid "Recently Deleted"
+msgstr ""
+
+#: crates/ui-egui/src/landing.rs
+msgid "No recently deleted projects"
+msgstr ""
+
+#: crates/ui-egui/src/landing.rs
+msgid "Deleted projects stay here for 30 days."
+msgstr ""
+
+#: crates/ui-egui/src/landing.rs
+msgid "Deletes in 1 day"
+msgstr ""
+
+#: crates/ui-egui/src/landing.rs
+msgid "Deletes in {#} days"
+msgstr ""
+
+#: crates/ui-egui/src/landing.rs
+msgid "Restored {}"
+msgstr ""
+
+#: crates/ui-egui/src/landing.rs
+msgid "Moved to Recently Deleted. It stays there for 30 days"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Filter by:"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Isolated Items"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "No history step matches"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "your filter"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Clear Filter"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Menu Icon Size:"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Small"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Large"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "On Hover, On All Buttons"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "The plane halfway between the two. Done keeps it; Cancel takes it back."
+msgstr ""

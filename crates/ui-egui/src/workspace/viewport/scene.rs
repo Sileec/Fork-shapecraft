@@ -28,7 +28,7 @@ impl Workspace {
             let mut tris = Vec::new();
             for m in &meshes {
                 let at = |i: u32| m.positions.get(i as usize).map(|p| DVec3::new(f64::from(p[0]), f64::from(p[1]), f64::from(p[2])));
-                for t in m.indices.chunks_exact(3).take(MAX_TRIANGLES.saturating_sub(tris.len())) {
+                for t in m.indices.as_chunks::<3>().0.iter().take(MAX_TRIANGLES.saturating_sub(tris.len())) {
                     if let (Some(a), Some(b), Some(c)) = (at(t[0]), at(t[1]), at(t[2])) {
                         tris.push([a, b, c]);
                     }

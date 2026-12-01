@@ -8241,3 +8241,71 @@ msgstr "{#} extrémités ouvertes"
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Sharp"
 msgstr "Vif"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Recently Deleted"
+msgstr "Supprimés récemment"
+
+#: crates/ui-egui/src/landing.rs
+msgid "No recently deleted projects"
+msgstr "Aucun projet supprimé récemment"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Deleted projects stay here for 30 days."
+msgstr "Les projets supprimés restent ici 30 jours."
+
+#: crates/ui-egui/src/landing.rs
+msgid "Deletes in 1 day"
+msgstr "Supprimé dans 1 jour"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Deletes in {#} days"
+msgstr "Supprimé dans {#} jours"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Restored {}"
+msgstr "{} restauré"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Moved to Recently Deleted. It stays there for 30 days"
+msgstr "Déplacé dans Supprimés récemment. Il y reste 30 jours"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Filter by:"
+msgstr "Filtrer par :"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Isolated Items"
+msgstr "Éléments isolés"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "No history step matches"
+msgstr "Aucune étape de l'historique ne correspond"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "your filter"
+msgstr "à votre filtre"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Clear Filter"
+msgstr "Effacer le filtre"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Menu Icon Size:"
+msgstr "Taille des icônes du menu :"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Small"
+msgstr "Petite"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Large"
+msgstr "Grande"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "On Hover, On All Buttons"
+msgstr "Au survol, sur tous les boutons"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "The plane halfway between the two. Done keeps it; Cancel takes it back."
+msgstr "Le plan à mi-chemin entre les deux. Terminé le garde ; Annuler le retire."
