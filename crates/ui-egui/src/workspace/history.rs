@@ -42,6 +42,18 @@ pub struct HistoryUi {
     pub filter: Option<StepFilter>,
     /// The filter button's menu is open here.
     filter_menu: Option<egui::Pos2>,
+    /// The step under the pointer, and the frame that saw it: the view shows what that step made.
+    pub hovered: Option<(usize, f64)>,
+}
+
+impl HistoryUi {
+    /// The bodies a step made or changed, as they are now (when the models after each step aren't kept): from the
+    /// touches History found for its filter.
+    pub(crate) fn touched_now(&self, step: usize, doc: &shapecraft_doc::Document) -> Option<Vec<std::sync::Arc<shapecraft_kernel::Mesh>>> {
+        let Some((_, Touches::Found(Some(touches)))) = &self.touches else { return None };
+        let ids = touches.get(step)?;
+        Some(doc.bodies.iter().filter(|b| ids.contains(&b.id)).map(|b| b.mesh.clone()).collect())
+    }
 }
 
 /// What History can be narrowed to (the filter button's "Filter by:" menu, as observed).
@@ -631,6 +643,12 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         );
         let resp = ui.interact(row, ui.scope_id().with(("history-row", i)), Sense::click());
         let hovered = (resp.hovered() || ui.rect_contains_pointer(row)) && !locked && !ws.history.bp_drag;
+        if hovered && !future && !step.suppressed && step.error.is_none() {
+            ws.history.hovered = Some((i, ws.now));
+            if ws.session.step_result(i).is_none() {
+                touches_found(ws, ui.ctx());
+            }
+        }
         let hover_lit = crate::motion::lit(ui.ctx(), resp.id, hovered);
         if open && carded {
             // The step whose card is up is lit blue (s16-010).

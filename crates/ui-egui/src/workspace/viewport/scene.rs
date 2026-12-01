@@ -19,6 +19,23 @@ const UNDO_FLASH_COLOR: Rgba = Rgba(0x9c, 0xc4, 0xff, 255);
 impl Workspace {
     pub(super) fn overlays(&self) -> Vec<Overlay> {
         let mut out = Vec::new();
+        // A History step under the pointer: what it made, as it was then, tinted green over everything (as observed).
+        if let Some((step, seen)) = self.history.hovered
+            && self.now - seen < 0.1
+            && let Some(meshes) = self.session.step_result(step).or_else(|| self.history.touched_now(step, &self.session.doc))
+        {
+            const MAX_TRIANGLES: usize = 400_000;
+            let mut tris = Vec::new();
+            for m in &meshes {
+                let at = |i: u32| m.positions.get(i as usize).map(|p| DVec3::new(f64::from(p[0]), f64::from(p[1]), f64::from(p[2])));
+                for t in m.indices.chunks_exact(3).take(MAX_TRIANGLES.saturating_sub(tris.len())) {
+                    if let (Some(a), Some(b), Some(c)) = (at(t[0]), at(t[1]), at(t[2])) {
+                        tris.push([a, b, c]);
+                    }
+                }
+            }
+            out.push(Overlay::Fill { tris, color: Rgba::hex(0x002300).with_alpha(56) });
+        }
         // Profile ▸ Edit...: the sketch's regions, the picked ones lit.
         if let Some((_, sketch, regions)) = &self.profile_edit
             && let Some(sk) = self.session.doc.sketch(*sketch)

@@ -793,6 +793,26 @@ impl Session {
         Some(touches)
     }
 
+    /// The bodies the step at `index` made or changed, as they were right after it (read off the models kept after each
+    /// step; `None` when those aren't kept for this history as it is). Hovering a History step shows them.
+    pub fn step_result(&self, index: usize) -> Option<Vec<std::sync::Arc<shapecraft_kernel::Mesh>>> {
+        let steps = &self.doc.history;
+        if index >= steps.len() || self.replayed.len() <= index {
+            return None;
+        }
+        let mut key = replay_root(&self.doc);
+        for (step, kept) in steps.iter().zip(self.replayed.iter()).take(index + 1) {
+            key = step_key(key, step);
+            if key != kept.key {
+                return None;
+            }
+        }
+        let after = &self.replayed[index].doc;
+        let before: Vec<&std::sync::Arc<shapecraft_kernel::Mesh>> =
+            if index == 0 { Vec::new() } else { self.replayed[index - 1].doc.bodies.iter().map(|b| &b.mesh).collect() };
+        Some(after.bodies.iter().filter(|b| !before.iter().any(|m| std::sync::Arc::ptr_eq(m, &b.mesh))).map(|b| b.mesh.clone()).collect())
+    }
+
     /// [`Session::related_steps`] from what [`Session::step_touches`] found for this history.
     pub fn related_among(&self, touches: &[Vec<ItemId>], bodies: &[ItemId], sketches: &[ItemId]) -> Vec<bool> {
         let steps = &self.doc.history;
