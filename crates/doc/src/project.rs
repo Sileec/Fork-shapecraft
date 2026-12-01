@@ -219,7 +219,7 @@ fn file_of(doc: &Document) -> ProjectFile {
         axes: doc.axes.clone(),
         drawings: doc.drawings.clone(),
         variables: doc.variables.clone(),
-        saved_views: doc.saved_views,
+        saved_views: doc.saved_views.clone(),
         images: doc.images.clone(),
         history: doc.history.clone(),
         future: doc.future.clone(),

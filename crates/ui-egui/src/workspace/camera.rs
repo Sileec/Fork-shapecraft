@@ -80,8 +80,18 @@ impl Workspace {
         let _ = self.run("save_view", json!({ "slot": slot, "view": view }));
     }
 
+    /// A saved view's right-click ▸ Rename (empty = back to "View N").
+    pub fn rename_view(&mut self, slot: usize, name: &str) {
+        let _ = self.run("save_view", json!({ "slot": slot, "name": name }));
+    }
+
+    /// A saved view's right-click ▸ Delete.
+    pub fn delete_view(&mut self, slot: usize) {
+        let _ = self.run("save_view", json!({ "slot": slot }));
+    }
+
     pub fn go_to_saved_view(&mut self, slot: usize) {
-        let Some(Some(v)) = slot.checked_sub(1).and_then(|k| self.session.doc.saved_views.get(k)).copied() else { return };
+        let Some(Some(v)) = slot.checked_sub(1).and_then(|k| self.session.doc.saved_views.get(k)).cloned() else { return };
         let mut to = self.camera;
         to.target = DVec3::from_array(v.target);
         (to.yaw, to.pitch, to.distance, to.ortho, to.roll) = (v.yaw, v.pitch, v.distance, v.ortho, v.roll);

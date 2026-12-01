@@ -272,9 +272,12 @@ pub(super) fn context_menu(ws: &mut Workspace, ui: &mut Ui, at: Pos2, under: Opt
             ("Search Commands", false),
         ];
     } else {
+        rows.extend([("Show/Hide", false), ("Isolate", false)]);
+        // In an open sketch, over one of its curves: Find Open Ends (26.220, p0 sketch menu).
+        if ws.session.active_sketch.is_some() && under.and_then(|p| p.sketch()) == ws.session.active_sketch {
+            rows.push(("Find Open Ends", false));
+        }
         rows.extend([
-            ("Show/Hide", false),
-            ("Isolate", false),
             ("", false),
             ("Zoom to", false),
             ("Show Grid", v.grid),
@@ -428,6 +431,25 @@ pub(super) fn context_menu(ws: &mut Workspace, ui: &mut Ui, at: Pos2, under: Opt
             }
         }
         "Search Commands" => ws.ui_action(UiAction::Search),
+        "Find Open Ends" => ws.find_open_ends(),
         _ => {}
+    }
+}
+
+impl Workspace {
+    /// Find Open Ends on the open sketch: marks every loose end red; with none, says the profiles are closed.
+    pub(in crate::workspace) fn find_open_ends(&mut self) {
+        let Some(id) = self.session.active_sketch else { return };
+        let Some(k) = self.session.doc.sketch(id) else { return };
+        let ends: Vec<glam::DVec3> = k.open_ends().into_iter().map(|e| k.plane.to_world(e)).collect();
+        let n = ends.len();
+        self.open_ends = Some((id, ends, self.session.revision));
+        // English here; toasts translate as they're drawn.
+        let text = match n {
+            0 => "No open ends".to_string(),
+            1 => "1 open end".to_string(),
+            _ => format!("{n} open ends"),
+        };
+        self.toast(text);
     }
 }

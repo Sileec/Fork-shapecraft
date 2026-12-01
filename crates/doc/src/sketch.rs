@@ -728,11 +728,108 @@ impl Sketch {
     pub fn outline_points(&self) -> impl Iterator<Item = DVec3> + '_ {
         self.entities.iter().flat_map(|e| e.outlines().into_iter().flatten().map(|p| self.plane.to_world(p)))
     }
+
+    /// Find Open Ends (26.220): the ends of open curves (lines, arcs, splines) that touch nothing else — no other
+    /// curve's end and no point along another curve (the face outline it was started on counts too). These are what
+    /// keep a profile from closing. Construction curves neither have open ends nor join others. Sketch coordinates.
+    pub fn open_ends(&self) -> Vec<DVec2> {
+        let size = self.entities.iter().flat_map(|e| e.outline()).fold(0.0_f64, |m, p| m.max(p.abs().max_element()));
+        let tol = (size * 1e-7).max(1e-6);
+        let live: Vec<(usize, &SketchEntity)> =
+            self.entities.iter().enumerate().filter(|(i, _)| !self.construction.contains(&(*i as u32))).collect();
+        let mut out = Vec::new();
+        for &(i, e) in &live {
+            let ends = match e {
+                SketchEntity::Line { a, b } | SketchEntity::Arc { a, b, .. } => [*a, *b],
+                SketchEntity::Spline { points } => match (points.first(), points.last()) {
+                    (Some(a), Some(b)) if points.len() > 1 => [*a, *b],
+                    _ => continue,
+                },
+                SketchEntity::ControlSpline { poles } => match (poles.first(), poles.last()) {
+                    (Some(a), Some(b)) if poles.len() > 1 => [*a, *b],
+                    _ => continue,
+                },
+                _ => continue,
+            };
+            // A curve that comes back to its own start (a closed spline) has no open end.
+            if ends[0].distance(ends[1]) <= tol {
+                continue;
+            }
+            for end in ends {
+                let joined = live.iter().filter(|(j, _)| *j != i).any(|(_, other)| touches(other, end, tol))
+                    || self.bounds.iter().any(|b| touches(b, end, tol));
+                if !joined && !out.iter().any(|q: &DVec2| q.distance(end) <= tol) {
+                    out.push(end);
+                }
+            }
+        }
+        out
+    }
+}
+
+/// Whether `p` lies on the element (within `tol`): its ends, or anywhere along it.
+fn touches(e: &SketchEntity, p: DVec2, tol: f64) -> bool {
+    let on_segment = |a: DVec2, b: DVec2| {
+        let d = b - a;
+        let t = if d.length_squared() > 0.0 { ((p - a).dot(d) / d.length_squared()).clamp(0.0, 1.0) } else { 0.0 };
+        (a + d * t).distance(p) <= tol
+    };
+    match *e {
+        SketchEntity::Line { a, b } => on_segment(a, b),
+        SketchEntity::Circle { center, radius } => (p.distance(center) - radius).abs() <= tol,
+        SketchEntity::Arc { a, mid, b } => {
+            if p.distance(a) <= tol || p.distance(b) <= tol {
+                return true;
+            }
+            let Some((c, r)) = circle_through(a, mid, b) else { return on_segment(a, b) };
+            if (p.distance(c) - r).abs() > tol {
+                return false;
+            }
+            // On the circle: on the arc's side, if it's within the swept angle.
+            let tau = std::f64::consts::TAU;
+            let ang = |q: DVec2| (q - c).to_angle();
+            let (t0, tm, t1, tp) = (ang(a), ang(mid), ang(b), ang(p));
+            let n = |t: f64| (t - t0).rem_euclid(tau);
+            if n(tm) < n(t1) { n(tp) <= n(t1) } else { n(tp) >= n(t1) }
+        }
+        _ => e
+            .outlines()
+            .iter()
+            .any(|pts| pts.windows(2).any(|w| on_segment(w[0], w[1])) || pts.first().is_some_and(|q| q.distance(p) <= tol)),
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn open_ends_are_the_loose_ones() {
+        let mut k = Sketch::new(ItemId(1), "S".into(), SketchPlane::from_normal(DVec3::ZERO, DVec3::Z).unwrap(), None);
+        let v = DVec2::new;
+        k.entities = vec![
+            // Two joined lines: the corner is closed, the two far ends are open.
+            SketchEntity::Line { a: v(0.0, 0.0), b: v(10.0, 0.0) },
+            SketchEntity::Line { a: v(10.0, 0.0), b: v(10.0, 10.0) },
+            // A line ending on the middle of the first (a T) is joined there; its other end is open.
+            SketchEntity::Line { a: v(5.0, 0.0), b: v(5.0, -4.0) },
+            // A line ending on a circle is joined there.
+            SketchEntity::Circle { center: v(30.0, 0.0), radius: 5.0 },
+            SketchEntity::Line { a: v(25.0, 0.0), b: v(20.0, 0.0) },
+            // An arc whose end meets nothing.
+            SketchEntity::Arc { a: v(0.0, 20.0), mid: v(5.0, 25.0), b: v(10.0, 20.0) },
+        ];
+        let mut ends = k.open_ends();
+        ends.sort_by(|a, b| a.x.total_cmp(&b.x).then(a.y.total_cmp(&b.y)));
+        assert_eq!(ends, vec![v(0.0, 0.0), v(0.0, 20.0), v(5.0, -4.0), v(10.0, 10.0), v(10.0, 20.0), v(20.0, 0.0)]);
+        // Construction curves don't count either way.
+        k.construction.insert(2);
+        assert!(!k.open_ends().contains(&v(5.0, -4.0)));
+        // A closed rectangle of four lines has none.
+        k.entities = SketchEntity::rectangle_lines(v(0.0, 0.0), v(4.0, 3.0)).to_vec();
+        k.construction.clear();
+        assert!(k.open_ends().is_empty());
+    }
 
     #[test]
     fn rectangles_of_four_lines_are_found() {

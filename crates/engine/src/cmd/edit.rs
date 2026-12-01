@@ -561,8 +561,8 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             label: "Save View",
             menu: "View/Saved Views",
             shortcut: None,
-            help: "Save a camera view to the project (slots 1–8); without \"view\" the slot is cleared",
-            params: r#"{"slot": 1-8, "view": {"target": [x,y,z], "yaw": rad, "pitch": rad, "distance": d, "ortho": 0-1, "roll": rad}}"#,
+            help: "Save a camera view to the project (slots 1–8); with only \"name\" the saved view is renamed; with neither the slot is cleared",
+            params: r#"{"slot": 1-8, "view": {"target": [x,y,z], "yaw": rad, "pitch": rad, "distance": d, "ortho": 0-1, "roll": rad}, "name": "text"}"#,
             modifies: true,
             enabled: always,
             run: |s, p| {
@@ -570,10 +570,21 @@ pub(super) fn commands() -> Vec<CommandSpec> {
                 if !(1.0..=8.0).contains(&slot) {
                     return Err(EngineError::BadParams("slot must be 1–8".into()));
                 }
+                let k = slot as usize - 1;
+                let name = p.has("name").then(|| p.str("name").map(|n| n.trim().chars().take(60).collect::<String>())).transpose()?;
+                if let (false, Some(name)) = (p.has("view"), &name) {
+                    let Some(v) = s.doc.saved_views[k].as_mut() else {
+                        return Err(EngineError::BadParams(format!("no view is saved in slot {}", k + 1)));
+                    };
+                    v.name = name.clone();
+                    return Ok(Value::Null);
+                }
                 let view = match p.has("view") {
                     false => None,
                     true => {
-                        let v: shapecraft_doc::SavedView = p.parse("view")?;
+                        let mut v: shapecraft_doc::SavedView = p.parse("view")?;
+                        // Updating a slot keeps its name unless a new one is given.
+                        v.name = name.clone().unwrap_or_else(|| s.doc.saved_views[k].as_ref().map(|o| o.name.clone()).unwrap_or_default());
                         let ok = [v.yaw, v.pitch, v.distance, v.ortho, v.roll].iter().chain(&v.target).all(|x| x.is_finite())
                             && v.distance > 0.0;
                         if !ok {
@@ -582,7 +593,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
                         Some(v)
                     }
                 };
-                s.doc.saved_views[slot as usize - 1] = view;
+                s.doc.saved_views[k] = view;
                 Ok(Value::Null)
             },
         },

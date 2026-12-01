@@ -276,6 +276,8 @@ pub fn tree() -> Vec<(&'static str, Vec<Entry>)> {
                 sep(),
                 item("Show Hidden Bodies", Some("Alt+H"), Ui(UiAction::ShowHiddenBodies), InProject),
                 item("Invert Body Visibility", Some("Alt+Shift+H"), Ui(UiAction::InvertVisibility), InProject),
+                item("Show Hidden Sketches", None, Ui(UiAction::ShowHiddenSketches), InProject),
+                item("Invert Sketch Visibility", None, Ui(UiAction::InvertSketchVisibility), InProject),
             ],
         ),
         (

@@ -215,6 +215,8 @@ impl Workspace {
             }
             UiAction::ShowHiddenBodies => self.show_hidden_bodies(),
             UiAction::InvertVisibility => self.invert_body_visibility(),
+            UiAction::ShowHiddenSketches => self.show_hidden_sketches(),
+            UiAction::InvertSketchVisibility => self.invert_sketch_visibility(),
             UiAction::ZoomToSelection => self.zoom_to_selection(),
             UiAction::RevealInItems => match self.session.selection.iter().find_map(Pick::item) {
                 Some(id) => self.reveal_item(id),
@@ -397,6 +399,22 @@ impl Workspace {
     /// Invert Body Visibility: what's shown hides and what's hidden shows.
     pub(super) fn invert_body_visibility(&mut self) {
         let all: Vec<u64> = self.session.doc.bodies.iter().map(|b| b.id.0).collect();
+        if !all.is_empty() {
+            let _ = self.run("show_hide", json!({ "items": all }));
+        }
+    }
+
+    /// Item ▸ Show Hidden Sketches: every hidden sketch shows again.
+    pub(super) fn show_hidden_sketches(&mut self) {
+        let hidden: Vec<u64> = self.session.doc.sketches.iter().filter(|s| !s.visible).map(|s| s.id.0).collect();
+        if !hidden.is_empty() {
+            let _ = self.run("show_hide", json!({ "items": hidden, "visible": true }));
+        }
+    }
+
+    /// Item ▸ Invert Sketch Visibility: shown sketches hide and hidden ones show.
+    pub(super) fn invert_sketch_visibility(&mut self) {
+        let all: Vec<u64> = self.session.doc.sketches.iter().map(|s| s.id.0).collect();
         if !all.is_empty() {
             let _ = self.run("show_hide", json!({ "items": all }));
         }

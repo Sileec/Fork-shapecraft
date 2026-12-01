@@ -188,6 +188,10 @@ pub fn show_at(ui: &mut Ui, id: &str, place: Place, bounds: Rect, rows: &[Row]) 
                     } else if *saved && resp.clicked() {
                         clicked = Some((i, 0));
                     }
+                    // A saved one's right-click offers Update / Rename / Delete (26.220).
+                    if *saved && resp.secondary_clicked() {
+                        clicked = Some((i, 2));
+                    }
                 }
                 Row::Switch { label, on } => {
                     let resp = ui.interact(r, ui.scope_id().with((id, i)), Sense::click());
@@ -729,6 +733,8 @@ fn sheet(ui: &mut Ui, id: &str, rows: &[Row]) -> (Option<(usize, usize)>, Rect) 
                         }
                         if resp.clicked() {
                             clicked = Some((i, usize::from(!saved)));
+                        } else if *saved && (resp.secondary_clicked() || resp.long_touched()) {
+                            clicked = Some((i, 2));
                         }
                     }
                     Row::Switch { label, on } => {

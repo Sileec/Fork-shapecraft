@@ -77,6 +77,23 @@ impl Workspace {
         self.camera.project(p, self.size()).map(|(s, _)| self.view_rect.min + vec2(s.x as f32, s.y as f32))
     }
 
+    /// Find Open Ends' marks: a red dot in a soft red halo on each loose end (as observed, 26.220). They go once the
+    /// sketch changes or isn't open any more.
+    fn draw_open_ends(&mut self, ui: &mut Ui) {
+        let Some((sketch, ends, rev)) = &self.open_ends else { return };
+        if *rev != self.session.revision || self.session.active_sketch != Some(*sketch) {
+            self.open_ends = None;
+            return;
+        }
+        let p = ui.painter().with_clip_rect(self.view_rect);
+        let red = Color32::from_rgb(0xff, 0x3b, 0x30);
+        for q in ends.iter().filter_map(|w| self.to_screen(*w)) {
+            p.circle_filled(q, 13.0, Color32::from_rgba_unmultiplied(0xff, 0x3b, 0x30, 40));
+            p.circle_filled(q, 8.5, Color32::from_rgba_unmultiplied(0xff, 0x3b, 0x30, 70));
+            p.circle_filled(q, 4.5, red);
+        }
+    }
+
     /// Draws the 3D view and handles input over it.
     pub(in crate::workspace) fn viewport(&mut self, ui: &mut Ui, render_state: Option<&egui_wgpu::RenderState>) {
         self.session.keep_sketches = self.settings.keep_sketches;
@@ -268,6 +285,7 @@ impl Workspace {
         }
         self.draw_annotations(ui);
         self.draw_thread_overlay(ui);
+        self.draw_open_ends(ui);
         self.paint_area(ui);
         self.text_field(ui);
         // Moving sketch curves: a "Copy" pill under the gizmo (bodies have theirs already), s11-088.

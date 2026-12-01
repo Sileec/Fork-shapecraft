@@ -195,8 +195,11 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
             let cur = ws.current_view();
             let view = |label, v: V| Row::Choice { label, checked: cur == Some(v), enabled: true };
             const SLOTS: [&str; 8] = ["View 1", "View 2", "View 3", "View 4", "View 5", "View 6", "View 7", "View 8"];
-            let saved = ws.session.doc.saved_views;
-            let slot = |k: usize| Row::Saved { label: SLOTS[k], saved: saved[k].is_some() };
+            let saved = ws.session.doc.saved_views.clone();
+            let slot = |k: usize| Row::Saved {
+                label: saved[k].as_ref().map(|v| v.name.as_str()).filter(|n| !n.is_empty()).unwrap_or(SLOTS[k]),
+                saved: saved[k].is_some(),
+            };
             let rows = [
                 Row::Segments(&["Views", "Appearance"], 0),
                 Row::Button("Default View"),
@@ -242,6 +245,11 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
                 Some((9, _)) => ws.standard_view(V::Left),
                 Some((10, _)) => ws.nearest_ortho_view(),
                 Some((i @ 13..=20, 1)) => ws.save_view(i - 12),
+                Some((i @ 13..=20, 2)) => {
+                    let at = ui.input(|inp| inp.pointer.interact_pos()).unwrap_or(top_right);
+                    ws.view_menu = Some((i - 12, at));
+                    ws.view_rename = None;
+                }
                 Some((i @ 13..=20, _)) => ws.go_to_saved_view(i - 12),
                 Some((i @ 24..=26, _)) => {
                     ws.grid_plane = i - 24;
@@ -252,23 +260,93 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
             (c, r)
         }
     };
+    let extra = match pop {
+        RightPop::View => saved_view_menus(ws, ui),
+        _ => None,
+    };
     // Shader choices close the popover; the surface analyses (they bring their own options, as observed), switches,
-    // tabs and sliders keep it open.
+    // tabs and sliders keep it open. A saved view's right-click (its menu) and a rename keep it open too.
     let choice_closes = match pop {
         RightPop::Display => clicked.is_some_and(|c| (1..=4).contains(&c.0)),
-        RightPop::View => ws.view_tab == 0 && clicked.is_some_and(|c| c.0 != 0),
+        RightPop::View => ws.view_tab == 0 && clicked.is_some_and(|c| c.0 != 0 && c.1 != 2),
         _ => false,
     };
     let outside = ws.now - opened > 0.15
         && ui.input(|i| {
             i.pointer.primary_clicked()
                 && i.pointer.interact_pos().is_some_and(|q| {
-                    !rect.contains(q) && !Rect::from_min_size(at, vec2(Tokens::tool_button(), Tokens::tool_pitch())).contains(q)
+                    !rect.contains(q)
+                        && !extra.is_some_and(|e| e.contains(q))
+                        && !Rect::from_min_size(at, vec2(Tokens::tool_button(), Tokens::tool_pitch())).contains(q)
                 })
         });
     if choice_closes || outside {
         ws.right_pop = None;
     }
+    if ws.right_pop.is_none() {
+        ws.view_menu = None;
+        ws.view_rename = None;
+    }
+}
+
+/// A saved view's right-click menu (Update / Rename / Delete, 26.220) and its rename field. Returns the area they
+/// cover, so a click there doesn't close the View popover.
+fn saved_view_menus(ws: &mut Workspace, ui: &mut Ui) -> Option<Rect> {
+    if let Some((slot, at)) = ws.view_menu {
+        let rows = [("Update", None, false), ("Rename", None, false), ("Delete", None, false)];
+        let (chosen, rect) = crate::workspace::popover::pull_down(ui, "saved-view-menu", at, 120.0, &rows);
+        let outside = ui.input(|i| i.pointer.any_click() && i.pointer.interact_pos().is_some_and(|q| !rect.contains(q)));
+        match chosen {
+            Some(0) => ws.save_view(slot),
+            Some(1) => {
+                let name = ws.session.doc.saved_views.get(slot - 1).and_then(|v| v.as_ref()).map(|v| v.name.clone()).unwrap_or_default();
+                let name = if name.is_empty() { format!("{} {slot}", crate::i18n::tr("View")) } else { name };
+                ws.view_rename = Some((slot, name, true, at));
+            }
+            Some(_) => ws.delete_view(slot),
+            None => {}
+        }
+        if chosen.is_some() || outside {
+            ws.view_menu = None;
+        }
+        return Some(rect);
+    }
+    let (slot, at) = ws.view_rename.as_ref().map(|(s, _, _, at)| (*s, *at))?;
+    let mut done = None;
+    let shown =
+        egui::Area::new(ui.scope_id().with("saved-view-rename")).fixed_pos(at).order(egui::Order::Foreground).show(ui.ctx(), |ui| {
+            let Some((_, text, focus, _)) = ws.view_rename.as_mut() else { return };
+            let id = ui.scope_id().with("saved-view-rename-field");
+            let resp = ui.add_sized(vec2(170.0, 24.0), egui::TextEdit::singleline(text).id(id).font(crate::theme::body(13.0)));
+            if *focus {
+                resp.request_focus();
+                if let Some(mut state) = egui::TextEdit::load_state(ui.ctx(), id) {
+                    state.cursor.set_char_range(Some(egui::text::CCursorRange::two(
+                        egui::text::CCursor::new(0),
+                        egui::text::CCursor::new(text.chars().count()),
+                    )));
+                    state.store(ui.ctx(), id);
+                }
+                *focus = false;
+            }
+            let (enter, esc) = ui.input(|i| (i.key_pressed(egui::Key::Enter), i.key_pressed(egui::Key::Escape)));
+            if esc {
+                done = Some(None);
+            } else if enter || resp.lost_focus() {
+                done = Some(Some(text.clone()));
+            }
+        });
+    match done {
+        Some(Some(name)) => {
+            // Typing the slot's own default name back clears the custom one.
+            let default = format!("{} {slot}", crate::i18n::tr("View"));
+            ws.rename_view(slot, if name.trim() == default { "" } else { name.trim() });
+            ws.view_rename = None;
+        }
+        Some(None) => ws.view_rename = None,
+        None => {}
+    }
+    Some(shown.response.rect)
 }
 
 /// Constraint Settings, as observed (L19): auto-constraining, what shows, and which element stays put.

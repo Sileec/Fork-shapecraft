@@ -175,6 +175,9 @@ pub enum UiAction {
     SelectThrough,
     ShowHiddenBodies,
     InvertVisibility,
+    /// Item ▸ Show Hidden Sketches / Invert Sketch Visibility: the sketch pair beside the body one.
+    ShowHiddenSketches,
+    InvertSketchVisibility,
     ZoomToSelection,
     RevealInItems,
     /// Item ▸ New Folder with Selection (⌘G): the picked items go into a new Items folder (#109).

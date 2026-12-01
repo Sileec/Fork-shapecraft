@@ -56,30 +56,22 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
             theme::strong(14.5),
             theme::c(0x9f9e9f),
         );
-        let filter = Rect::from_min_size(pos2(r.left() + 10.0, r.top() + 44.0), vec2(r.width() - 20.0, 24.0));
+        // 26.220 (p0-h2): a "Search Items" field 10 px in, and the filter as a round icon button at its right; a rule
+        // under them.
+        let field = Rect::from_min_max(pos2(r.left() + 10.0, r.top() + 36.0), pos2(r.right() - 44.0, r.top() + 55.0));
+        super::sidebar_search(ui, field, &mut ws.items_search, "Search Items", "items");
+        let filter = Rect::from_center_size(pos2(r.right() - 27.0, field.center().y), vec2(22.0, 22.0));
         let filter_resp = ui.interact(filter, ui.scope_id().with("items-filter"), Sense::click());
         (filter, filter_resp)
     };
     if !touch {
-        p.rect_filled(filter, radius(5), if filter_resp.hovered() { Tokens::button_hover() } else { theme::c(0x302f2f) });
-        let (filter_label, filter_icon) = ITEM_FILTERS[ws.items_filter.min(ITEM_FILTERS.len() - 1)];
-        // Measured: the icon centred 13 px in, the label from 26 px.
-        icons::paint(
-            &p,
-            Rect::from_center_size(pos2(filter.left() + 13.5, filter.center().y), vec2(12.0, 12.0)),
-            filter_icon,
-            Tokens::text_dim(),
-        );
-        p.text(
-            pos2(filter.left() + 26.5, filter.center().y),
-            Align2::LEFT_CENTER,
-            crate::i18n::tr_s(filter_label),
-            theme::strong(11.0),
-            theme::c(0xa2a1a1),
-        );
-        let chev = pos2(filter.right() - 10.0, filter.center().y);
-        icons::paint(&p, Rect::from_center_size(chev - vec2(0.0, 3.0), vec2(8.0, 8.0)), Icon::ChevronUp, Tokens::text_dim());
-        icons::paint(&p, Rect::from_center_size(chev + vec2(0.0, 3.0), vec2(8.0, 8.0)), Icon::ChevronDown, Tokens::text_dim());
+        if filter_resp.hovered() {
+            p.circle_filled(filter.center(), 11.0, Tokens::button_hover());
+        }
+        // Lit blue while it narrows the list to one kind.
+        let ink = if ws.items_filter == 0 { Tokens::text() } else { Tokens::accent() };
+        icons::paint(&p, Rect::from_center_size(filter.center(), vec2(14.0, 14.0)), Icon::Filter, ink);
+        p.line_segment([pos2(r.left() + 1.0, r.top() + 64.5), pos2(r.right() - 1.0, r.top() + 64.5)], Stroke::new(1.0, Tokens::divider()));
     }
 
     let footer_y = r.bottom() - 30.0;
@@ -165,11 +157,16 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
         rows.push((im.id, im.name.clone(), im.visible, ItemKind::Image));
     }
     rows.retain(|row| shown(row.3));
+    // A search lists every matching item on its own, out of its folders.
+    let searching = !touch && !ws.items_search.trim().is_empty();
+    if searching {
+        rows.retain(|row| super::search_matches(&row.1, &ws.items_search));
+    }
     // Newest first whatever the kind, as observed (Plane 01 above Body 01 above Sketch 01), unless dragged elsewhere.
     let doc = &ws.session.doc;
     rows.sort_by(|a, b| doc.item_key(a.0).total_cmp(&doc.item_key(b.0)));
     // Folders (with All Items): their items under them when open, 13 px further in per level (as observed, L23).
-    let rows: Vec<Row> = if ws.items_filter == 0 && !doc.folders.is_empty() {
+    let rows: Vec<Row> = if ws.items_filter == 0 && !doc.folders.is_empty() && !searching {
         let mut all: Vec<Row> = rows.iter().map(|r| (r.0, r.1.clone(), r.2, r.3, 0)).collect();
         for f in &doc.folders {
             let inside = doc.folder_items_deep(f.id);
@@ -633,7 +630,9 @@ fn items_menus(ws: &mut Workspace, ui: &mut Ui, filter: Rect, filter_clicked: bo
         Some("filter") => {
             let rows: Vec<(&str, Option<Icon>, bool)> =
                 ITEM_FILTERS.iter().enumerate().map(|(i, (l, icon))| (*l, Some(*icon), i == ws.items_filter)).collect();
-            crate::workspace::popover::pull_down(ui, "items-filter-menu", pos2(filter.left(), filter.bottom() + 1.0), filter.width(), &rows)
+            let w = filter.width().max(170.0);
+            let x = if filter.width() >= w { filter.left() } else { filter.right() - w };
+            crate::workspace::popover::pull_down(ui, "items-filter-menu", pos2(x, filter.bottom() + 1.0), w, &rows)
         }
         Some("more") => crate::workspace::popover::pull_down(
             ui,

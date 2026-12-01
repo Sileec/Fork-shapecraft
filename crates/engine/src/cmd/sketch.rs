@@ -284,6 +284,24 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             run: trim,
         },
         CommandSpec {
+            id: "find_open_ends",
+            label: "Find Open Ends",
+            menu: "",
+            shortcut: None,
+            help: "List the ends of a sketch's curves that touch nothing else (why a profile won't close)",
+            params: r#"{"sketch": id?}  (default: the open sketch) → {"ends": [[x,y,z]...], "local": [[u,v]...]}"#,
+            modifies: false,
+            enabled: always,
+            run: |s, p| {
+                let id = target_sketch(s, p)?;
+                let k = s.doc.sketch(id).ok_or_else(|| EngineError::BadParams(format!("no sketch {}", id.0)))?;
+                let local = k.open_ends();
+                let ends: Vec<[f64; 3]> = local.iter().map(|e| k.plane.to_world(*e).to_array()).collect();
+                let local: Vec<[f64; 2]> = local.iter().map(|e| e.to_array()).collect();
+                Ok(json!({ "ends": ends, "local": local }))
+            },
+        },
+        CommandSpec {
             id: "sketch_fillet",
             label: "Fillet",
             menu: "Sketch/Fillet",

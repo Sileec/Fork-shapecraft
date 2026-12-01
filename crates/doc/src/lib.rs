@@ -844,7 +844,7 @@ impl Pick {
 }
 
 /// A camera view saved with the project (View ▸ Saved Views 1–8).
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SavedView {
     pub target: [f64; 3],
     pub yaw: f64,
@@ -854,6 +854,9 @@ pub struct SavedView {
     pub ortho: f64,
     #[serde(default)]
     pub roll: f64,
+    /// The name it was given (right-click ▸ Rename); empty = "View N".
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
 }
 
 /// What a project opened from a Shapr3D file keeps of it: the file itself (saved beside the project as

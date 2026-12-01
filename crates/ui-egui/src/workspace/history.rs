@@ -32,6 +32,8 @@ pub struct HistoryUi {
     pub merge: Option<(bool, bool, f64)>,
     /// The step being renamed in place: its index, the text, and whether it still has to take the focus.
     pub renaming: Option<(usize, String, bool)>,
+    /// The "Search Steps" text under the header (26.220): only steps whose name has it are listed.
+    pub search: String,
     /// The breakpoint is being dragged.
     bp_drag: bool,
     /// The Import step whose Shapr3D steps are listed out.
@@ -321,7 +323,12 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     if ws.history.merge.is_some() {
         merge_popover(ws, ui, pos2(chevron.x, r.top() + 31.0));
     }
-    icons::paint(&p, Rect::from_center_size(pos2(r.right() - 22.0, r.top() + 18.0), vec2(15.0, 15.0)), Icon::Filter, Tokens::text_dim());
+    // 26.220 (p0-step): "Search Steps" under the header with the filter icon at its right, and a rule below.
+    let field = Rect::from_min_max(pos2(r.left() + 10.0, r.top() + 41.0), pos2(r.right() - 44.0, r.top() + 60.0));
+    super::panels::sidebar_search(ui, field, &mut ws.history.search, "Search Steps", "history");
+    icons::paint(&p, Rect::from_center_size(pos2(r.right() - 27.0, field.center().y), vec2(14.0, 14.0)), Icon::Filter, Tokens::text_dim());
+    p.line_segment([pos2(r.left() + 1.0, r.top() + 69.5), pos2(r.right() - 1.0, r.top() + 69.5)], Stroke::new(1.0, Tokens::divider()));
+    let search = ws.history.search.trim().to_string();
     // Steps set aside while a sketch is edited in the past come after a marker, greyed out; steps held back by a
     // breakpoint come after its row, dimmed.
     let past = ws.session.doc.history.len();
@@ -356,9 +363,15 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         .filter(|(_, h)| !h.quiet && !(h.kind == "sketch" && empty_sketch.is_some() && h.sketch == empty_sketch))
         // A result waiting for Done isn't a step yet (26.202, s40-010, s40-014: Extrude, Fillet).
         .filter(|(i, _)| !(live && *i + 1 == past))
+        // A search keeps the steps whose name has the text (the breakpoint stays, it marks where the model stops).
+        .filter(|(_, h)| h.kind == BREAKPOINT || super::panels::search_matches(&h.label, &search))
         .collect();
     let mut edit_sketch: Option<usize> = None;
     let mut marked = false;
+    if steps.is_empty() && !search.is_empty() {
+        p.text(r.center(), Align2::CENTER_CENTER, crate::i18n::tr("No matching steps"), theme::strong(12.0), Tokens::text_dim());
+        return;
+    }
     if steps.is_empty() {
         let c = r.center();
         p.text(c, Align2::CENTER_CENTER, crate::i18n::tr("Workspace is empty"), theme::strong(12.0), Tokens::text_strong());
@@ -372,13 +385,13 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         return;
     }
     let units = ws.session.doc.units;
-    let mut y = r.top() + 62.0 - ROW_H / 2.0;
+    let mut y = r.top() + 90.0 - ROW_H / 2.0;
     let left = r.left() + 9.0;
     let right = r.right() - 9.0;
     let filter = related_filter(ws, busy, ui.ctx());
     if filter.is_some() {
         // The filter's row: dark blue, a blue filter badge, the title, and Clear on the right.
-        let bar = Rect::from_min_size(pos2(left, r.top() + 34.0), vec2(right - left, 26.0));
+        let bar = Rect::from_min_size(pos2(left, r.top() + 73.0), vec2(right - left, 26.0));
         p.rect_filled(bar, radius(6), theme::c(0x2e3957));
         let dot = pos2(bar.left() + 12.0, bar.center().y);
         let (badge, ink, link) = if busy {
@@ -559,6 +572,11 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         let on_chevron = ui.input(|inp| inp.pointer.interact_pos()).is_some_and(|p| p.x > chevron.left() - 8.0);
         if !renaming && resp.clicked() && on_dots && !locked {
             ws.history.menu = if menu_open { None } else { Some((i, dots + vec2(-7.0, 10.0))) };
+            ws.popup_opened_at = ws.now;
+        } else if !renaming && resp.secondary_clicked() && !locked {
+            // 26.220: a right-click on a step opens its menu where the pointer is.
+            let at = ui.input(|inp| inp.pointer.interact_pos()).unwrap_or(dots);
+            ws.history.menu = Some((i, at));
             ws.popup_opened_at = ws.now;
         } else if resp.clicked() && editable {
             if step.kind == "sketch" && !on_chevron {
@@ -752,8 +770,10 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         let all = ws.session.all_steps();
         let suppressed = all.get(step).is_some_and(|h| h.suppressed);
         let label = all.get(step).map(|h| h.label.clone()).unwrap_or_default();
+        // With a breakpoint already in the list the first entry moves it under this step (26.220).
+        let has_bp = all.iter().any(|h| h.kind == BREAKPOINT);
         let rows = [
-            ("Insert Breakpoint", Some(Icon::Breakpoint)),
+            (if has_bp { "Move Breakpoint Here" } else { "Insert Breakpoint" }, Some(Icon::Breakpoint)),
             ("", None),
             (if suppressed { "Unsuppress" } else { "Suppress" }, Some(if suppressed { Icon::Unsuppress } else { Icon::Suppress })),
             ("Rename", Some(Icon::Pencil)),

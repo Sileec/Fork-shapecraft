@@ -25,11 +25,66 @@ mod right_popover;
 mod titlebar;
 mod variables;
 
+pub(super) use self::search_field as sidebar_search;
 pub(super) use command_search::run_command_id;
 pub(crate) use command_search::select_all;
 pub(super) use items::{items_sidebar, picked_folder};
 pub(super) use popups::popups;
 pub(super) use titlebar::{titlebar, touch_title, viewer_welcome};
+
+/// A sidebar's search field (26.220: "Search Items", "Search Steps"): a dark rounded box with a magnifier, the
+/// hint while empty, and a clear button once something is typed. Escape empties it and lets the keyboard go.
+pub(super) fn search_field(ui: &mut Ui, r: Rect, text: &mut String, hint: &str, id: &str) {
+    use egui::vec2;
+    let p = ui.painter().clone();
+    let field_id = ui.scope_id().with(("search-field", id));
+    let focused = ui.memory(|m| m.has_focus(field_id));
+    p.rect_filled(r, radius(5), crate::theme::c(0x1e1d1e));
+    let edge = if focused { Tokens::accent() } else { crate::theme::c(0x4a494a) };
+    p.rect_stroke(r, radius(5), Stroke::new(1.0, edge), StrokeKind::Inside);
+    crate::icons::paint(
+        &p,
+        Rect::from_center_size(pos2(r.left() + 12.0, r.center().y), vec2(11.0, 11.0)),
+        crate::icons::Icon::Search,
+        Tokens::text_dim(),
+    );
+    let clear = Rect::from_center_size(pos2(r.right() - 10.0, r.center().y), vec2(14.0, 14.0));
+    let edit_r = Rect::from_min_max(
+        pos2(r.left() + 22.0, r.top()),
+        pos2(if text.is_empty() { r.right() - 4.0 } else { clear.left() - 2.0 }, r.bottom()),
+    );
+    let resp = ui.put(
+        edit_r,
+        egui::TextEdit::singleline(text)
+            .id(field_id)
+            .frame(egui::Frame::NONE)
+            .margin(vec2(2.0, 1.0))
+            .font(crate::theme::body(12.0))
+            .text_color(Tokens::text_strong())
+            .hint_text(egui::RichText::new(crate::i18n::tr(hint)).color(Tokens::text_faint())),
+    );
+    if !text.is_empty() {
+        let hit = ui.interact(clear, ui.scope_id().with(("search-clear", id)), Sense::click());
+        p.circle_filled(clear.center(), 6.0, if hit.hovered() { Tokens::text() } else { Tokens::text_dim() });
+        let k = 2.2;
+        for d in [vec2(k, k), vec2(k, -k)] {
+            p.line_segment([clear.center() - d, clear.center() + d], Stroke::new(1.3, crate::theme::c(0x1e1d1e)));
+        }
+        if hit.clicked() {
+            text.clear();
+        }
+    }
+    if resp.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+        text.clear();
+        resp.surrender_focus();
+    }
+}
+
+/// Whether `name` matches a sidebar search (`query` trimmed, any case, anywhere in the name).
+pub(super) fn search_matches(name: &str, query: &str) -> bool {
+    let q = query.trim();
+    q.is_empty() || name.to_lowercase().contains(&q.to_lowercase())
+}
 
 /// How much of the blurred view shows through a sidebar; the rest is the tint. Measured: over the empty view a
 /// sidebar is PANEL, over a light grey body it brightens by about a third of the difference.

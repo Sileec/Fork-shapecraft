@@ -252,6 +252,12 @@ pub struct Workspace {
     pub snap_opts: SnapOptions,
     /// The open right-column popover and the top-left of its button.
     pub(crate) right_pop: Option<(RightPop, Pos2, f64)>,
+    /// View ▸ Saved Views: a right-clicked slot's menu (Update / Rename / Delete), and a slot being renamed.
+    pub(crate) view_menu: Option<(usize, Pos2)>,
+    /// Find Open Ends (26.220): the sketch, its loose ends (world), and the revision they were found at. They show
+    /// as red dots until the sketch changes or is left.
+    pub(crate) open_ends: Option<(ItemId, Vec<glam::DVec3>, u64)>,
+    pub(crate) view_rename: Option<(usize, String, bool, Pos2)>,
     /// Units popover: a fixed grid size instead of one that follows the zoom; angles as degrees-minutes.
     pub grid_locked: Option<f64>,
     pub degrees_fractional: bool,
@@ -400,6 +406,8 @@ pub struct Workspace {
     pub(crate) item_menu: Option<(ItemId, Pos2)>,
     /// The Items sidebar's filter (index into its choices) and which of its menus is open.
     pub(crate) items_filter: usize,
+    /// The Items sidebar's search text (26.220 \"Search Items\").
+    pub(crate) items_search: String,
     pub(crate) items_menu: Option<&'static str>,
     /// How far the Items sidebar's list is scrolled down, in points.
     pub(crate) items_scroll: f32,
@@ -804,6 +812,9 @@ impl Workspace {
             view_opts: ViewOptions::default(),
             snap_opts: SnapOptions::default(),
             right_pop: None,
+            view_menu: None,
+            open_ends: None,
+            view_rename: None,
             grid_locked: None,
             degrees_fractional: false,
             feet_architectural: false,
@@ -876,6 +887,7 @@ impl Workspace {
             renaming: None,
             item_menu: None,
             items_filter: 0,
+            items_search: String::new(),
             items_menu: None,
             items_scroll: 0.0,
             section: None,
