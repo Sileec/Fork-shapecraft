@@ -145,6 +145,8 @@ pub enum UiAction {
     Screenshot,
     /// Visualization ▸ Generative Render: the plugin's sheet, or an offer to add the plugin.
     GenerativeRender,
+    /// Plane - Midplane: made at once and held, Cancel / Done (as observed).
+    Midplane,
     /// Screenshot mode's switches and Capture.
     ShotGrid,
     ShotTransparency,
@@ -525,7 +527,7 @@ pub const FACES: &[ToolDef] = &[
     t(Icon::ReplaceFace, "Replace Face", "", Tool(ToolKind::ReplaceFace)),
     // Two flat faces only; left_toolbar.rs drops them otherwise.
     t(Icon::Axis, "Axis - 2 Planes", "", Command("axis_2planes")),
-    t(Icon::Plane, "Plane - Midplane", "", Command("midplane")),
+    t(Icon::Plane, "Plane - Midplane", "", U(UiAction::Midplane)),
     t(Icon::Visualize, "Visualize", "", U(UiAction::Visualization)),
     t(Icon::Pattern, "Pattern - Linear", "", Tool(ToolKind::Pattern)),
     t(Icon::PatternCircular, "Pattern - Circular", "", Tool(ToolKind::CircularPattern)),
@@ -667,7 +669,7 @@ const CONSTRUCT: &[ToolDef] = &[
 
 const PLANES: &[ToolDef] = &[
     t(Icon::Plane, "Offset Plane", "", Tool(ToolKind::OffsetPlane)),
-    t(Icon::Plane, "Midplane", "", Command("midplane")),
+    t(Icon::Plane, "Midplane", "", U(UiAction::Midplane)),
     t(Icon::Plane, "Plane Through 3 Points", "", Tool(ToolKind::Plane3)),
     t(Icon::Plane, "Plane on Curve at Point", "", Tool(ToolKind::PlaneCurve)),
     t(Icon::Plane, "Plane Perpendicular to Edge at Point", "", Tool(ToolKind::PlanePerpEdge)),

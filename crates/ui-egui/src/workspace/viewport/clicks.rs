@@ -690,7 +690,7 @@ impl Workspace {
                 }
                 _ => {}
             },
-            Tool::EdgePlane(_) | Tool::BodyEdgeOffset(_) => {}
+            Tool::EdgePlane(_) | Tool::BodyEdgeOffset(_) | Tool::Midplane => {}
             Tool::Thread(mut t) => {
                 // A cylindrical face of the same body joins (or, clicked again, leaves) the faces to thread, read
                 // on the model as it was; a click on empty space finishes.

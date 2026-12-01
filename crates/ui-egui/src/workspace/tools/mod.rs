@@ -152,6 +152,8 @@ pub enum Tool {
     /// Plane - Through Edge / On Curve at Point (345–346): the plane is made at once; a handle turns it about the
     /// edge or slides it along.
     EdgePlane(EdgePlaneTool),
+    /// Plane - Midplane (between two flat faces or planes): made at once, held until Done; Cancel takes it back.
+    Midplane,
     /// Offset Edge on a body edge (347–350): an arrow into each flat face beside the edge; the copy goes into a
     /// new sketch on the face pulled into, on Done.
     BodyEdgeOffset(BodyEdgeOffsetTool),
@@ -1418,6 +1420,7 @@ impl Tool {
             Tool::RotateAxis(_) | Tool::CircularPattern(_) => true,
             Tool::EdgePlane(t) => t.through,
             Tool::BodyEdgeOffset(_) => true,
+            Tool::Midplane => false,
             Tool::Boolean(_) => false,
             Tool::OffsetFace(_) | Tool::Scale(_) | Tool::OffsetEdge(_) | Tool::OffsetPlane(_) => true,
             Tool::Thread(_) => true,
@@ -1444,6 +1447,7 @@ impl Tool {
     pub fn hint(&self) -> Option<(&'static str, &'static str)> {
         Some(match self {
             Tool::Idle => return None,
+            Tool::Midplane => ("Plane - Midplane", "The plane halfway between the two. Done keeps it; Cancel takes it back."),
             // While choosing a plane the banner explains the tool waiting for it (the caller asks that tool).
             Tool::PickPlane { .. } => return None,
             Tool::Line { .. } => {
