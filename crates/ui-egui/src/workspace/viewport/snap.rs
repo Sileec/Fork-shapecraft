@@ -519,14 +519,30 @@ pub(in crate::workspace) fn slot_end(middle: bool, a: DVec2, cursor: DVec2, leng
     }
 }
 
-/// A slot's radius: the cursor's distance from its center line.
+/// A slot's radius: the cursor's distance from the nearest arc center (26.220), which beside the slot is its
+/// distance from the center line and past either end its distance from that end's center.
 pub(in crate::workspace) fn slot_radius(a: DVec2, b: DVec2, cursor: DVec2) -> f64 {
-    ellipse_minor(a, b, cursor)
+    let d = b - a;
+    let t = if d.length_squared() > 0.0 { ((cursor - a).dot(d) / d.length_squared()).clamp(0.0, 1.0) } else { 0.0 };
+    cursor.distance(a + d * t)
 }
 
 /// The other half-axis of an ellipse with center `c` and first axis end `m`: the cursor's distance from that axis.
 pub(super) fn ellipse_minor(c: DVec2, m: DVec2, cursor: DVec2) -> f64 {
     (cursor - c).dot((m - c).normalize_or_zero().perp()).abs()
+}
+
+#[cfg(test)]
+mod slot_tests {
+    use super::*;
+
+    #[test]
+    fn slot_radius_is_the_distance_to_the_nearest_arc_center() {
+        let (a, b) = (DVec2::new(0.0, 0.0), DVec2::new(10.0, 0.0));
+        assert!((slot_radius(a, b, DVec2::new(4.0, 3.0)) - 3.0).abs() < 1e-12, "beside it");
+        assert!((slot_radius(a, b, DVec2::new(13.0, 4.0)) - 5.0).abs() < 1e-12, "past an end");
+        assert!((slot_radius(a, b, DVec2::new(-3.0, 0.0)) - 3.0).abs() < 1e-12, "on the line, past the start");
+    }
 }
 
 #[cfg(test)]
