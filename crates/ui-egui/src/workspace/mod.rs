@@ -29,6 +29,7 @@ pub(crate) mod prefs;
 mod section;
 mod sheet_views;
 mod shortcuts;
+mod shot_dialog;
 mod sketch;
 pub mod slicers;
 mod start_tool;
@@ -233,6 +234,8 @@ pub struct Workspace {
     pub decal_drag: Option<ItemId>,
     pub decal_sel: Option<ItemId>,
     pub decal_handle: bool,
+    /// The picked decal's turn (1) or size (2) handle being dragged, with the value it had when the drag began.
+    pub(crate) decal_grip: Option<(u8, f64)>,
     /// Decal ⊕ was pressed: the app asks for a picture.
     pub wants_decal: bool,
     /// Material ▸ Custom ⊕ was clicked (the app shows the file dialog).
@@ -318,6 +321,8 @@ pub struct Workspace {
     pub measuring: bool,
     /// Screenshot mode (modeling): the column shows its switches and Capture.
     pub(crate) screenshotting: bool,
+    /// The Screenshot dialog's picture, kept while its switches stay as they are.
+    pub(crate) shot_preview: Option<shot_dialog::ShotPreview>,
     /// Screenshot mode's Resolution list, open beside its button.
     pub(crate) shot_res_menu: Option<Pos2>,
     /// Last Measure result, keyed by the selection and the model's history length.
@@ -725,9 +730,7 @@ impl Workspace {
     /// a face or a body, Extrude alike).
     pub(crate) fn finish_live(&mut self) {
         // A History step opened on the canvas: Done keeps its edits and closes it.
-        if let tools::Tool::Extrude(t) = &self.tool
-            && t.step.is_some()
-        {
+        if self.tool.opened_step().is_some() {
             self.numeric = None;
             self.tool = tools::Tool::Idle;
             self.history.open = None;
@@ -806,6 +809,7 @@ impl Workspace {
             decal_drag: None,
             decal_sel: None,
             decal_handle: false,
+            decal_grip: None,
             wants_decal: false,
             wants_material: false,
             wants_environment: false,
@@ -857,6 +861,7 @@ impl Workspace {
             display: Default::default(),
             measuring: false,
             screenshotting: false,
+            shot_preview: None,
             shot_res_menu: None,
             history: history::HistoryUi::default(),
             card: step_card::CardUi::default(),
@@ -1405,6 +1410,7 @@ impl Workspace {
             || self.prefs_open
             || self.nav_presets.is_some()
             || self.variables_dialog.is_some()
+            || self.screenshotting && !self.visualizing && self.drawings.is_none()
         {
             // Modals sit above everything, the 3D view included, and take every click.
             egui::Area::new(ui.scope_id().with("modal-layer")).order(egui::Order::Foreground).fixed_pos(full.min).show(ui.ctx(), |ui| {
@@ -1419,6 +1425,8 @@ impl Workspace {
                 nested(ui, "import-prefs", self.import_prefs.is_some(), |ui| import_prefs::dialog(self, ui, full));
                 nested(ui, "importing", self.importing.is_some(), |ui| importing::card(self, ui, full));
                 nested(ui, "working", self.working.is_some(), |ui| working::card(self, ui, full));
+                let shot = self.screenshotting && !self.visualizing && self.drawings.is_none();
+                nested(ui, "screenshot", shot, |ui| shot_dialog::dialog(self, ui, full));
                 prefs::modals(self, ui, full);
             });
         }

@@ -127,7 +127,13 @@ impl Workspace {
                     t.thickness = v;
                 }
                 let (id, params) = t.request(t.thickness);
-                if t.thickness > 1e-9 && self.run_live(id, params, false) {
+                if let Some((i, _)) = t.step {
+                    // A History step opened on the canvas: the step changes.
+                    if t.thickness > 1e-9 {
+                        let _ = self.run("edit_step", json!({ "step": i, "params": params }));
+                    }
+                    self.tool = Tool::Shell(ShellTool { dragging: None, ..t });
+                } else if t.thickness > 1e-9 && self.run_live(id, params, false) {
                     self.tool = Tool::Shell(ShellTool { dragging: None, ..t });
                 }
             }
@@ -621,6 +627,13 @@ impl Workspace {
 
     pub(in crate::workspace) fn apply_fillet(&mut self, t: &FilletTool) {
         if t.radius <= 1e-9 {
+            return;
+        }
+        // A History step opened on the canvas: the pull changes that step.
+        if let Some((i, _)) = t.step {
+            let (_, params) = fillet_request(t, t.radius);
+            let _ = self.run("edit_step", json!({ "step": i, "params": params }));
+            self.tool = Tool::Fillet(FilletTool { dragging: None, ..t.clone() });
             return;
         }
         let (id, params) = fillet_request(t, t.radius);

@@ -328,17 +328,18 @@ fn fillet_rows(f: &Fillet) -> Vec<Row> {
 const CHAMFER_TYPES: &[(&str, &str, bool)] = &[("Equal Distance", "equal", true), ("Two-Distance", "two", true)];
 
 /// The Chamfer card (the manual's list): Edge, Type, Distance (or Distance #1 and #2), Include Tangent Edges.
-fn chamfer_rows(edges: usize, d1: f64, d2: Option<f64>) -> Vec<Row> {
+/// `key`: the first distance's parameter (the running tool calls it "radius", a step "distance").
+fn chamfer_rows(edges: usize, d1: f64, d2: Option<f64>, key: &'static str) -> Vec<Row> {
     let mut rows = vec![
         Row::Picks("Edge", "edge", edges),
         Row::Choice("Type", "type", if d2.is_some() { "Two-Distance" } else { "Equal Distance" }, CHAMFER_TYPES),
     ];
     match d2 {
         Some(d2) => {
-            rows.push(Row::Number("Distance #1", "radius", FieldKind::Length, d1, None));
+            rows.push(Row::Number("Distance #1", key, FieldKind::Length, d1, None));
             rows.push(Row::Number("Distance #2", "distance2", FieldKind::Length, d2, None));
         }
-        None => rows.push(Row::Number("Distance", "radius", FieldKind::Length, d1, None)),
+        None => rows.push(Row::Number("Distance", key, FieldKind::Length, d1, None)),
     }
     rows.push(Row::Switch("Include Tangent Edges", "tangent_edges", true));
     rows
@@ -538,6 +539,13 @@ fn step_rows(ws: &Workspace, i: usize) -> Option<(String, Vec<Row>, String)> {
     if step.kind == "fillet" {
         return Some((step.label.clone(), fillet_rows(&step_fillet(ws, i)?), String::new()));
     }
+    if step.kind == "chamfer" {
+        let e = step.entries.first()?;
+        let edges = e.params.get("edges").and_then(Value::as_array).map_or(1, Vec::len);
+        let d1 = e.params.get("distance").and_then(Value::as_f64)?;
+        let d2 = e.params.get("distance2").and_then(Value::as_f64);
+        return Some((step.label.clone(), chamfer_rows(edges, d1, d2, "distance"), String::new()));
+    }
     if matches!(step.kind.as_str(), "loft" | "sweep")
         || step.kind == "fill" && step.entries.first().is_some_and(|e| e.params.get("body").is_none())
     {
@@ -596,6 +604,12 @@ fn show_value(kind: FieldKind, v: f64, units: shapecraft_doc::Units) -> String {
 
 /// Draws the card when there's one to show, and applies what was changed.
 pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
+    // Picking a step's profile, edges, bodies or picks again from its card takes over from the step's canvas tool.
+    if ws.tool.opened_step().is_some()
+        && (ws.profile_edit.is_some() || ws.cut_edit.is_some() || ws.edge_edit.is_some() || ws.pick_edit.is_some())
+    {
+        ws.tool = Tool::Idle;
+    }
     // Picking a profile ends with its card.
     if ws.profile_edit.as_ref().is_some_and(|(s, ..)| Some(*s) != ws.history.open || !matches!(ws.tool, Tool::Idle)) {
         ws.profile_edit = None;
@@ -611,7 +625,7 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
     // Show on Tool Start: a card tool that has just started opens its card once.
     // (A tool a pick started counts: the reference lights it as running, s29-010.)
     let tool_name = match &ws.tool {
-        Tool::Extrude(t) if t.step.is_some() => None,
+        t if t.opened_step().is_some() => None,
         Tool::Extrude(_) => Some("extrude"),
         Tool::Fillet(t) if !t.chamfer => Some("fillet"),
         Tool::Fillet(_) => Some("chamfer"),
@@ -619,6 +633,7 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
         Tool::Loft(_) => Some("loft"),
         Tool::Sweep(_) => Some("sweep"),
         Tool::Fill(_) => Some("fill"),
+        Tool::Shell(_) => Some("shell"),
         _ => None,
     };
     if tool_name != ws.card.seen_tool {
@@ -628,7 +643,7 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
         }
     }
     let source = match &ws.tool {
-        Tool::Extrude(t) if t.step.is_some() => match t.step {
+        t if t.opened_step().is_some() => match t.opened_step() {
             Some((i, _)) if ws.show_history && ws.settings.card_on_history_edit && step_rows(ws, i).is_some() => Source::Step(i),
             _ => return,
         },
@@ -654,7 +669,7 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
             ("Extrude".to_string(), rows, sub)
         }
         Source::Fillet(t) if t.chamfer => {
-            ("Chamfer".to_string(), chamfer_rows(t.edges.len().max(1), t.radius, t.two.as_ref().map(|d| d.d2)), String::new())
+            ("Chamfer".to_string(), chamfer_rows(t.edges.len().max(1), t.radius, t.two.as_ref().map(|d| d.d2), "radius"), String::new())
         }
         Source::Fillet(t) => ("Fillet".to_string(), fillet_rows(&tool_fillet(t)), String::new()),
         Source::Thread(t) => ("Thread".to_string(), thread_rows(&tool_thread(t)), String::new()),
@@ -1374,6 +1389,34 @@ fn apply(ws: &mut Workspace, source: Source, key: &'static str, value: Value) {
             }
             let _ = ws.run("edit_step", json!({ "step": i, "params": params }));
         }
+        // A chamfer step's Type: Two-Distance starts its second distance at the first; Equal Distance drops it.
+        Source::Step(i) if key == "type" => {
+            let all = ws.session.all_steps();
+            let Some(e) = all.get(i).and_then(|h| h.entries.first()) else { return };
+            let d1 = e.params.get("distance").and_then(Value::as_f64).unwrap_or(1.0);
+            let face = e.params.get("face").cloned();
+            let mut params = serde_json::Map::new();
+            if value.as_str() == Some("two") {
+                params.insert("distance2".into(), json!(d1));
+                // The face the first distance runs along: the edge's first face on the model before the step.
+                if face.is_none()
+                    && let (Some(body), Some(edge), Some(doc)) = (
+                        e.params.get("body").and_then(Value::as_u64),
+                        e.params.get("edges").and_then(Value::as_array).and_then(|l| l.first()).and_then(Value::as_u64),
+                        ws.session.model_before(i),
+                    )
+                    && let Some(b) = doc.body(shapecraft_doc::ItemId(body))
+                    && let Some(k) = b.mesh.edge_ids.iter().position(|x| *x as u64 == edge)
+                    && let Some(f) = b.mesh.edge_faces.get(k).map(|f| f[0]).filter(|f| *f != u32::MAX)
+                {
+                    params.insert("face".into(), json!(f));
+                }
+            } else {
+                params.insert("distance2".into(), Value::Null);
+                params.insert("face".into(), Value::Null);
+            }
+            let _ = ws.run("edit_step", json!({ "step": i, "params": params }));
+        }
         Source::Step(i) => {
             let mut params = serde_json::Map::new();
             // Start ▸ From Profile takes the offset out; Offset starts it at 0.
@@ -1531,8 +1574,7 @@ pub(super) fn edge_end(ws: &mut Workspace, apply: bool) {
 /// pull or a typed value changes the step, Done keeps that, Cancel takes it back. Steps made from a face, or reaching
 /// Through All or To an Object, keep to the card.
 fn step_tool(ws: &mut Workspace) {
-    if let Tool::Extrude(t) = &ws.tool
-        && let Some((i, _)) = t.step
+    if let Some((i, _)) = ws.tool.opened_step()
         && ws.history.open != Some(i)
     {
         ws.tool = Tool::Idle;
@@ -1556,10 +1598,43 @@ fn step_tool(ws: &mut Workspace) {
     ws.card.step_tool_for = Some((i, ws.session.revision));
     let all = ws.session.all_steps();
     let Some(h) = all.get(i) else { return };
-    if h.suppressed || h.error.is_some() || h.kind != "extrude" {
+    if h.suppressed || h.error.is_some() {
         return;
     }
     let Some(e) = h.entries.first() else { return };
+    if matches!(h.kind.as_str(), "fillet" | "chamfer") {
+        fillet_step_tool(ws, i, h.kind == "chamfer", &e.params);
+        return;
+    }
+    if h.kind == "shell" {
+        let params = e.params.clone();
+        let (Some(body), Some(th), Some(doc)) = (
+            params.get("body").and_then(Value::as_u64).map(shapecraft_doc::ItemId),
+            params.get("thickness").and_then(Value::as_f64),
+            ws.session.model_before(i),
+        ) else {
+            return;
+        };
+        let faces: Vec<u32> = params
+            .get("faces")
+            .and_then(Value::as_array)
+            .map(|l| l.iter().filter_map(|v| v.as_u64().map(|n| n as u32)).collect())
+            .unwrap_or_default();
+        let mut base = ws.session.fork();
+        base.doc = doc;
+        base.selection = faces.iter().map(|&face| shapecraft_doc::Pick::Face { body, face }).collect();
+        if let Some(mut t) = super::tools::ShellTool::from_selection(&base) {
+            t.thickness = th;
+            t.round = params.get("corners").and_then(Value::as_str) == Some("round");
+            t.step = Some((i, ws.session.undo_depth()));
+            ws.predicted = false;
+            ws.tool = Tool::Shell(t);
+        }
+        return;
+    }
+    if h.kind != "extrude" {
+        return;
+    }
     let get = |k: &str| e.params.get(k);
     if get("extent").and_then(Value::as_str).is_some_and(|x| x != "distance") || get("start_plane").is_some() {
         return;
@@ -1580,6 +1655,36 @@ fn step_tool(ws: &mut Workspace) {
     t.step = Some((i, ws.session.undo_depth()));
     ws.predicted = false;
     ws.tool = Tool::Extrude(t);
+}
+
+/// A Fillet or Chamfer step opened from History: its arrow on the edge as the model was before it (as observed), the
+/// edges drawn picked.
+fn fillet_step_tool(ws: &mut Workspace, i: usize, chamfer: bool, params: &Value) {
+    let Some(body) = params.get("body").and_then(Value::as_u64).map(shapecraft_doc::ItemId) else { return };
+    let edges: Vec<u32> = params
+        .get("edges")
+        .and_then(Value::as_array)
+        .map(|l| l.iter().filter_map(|v| v.as_u64().map(|n| n as u32)).collect())
+        .unwrap_or_default();
+    let size = params.get(if chamfer { "distance" } else { "radius" }).and_then(Value::as_f64);
+    let (Some(size), Some(doc)) = (size, ws.session.model_before(i)) else { return };
+    if edges.is_empty() {
+        return;
+    }
+    let mut base = ws.session.fork();
+    base.doc = doc;
+    base.selection = edges.iter().map(|&edge| shapecraft_doc::Pick::Edge { body, edge }).collect();
+    let Some(mut t) = super::tools::FilletTool::from_selection(&base, None) else { return };
+    t.radius = size;
+    t.chamfer = chamfer;
+    t.two = params.get("distance2").and_then(Value::as_f64).filter(|_| chamfer).and_then(|d2| t.two_distance(d2));
+    t.g2 = params.get("continuity").and_then(Value::as_str) == Some("g2");
+    t.chordal = params.get("mode").and_then(Value::as_str) == Some("chordal");
+    t.setback = params.get("corner").and_then(Value::as_str) == Some("setback");
+    t.curvature = params.get("curvature").and_then(Value::as_f64).unwrap_or(0.0);
+    t.step = Some((i, ws.session.undo_depth()));
+    ws.predicted = false;
+    ws.tool = Tool::Fillet(t);
 }
 
 /// Lets go of one of a fillet's edges or an extrude's profiles (its chip's ×): the step is built again without it, or
@@ -1727,6 +1832,98 @@ mod cut_tests {
             }
             assert!(matches!(ws.tool, Tool::Idle) && ws.history.open.is_none());
         }
+    }
+
+    /// A Fillet step opened from History comes up on the canvas too: its edges from the model before it, its radius;
+    /// a pull edits the step, Cancel takes it back.
+    #[test]
+    fn an_opened_fillet_step_is_pulled_on_the_canvas() {
+        let mut s = shapecraft_engine::Session::new(Arc::new(shapecraft_kernel_occt::OcctKernel::new()), "Fillet on canvas");
+        s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+        s.execute("rectangle", &json!({"corner": [0, 0], "opposite": [20, 20]})).unwrap();
+        s.execute("extrude", &json!({"sketch": s.active_sketch.unwrap().0, "region": 0, "distance": 20, "result": "new"})).unwrap();
+        let body = s.doc.bodies[0].id;
+        s.execute("fillet", &json!({"body": body.0, "edges": [0], "radius": 2})).unwrap();
+        s.selection.clear();
+        let step = s.all_steps().len() - 1;
+        let mut ws = Workspace::new(s, crate::settings::Settings::default());
+        let volume = |ws: &mut Workspace| {
+            let v = ws.session.execute("inspect", &json!({})).unwrap().value;
+            v["bodies"].as_array().unwrap().iter().map(|b| b["volume_mm3"].as_f64().unwrap()).sum::<f64>()
+        };
+        let v2 = volume(&mut ws);
+        ws.open_history_step(step);
+        step_tool(&mut ws);
+        let Tool::Fillet(t) = &ws.tool else { panic!("no tool: {:?}", ws.tool) };
+        assert_eq!(t.step.map(|s| s.0), Some(step));
+        assert_eq!(t.edges, vec![0]);
+        assert!((t.radius - 2.0).abs() < 1e-9 && !t.chamfer);
+        assert!(!t.lines.is_empty(), "the edge is drawn where it was");
+        let t = FilletTool { radius: 4.0, ..t.clone() };
+        ws.apply_fillet(&t);
+        let v4 = volume(&mut ws);
+        assert!(v4 < v2 - 1.0, "a bigger round takes more: {v2} → {v4}");
+        ws.ui_action(crate::workspace::toolbar::UiAction::ToolCancel);
+        assert!((volume(&mut ws) - v2).abs() < 1e-6, "Cancel takes it back");
+    }
+
+    /// A Shell step opened from History: its thickness arrow on the canvas; a new thickness edits the step.
+    #[test]
+    fn an_opened_shell_step_is_pulled_on_the_canvas() {
+        let mut s = shapecraft_engine::Session::new(Arc::new(shapecraft_kernel_occt::OcctKernel::new()), "Shell on canvas");
+        s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+        s.execute("rectangle", &json!({"corner": [0, 0], "opposite": [20, 20]})).unwrap();
+        s.execute("extrude", &json!({"sketch": s.active_sketch.unwrap().0, "region": 0, "distance": 20, "result": "new"})).unwrap();
+        let body = s.doc.bodies[0].id;
+        let top = s.execute("inspect", &json!({})).unwrap().value["bodies"][0]["faces"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|f| f["normal"][2].as_f64() == Some(1.0))
+            .unwrap()["face"]
+            .clone();
+        s.execute("shell", &json!({"body": body.0, "faces": [top], "thickness": 2})).unwrap();
+        s.selection.clear();
+        let step = s.all_steps().len() - 1;
+        let mut ws = Workspace::new(s, crate::settings::Settings::default());
+        let volume = |ws: &mut Workspace| {
+            let v = ws.session.execute("inspect", &json!({})).unwrap().value;
+            v["bodies"].as_array().unwrap().iter().map(|b| b["volume_mm3"].as_f64().unwrap()).sum::<f64>()
+        };
+        let v2 = volume(&mut ws);
+        ws.open_history_step(step);
+        step_tool(&mut ws);
+        let Tool::Shell(t) = &ws.tool else { panic!("no tool: {:?}", ws.tool) };
+        assert!((t.thickness - 2.0).abs() < 1e-9 && t.step.is_some());
+        ws.tool = Tool::Shell(super::super::tools::ShellTool { thickness: 3.0, ..t.clone() });
+        ws.commit_tool();
+        assert!(volume(&mut ws) > v2 + 1.0, "thicker walls");
+        ws.ui_action(crate::workspace::toolbar::UiAction::ToolCancel);
+        assert!((volume(&mut ws) - v2).abs() < 1e-6, "Cancel takes it back");
+    }
+
+    /// A Chamfer step's card: Type switches it to Two-Distance (both sides start equal) and back.
+    #[test]
+    fn a_chamfer_steps_card_switches_its_type() {
+        let mut s = shapecraft_engine::Session::new(Arc::new(shapecraft_kernel_occt::OcctKernel::new()), "Chamfer card");
+        s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+        s.execute("rectangle", &json!({"corner": [0, 0], "opposite": [20, 20]})).unwrap();
+        s.execute("extrude", &json!({"sketch": s.active_sketch.unwrap().0, "region": 0, "distance": 20, "result": "new"})).unwrap();
+        let body = s.doc.bodies[0].id;
+        s.execute("chamfer", &json!({"body": body.0, "edges": [0], "distance": 2})).unwrap();
+        let step = s.all_steps().len() - 1;
+        let mut ws = Workspace::new(s, crate::settings::Settings::default());
+        let (title, rows, _) = step_rows(&ws, step).unwrap();
+        assert!(title.contains("Chamfer"), "{title}");
+        assert!(rows.iter().any(|r| matches!(r, Row::Choice("Type", ..))));
+        apply(&mut ws, Source::Step(step), "type", json!("two"));
+        let p = ws.session.all_steps()[step].entries[0].params.clone();
+        assert_eq!(p["distance2"], json!(2.0), "{p}");
+        assert!(ws.session.all_steps()[step].error.is_none());
+        apply(&mut ws, Source::Step(step), "distance2", json!(4.0));
+        assert!(ws.session.all_steps()[step].error.is_none(), "{:?}", ws.session.all_steps()[step].error);
+        apply(&mut ws, Source::Step(step), "type", json!("equal"));
+        assert!(ws.session.all_steps()[step].entries[0].params.get("distance2").is_none_or(Value::is_null));
     }
 
     /// A cut step's Subtract From lists the bodies it cut; × starts over from none, Done refuses an empty list and

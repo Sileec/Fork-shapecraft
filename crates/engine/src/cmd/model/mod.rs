@@ -124,7 +124,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             menu: "Transform/Align",
             shortcut: None,
             help: "Turn and move bodies so one of their faces meets another face or plane, center to center",
-            params: r#"{"from": {"body": id, "face": n} | {"body": id, "edge": n} | {"point": [x,y,z]}, "to": {"body": id, "face": n} | {"plane": id} | {"body": id, "edge": n} | {"point": [x,y,z]}, "items": [ids]? (default: the "from" body), "flip": bool?}"#,
+            params: r#"{"from": {"body": id, "face": n} | {"body": id, "edge": n} | {"point": [x,y,z]}, "to": {"body": id, "face": n} | {"plane": id} | {"world": "xy"|"xz"|"yz"} | {"body": id, "edge": n} (straight or round) | {"axis": "x"|"y"|"z"} | {"point": [x,y,z]}, "items": [ids]? (default: the "from" body), "flip": bool?}"#,
             modifies: true,
             enabled: has_bodies,
             run: align,
@@ -578,6 +578,15 @@ fn target_bodies(s: &Session, p: &Params, missing: &str) -> Result<Vec<ItemId>> 
 /// A flat face's center and outward normal, or a construction plane's.
 fn face_frame(s: &Session, v: &Value) -> Result<(DVec3, DVec3)> {
     let p = Params::new(v);
+    // A world plane: through the origin, facing along its normal.
+    if let Some(w) = p.opt_str("world") {
+        return match w {
+            "xy" => Ok((DVec3::ZERO, DVec3::Z)),
+            "xz" => Ok((DVec3::ZERO, DVec3::Y)),
+            "yz" => Ok((DVec3::ZERO, DVec3::X)),
+            other => Err(EngineError::BadParams(format!("world is \"xy\", \"xz\" or \"yz\", not {other:?}"))),
+        };
+    }
     if p.has("plane") {
         let id = p.id("plane")?;
         let pl = s.doc.plane(id).ok_or_else(|| EngineError::BadParams(format!("no plane {}", id.0)))?;

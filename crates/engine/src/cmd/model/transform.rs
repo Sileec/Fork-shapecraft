@@ -573,6 +573,14 @@ enum AlignRef {
     Face,
 }
 
+/// The center of the circle through three points, if they aren't in a line.
+fn circle_center(a: DVec3, b: DVec3, c: DVec3) -> Option<DVec3> {
+    let (ab, ac) = (b - a, c - a);
+    let n = ab.cross(ac);
+    let d = 2.0 * n.length_squared();
+    (d > 1e-18).then(|| a + (ac.length_squared() * n.cross(ab) + ab.length_squared() * ac.cross(n)) / d)
+}
+
 fn align_ref(s: &Session, v: &Value) -> Result<AlignRef> {
     let t = Params::new(v);
     if t.has("point") {
@@ -582,12 +590,29 @@ fn align_ref(s: &Session, v: &Value) -> Result<AlignRef> {
         }
         return Ok(AlignRef::Point(q));
     }
+    // A world axis: the line through the origin along X, Y or Z.
+    if let Some(a) = t.opt_str("axis") {
+        let d = match a {
+            "x" => DVec3::X,
+            "y" => DVec3::Y,
+            "z" => DVec3::Z,
+            other => return Err(EngineError::BadParams(format!("axis is \"x\", \"y\" or \"z\", not {other:?}"))),
+        };
+        return Ok(AlignRef::Edge(DVec3::ZERO, d));
+    }
     if t.has("edge") {
         let body = t.id("body")?;
         let b = s.doc.body(body).ok_or_else(|| EngineError::BadParams(format!("no body {}", body.0)))?;
         return match s.kernel.edge_curve(&b.shape, t.f64("edge")? as u32)? {
             shapecraft_kernel::EdgeCurve::Line { a, b } => Ok(AlignRef::Edge((a + b) / 2.0, (b - a).normalize_or_zero())),
-            _ => Err(EngineError::NotAvailable("pick a straight edge".into())),
+            // A round edge lines up by its center and its axis (a hole onto a peg).
+            shapecraft_kernel::EdgeCurve::Circle { center, normal, .. } => Ok(AlignRef::Edge(center, normal.normalize_or_zero())),
+            shapecraft_kernel::EdgeCurve::Arc { a, mid, b } => {
+                let n = (mid - a).cross(b - mid).normalize_or_zero();
+                let c = circle_center(a, mid, b).ok_or_else(|| EngineError::NotAvailable("pick a straight or round edge".into()))?;
+                Ok(AlignRef::Edge(c, n))
+            }
+            _ => Err(EngineError::NotAvailable("pick a straight or round edge".into())),
         };
     }
     Ok(AlignRef::Face)

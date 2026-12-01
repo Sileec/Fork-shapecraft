@@ -877,6 +877,8 @@ pub struct ShellTool {
     pub dragging: Option<(egui::Pos2, f64)>,
     /// Corner Type: Round (walls stay one thickness around inside corners) or Sharp (the default).
     pub round: bool,
+    /// A History step opened on the canvas (see ExtrudeTool::step).
+    pub step: Option<(usize, usize)>,
 }
 
 impl ShellTool {
@@ -1354,6 +1356,8 @@ pub struct FilletTool {
     pub slider: Option<(egui::Pos2, f64)>,
     /// The picked edges where they were before the step, drawn picked while it's live (as observed).
     pub lines: Vec<Vec<DVec3>>,
+    /// A History step opened on the canvas: its place and the undo depth when it opened (see ExtrudeTool::step).
+    pub step: Option<(usize, usize)>,
 }
 
 /// The second side of a Two-Distance chamfer: each distance has its own arrow lying on its face.
@@ -1368,6 +1372,16 @@ pub struct TwoDistance {
 }
 
 impl Tool {
+    /// The History step this tool has open on the canvas, and the undo depth when it opened.
+    pub fn opened_step(&self) -> Option<(usize, usize)> {
+        match self {
+            Tool::Extrude(t) => t.step,
+            Tool::Fillet(t) => t.step,
+            Tool::Shell(t) => t.step,
+            _ => None,
+        }
+    }
+
     pub fn for_sketch_kind(kind: ToolKind) -> Tool {
         match kind {
             ToolKind::Line => Tool::Line { first: None, last: None },
@@ -1547,9 +1561,9 @@ impl Tool {
             Tool::PointPlane { perp: true, base: Some(_) } => ("Plane Perpendicular to Edge", "Click the point the plane goes through"),
             Tool::PointPlane { perp: false, base: None } => ("Plane Parallel to Face", "Select a flat face or plane"),
             Tool::PointPlane { perp: false, base: Some(_) } => ("Plane Parallel to Face", "Click the point the plane goes through"),
-            Tool::Align { from: None, .. } => ("Align", "Select a face or a straight edge to align, then its target"),
-            Tool::Align { to: None, edge: true, .. } => ("Align", "Select the straight edge to align it with"),
-            Tool::Align { to: None, .. } => ("Align", "Select a target face or plane to align to"),
+            Tool::Align { from: None, .. } => ("Align", "Select a face or an edge to align, then its target"),
+            Tool::Align { to: None, edge: true, .. } => ("Align", "Select the edge or world axis to align it with"),
+            Tool::Align { to: None, .. } => ("Align", "Select a target face, plane or world plane to align to"),
             Tool::Align { .. } => ("Align", "Flip it with the badge, then Done"),
             Tool::Onto(t) if t.sketch => {
                 ("Project as Sketch", "Pick edges or faces to project, then the face or plane to project them onto.")

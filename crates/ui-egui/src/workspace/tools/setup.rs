@@ -381,6 +381,7 @@ impl FilletTool {
             curvature: 0.0,
             slider: None,
             lines: Vec::new(),
+            step: None,
         };
         t.lines = t.edge_lines(s);
         // Worked out now: once a live chamfer is applied the body's edges are numbered anew.
@@ -1133,7 +1134,7 @@ impl ShellTool {
                 (DVec3::new((bb.min.x + bb.max.x) / 2.0, (bb.min.y + bb.max.y) / 2.0, bb.max.z), -DVec3::Z)
             }
         };
-        Some(Self { body, faces, thickness: 0.0, anchor, dir, dragging: None, round: false })
+        Some(Self { body, faces, thickness: 0.0, anchor, dir, dragging: None, round: false, step: None })
     }
 }
 

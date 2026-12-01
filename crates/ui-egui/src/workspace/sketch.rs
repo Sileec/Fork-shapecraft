@@ -163,6 +163,8 @@ impl Workspace {
             || matches!(self.tool, Tool::Extrude(_)) && self.is_live()
             // A pulled fillet waits for Done under the idle set (26.202, s40-010, s40-012).
             || matches!(&self.tool, Tool::Fillet(t) if !t.chamfer) && self.is_live()
+            // A History step opened on the canvas: the same, its tool lit (as observed).
+            || self.tool.opened_step().is_some()
             // So does a pulled Offset Face or a live Move, of faces or bodies.
             || matches!(self.tool, Tool::OffsetFace(_) | Tool::Move(_)) && self.is_live()
             // Move/Rotate started with M on something it doesn't come up for by itself (a sketch region): the idle

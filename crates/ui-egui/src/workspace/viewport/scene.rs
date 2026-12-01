@@ -410,7 +410,7 @@ impl Workspace {
         }
         // A live Fillet or Chamfer: its edges stay drawn picked where they were.
         if let Tool::Fillet(t) = &self.tool
-            && self.is_live()
+            && (self.is_live() || t.step.is_some())
         {
             for line in &t.lines {
                 for w in line.windows(2) {

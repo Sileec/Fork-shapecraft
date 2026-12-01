@@ -764,6 +764,7 @@ msgstr ""
 msgid "Body"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/shot_dialog.rs
 #: crates/ui-egui/src/workspace/toolbar.rs
 msgid "Body Edges"
 msgstr ""
@@ -2723,6 +2724,7 @@ msgid "Graphics:"
 msgstr ""
 
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
+#: crates/ui-egui/src/workspace/shot_dialog.rs
 #: crates/ui-egui/src/workspace/toolbar.rs
 msgid "Grid"
 msgstr ""
@@ -5593,6 +5595,7 @@ msgid "Screenshot"
 msgstr ""
 
 #: crates/ui-egui/src/workspace/mod.rs
+#: crates/ui-egui/src/workspace/shot_dialog.rs
 msgid "Screenshot copied"
 msgstr ""
 
@@ -5763,8 +5766,11 @@ msgstr ""
 msgid "Select a face or a plane..."
 msgstr ""
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Select a face or a straight edge to align, then its target"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a face or an edge to align, then its target"
 msgstr ""
 
 #: crates/ui-egui/src/workspace/panels/popups.rs
@@ -5803,8 +5809,11 @@ msgstr ""
 msgid "Select a sketch region or flat face to revolve"
 msgstr ""
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Select a target face or plane to align to"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a target face, plane or world plane to align to"
 msgstr ""
 
 #: crates/ui-egui/src/workspace/sheet_views.rs
@@ -5931,6 +5940,10 @@ msgid "Select the curved line"
 msgstr ""
 
 #: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select the edge or world axis to align it with"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Select the face or plane the extrusion starts from"
 msgstr ""
 
@@ -6017,7 +6030,6 @@ msgstr ""
 msgid "Select the straight edge down the middle"
 msgstr ""
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Select the straight edge to align it with"
 msgstr ""
 
@@ -7379,6 +7391,7 @@ msgstr ""
 msgid "Transmission"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/shot_dialog.rs
 #: crates/ui-egui/src/workspace/toolbar.rs
 msgid "Transparency"
 msgstr ""

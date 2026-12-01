@@ -336,7 +336,18 @@ fn import_any(s: &mut Session, p: &Params) -> Result<Value> {
         }
         "obj" => {
             let bytes = read_capped(&path)?;
-            let (pts, groups) = formats::read_obj_groups(&String::from_utf8_lossy(&bytes)).map_err(bad)?;
+            let text = String::from_utf8_lossy(&bytes);
+            let (pts, groups) = formats::read_obj_groups(&text).map_err(bad)?;
+            // Colours from the material libraries beside it (.mtl Kd), where the vertices carry none.
+            let mut materials = std::collections::HashMap::new();
+            for lib in formats::obj_material_libraries(&text) {
+                if let Some(dir) = path.parent()
+                    && let Ok(t) = std::fs::read(dir.join(&lib))
+                    && t.len() < 16 << 20
+                {
+                    materials.extend(formats::read_mtl_colors(&String::from_utf8_lossy(&t)));
+                }
+            }
             // Each group a mesh body of its own, named and coloured as the file has it.
             let mut ids = Vec::new();
             for g in groups {
@@ -344,7 +355,8 @@ fn import_any(s: &mut Session, p: &Params) -> Result<Value> {
                 let Some(facets) = shapecraft_doc::Facets::new(gp, &idx) else { continue };
                 let name = g.name.unwrap_or_else(|| format!("Mesh body {:02}", ids.len() + 1));
                 let id = crate::cmd::model::add_mesh_body(s, facets, name)?;
-                if let (Some(color), Some(b)) = (g.color, s.doc.body_mut(id)) {
+                let color = g.color.or_else(|| g.material.as_ref().and_then(|m| materials.get(m).copied()));
+                if let (Some(color), Some(b)) = (color, s.doc.body_mut(id)) {
                     b.appearance = Some(shapecraft_doc::Appearance { name: "Imported Color".into(), color, ..Default::default() });
                 }
                 ids.push(id);

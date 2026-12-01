@@ -158,21 +158,6 @@ pub(super) fn tool_options(ws: &Workspace) -> Vec<(ToolDef, bool)> {
 /// to apply, then Cancel (as observed, 324–334). `None` for tools that keep the full set.
 pub(super) fn tool_mode(ws: &Workspace) -> Option<Vec<ToolDef>> {
     let on_off = |def: ToolDef, on: bool| ToolDef { sub: Some(if on { "On" } else { "Off" }), ..def };
-    // Screenshot mode takes the column (as observed): Exit Screenshot, its switches, the size, Capture.
-    if ws.screenshotting && !ws.visualizing && ws.drawings.is_none() {
-        let names = toolbar::variants("Resolution").0;
-        let res = ToolDef { sub: names.get(ws.variant("Resolution")).copied(), ..toolbar::SHOT_RESOLUTION };
-        let st = &ws.settings;
-        return Some(vec![
-            toolbar::EXIT_SCREENSHOT,
-            on_off(toolbar::SHOT_GRID, st.shot_grid),
-            on_off(toolbar::SHOT_TRANSPARENCY, st.shot_transparent),
-            on_off(toolbar::SHOT_EDGES, st.shot_edges),
-            res,
-            toolbar::SHOT_CAPTURE,
-            toolbar::SHOT_GENERATE,
-        ]);
-    }
     // Measure takes the column: Exit Measure and the mode (as observed, L24).
     if ws.measuring && matches!(ws.tool, Tool::Idle) && ws.drawings.is_none() && !ws.visualizing {
         let names = toolbar::variants("Measure mode").0;
@@ -574,6 +559,10 @@ impl Workspace {
         } else if idle_column && matches!(&self.tool, Tool::Fillet(t) if !t.chamfer) {
             // Fillet pulled (26.202, s40-010): the same, with Fillet lit.
             toolbar::def_for(ToolKind::Fillet).into_iter().collect()
+        } else if idle_column && matches!(&self.tool, Tool::Fillet(t) if t.chamfer) {
+            toolbar::def_for(ToolKind::Chamfer).into_iter().collect()
+        } else if idle_column && matches!(&self.tool, Tool::Shell(t) if t.step.is_some()) {
+            toolbar::def_for(ToolKind::Shell).into_iter().collect()
         } else if idle_column && matches!(self.tool, Tool::OffsetFace(_) | Tool::Move(_)) {
             // A live Offset Face or Move: the same, with the tool lit.
             let kind = if matches!(self.tool, Tool::Move(_)) { ToolKind::Move } else { ToolKind::OffsetFace };

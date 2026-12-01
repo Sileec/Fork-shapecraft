@@ -193,9 +193,80 @@ impl Workspace {
         Some(self.view_rect.min + vec2(s.x as f32, s.y as f32))
     }
 
+    /// The picked decal's frame on screen: its centre, the knob that turns it (above the picture) and the one that sizes
+    /// it (its top right corner), and the world frame (centre, picture right, picture up, normal) with its half size.
+    fn decal_grips(&self) -> Option<DecalGrips> {
+        let d = self.session.doc.decals.iter().find(|d| Some(d.id) == self.decal_sel)?;
+        let img = self.session.doc.decal_images.iter().find(|i| i.id == d.image)?;
+        let (w, h) = d.extent(img.aspect());
+        let (right, up, n) = d.frame();
+        let (sin, cos) = d.rotate.to_radians().sin_cos();
+        let (r, u) = (right * cos + up * sin, up * cos - right * sin);
+        let c = self.to_screen(d.center)?;
+        let top = self.to_screen(d.center + u * (h / 2.0))?;
+        let up_px = (top - c).length().max(1.0);
+        let turn = c + (top - c) / up_px * (up_px + 26.0);
+        let size = self.to_screen(d.center + r * (w / 2.0) + u * (h / 2.0))?;
+        Some((c, turn, size, [d.center, r, u, n], (w / 2.0, h / 2.0)))
+    }
+
+    /// Where the pointer meets the picked decal's plane.
+    fn on_decal_plane(&self, p: Pos2, frame: &[glam::DVec3; 4]) -> Option<glam::DVec3> {
+        let (o, dir) = self.camera.ray(self.local(p), self.size());
+        let den = dir.dot(frame[3]);
+        if den.abs() < 1e-9 {
+            return None;
+        }
+        let t = (frame[0] - o).dot(frame[3]) / den;
+        Some(o + dir * t)
+    }
+
+    /// The picked decal's turn and size handles (26.220: decals turn and scale on the canvas): the knob above the
+    /// picture turns it about its centre, the corner knob scales it from the centre; each drag is one undo step.
+    fn decal_grip_drags(&mut self, ui: &Ui, resp: &egui::Response) -> bool {
+        let Some(id) = self.decal_sel else { return false };
+        if resp.drag_started_by(egui::PointerButton::Primary)
+            && let (Some(o), Some((_, turn, size, _, _))) = (ui.input(|i| i.pointer.press_origin()), self.decal_grips())
+            && let Some(d) = self.session.doc.decals.iter().find(|d| d.id == id)
+        {
+            self.decal_grip = if o.distance(turn) < 11.0 {
+                Some((1, d.rotate))
+            } else if o.distance(size) < 11.0 {
+                Some((2, d.scale))
+            } else {
+                None
+            };
+            self.live_step = None;
+        }
+        let Some((which, _)) = self.decal_grip else { return false };
+        if resp.drag_stopped() || !ui.input(|i| i.pointer.primary_down()) {
+            self.decal_grip = None;
+            self.live_step = None;
+            return true;
+        }
+        let (Some(p), Some((_, _, _, frame, (hw, hh)))) = (ui.input(|i| i.pointer.interact_pos()), self.decal_grips()) else { return true };
+        let Some(q) = self.on_decal_plane(p, &frame) else { return true };
+        let Some(d) = self.session.doc.decals.iter().find(|d| d.id == id).cloned() else { return true };
+        let (right, up, _) = d.frame();
+        let rel = q - frame[0];
+        if which == 1 {
+            // The knob sits on the picture's up: the angle from the face's own up, whole degrees.
+            let deg = (-rel.dot(right)).atan2(rel.dot(up)).to_degrees().round();
+            self.live_run("update_decal", json!({ "decal": id.0, "rotate": deg }));
+        } else {
+            let corner = (hw * hw + hh * hh).sqrt().max(1e-9);
+            let s = (d.scale * rel.length() / corner).clamp(shapecraft_doc::DECAL_SCALE.0, shapecraft_doc::DECAL_SCALE.1);
+            self.live_run("update_decal", json!({ "decal": id.0, "scale": (s * 100.0).round() / 100.0 }));
+        }
+        true
+    }
+
     /// The picked decal's handle (a white ring at its centre): dragging it slides the decal over whatever body face
     /// is under the pointer, as one undo step. Returns whether the drag was the handle's.
     pub(super) fn decal_drags(&mut self, ui: &Ui, resp: &egui::Response) -> bool {
+        if self.decal_grip_drags(ui, resp) {
+            return true;
+        }
         if resp.drag_started_by(egui::PointerButton::Primary) {
             let origin = ui.input(|i| i.pointer.press_origin());
             self.decal_handle = matches!((origin, self.decal_handle_pos()), (Some(o), Some(h)) if o.distance(h) < 14.0);
@@ -236,11 +307,30 @@ impl Workspace {
             return;
         }
         let p = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Middle, ui.scope_id().with("decal-handle")));
+        // The turn and size knobs: a thin line up to the turn knob, a square knob at the corner.
+        if let Some((c, turn, size, _, _)) = self.decal_grips() {
+            let lit = |k: u8| self.decal_grip.is_some_and(|(w, _)| w == k);
+            p.line_segment([c, turn], egui::Stroke::new(1.2, Color32::from_white_alpha(170)));
+            p.circle_filled(turn, 7.5, Color32::from_black_alpha(60));
+            p.circle_filled(turn, 6.0, if lit(1) { theme::c(0x3cd0f2) } else { Color32::WHITE });
+            let arc: Vec<Pos2> = (0..=10).map(|k| turn + egui::Vec2::angled(-0.4 - k as f32 * 0.42) * 3.2).collect();
+            p.add(egui::Shape::line(arc, egui::Stroke::new(1.2, theme::c(0x1c1c1e))));
+            let sq = Rect::from_center_size(size, vec2(11.0, 11.0));
+            p.rect_filled(sq.expand(1.5), 3.0, Color32::from_black_alpha(60));
+            p.rect_filled(sq, 2.5, if lit(2) { theme::c(0x3cd0f2) } else { Color32::WHITE });
+            p.line_segment(
+                [sq.left_bottom() + vec2(3.0, -3.0), sq.right_top() + vec2(-3.0, 3.0)],
+                egui::Stroke::new(1.2, theme::c(0x1c1c1e)),
+            );
+        }
         p.circle_filled(h, 8.0, Color32::from_black_alpha(60));
         p.circle_filled(h, 6.5, if self.decal_handle { theme::c(0x3cd0f2) } else { Color32::WHITE });
         p.circle_filled(h, 3.5, theme::c(0x1c1c1e));
     }
 }
+
+/// The picked decal on screen (centre, turn knob, size knob), its world frame (centre, right, up, normal) and half size.
+type DecalGrips = (Pos2, Pos2, Pos2, [glam::DVec3; 4], (f64, f64));
 
 /// The picked decal's Properties (s13-010): its card, Scale, Rotate and Opacity, the projection type and whether it
 /// runs onto the neighbouring faces, then Done.

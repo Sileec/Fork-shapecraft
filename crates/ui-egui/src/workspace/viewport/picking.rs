@@ -217,6 +217,8 @@ impl Workspace {
             // asked for (#95).
             (Tool::PickPlane { .. }, _) if crate::tablet::touch_ui() && !self.settings.touch_plane_squares => return Vec::new(),
             (Tool::PickPlane { hovered }, _) => hovered,
+            // Align with a face picked to move: the world planes are targets too.
+            (Tool::Align { from: Some(_), edge: false, .. }, _) => None,
             _ => return Vec::new(),
         };
         self.origin_tiles()

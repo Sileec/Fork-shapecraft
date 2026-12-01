@@ -2,9 +2,10 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
-## 0.13.13-alpha
-**History steps open on the canvas, Fillet and Chamfer grow by ⇧-click, Coincident and Midpoint on points, a Chamfer
-card, History hover that shows what a step changed, and a Section View that looks the part.**
+## 0.13.14-alpha
+**A Screenshot window with a live preview, History steps that open on the canvas (Extrude, Fillet, Chamfer, Shell),
+Align to world planes and axes, decals that turn and scale by hand, OBJ colours from .mtl, Fillet and Chamfer that grow
+by ⇧-click, Coincident and Midpoint on points, and a Section View that looks the part.**
 ### New
 - **Add edges to a fillet or chamfer while you pull it.** ⇧-click another edge of the body and it joins the same step
   (⇧-click one of its edges to take it out); the arrow moves to the edge you added. The picked edges stay drawn blue
@@ -17,8 +18,18 @@ card, History hover that shows what a step changed, and a Section View that look
 - **Plane and axis points snap to real points.** Plane Through 3 Points, Axis Through 2 Points and the "at Point" planes
   take a body corner, an edge's middle, a round edge's center or a sketch point when the pointer is near one, marked
   with a ringed dot. (jon-daemon)
-- **An Extrude step opened from History comes up on the canvas**, its arrow on the profile as when you made it: pull it
-  or type a value to change the step, Done keeps it, Cancel (or Escape) takes it back. (jon-daemon)
+- **Steps opened from History come up on the canvas**: an Extrude's arrow on its profile, a Fillet's or Chamfer's on its
+  edges, a Shell's on its walls, as when you made them. Pull or type to change the step, Done keeps it, Cancel (or
+  Escape) takes it back. (jon-daemon)
+- **Screenshot is a window**: the picture as it will be saved, with how the bodies are drawn, grid, see-through
+  background, edges and size in its header, and Generative Render, Copy and Save beside Done.
+- **Align to the world**: once a face is picked to align, the XY, XZ and YZ planes are targets too; an edge can go onto
+  the X, Y or Z axis. Round edges align by their centre and axis (a hole onto a peg).
+- **Decals turn and scale on the canvas**: drag the knob above a picked decal to turn it, the square at its corner to
+  size it.
+- **OBJ import takes colours from the .mtl file** beside it (each material's diffuse colour).
+- **A Chamfer step's card** has Type, Distance (or Distance #1 and #2) like the running tool's.
+- **Show on Tool Start** opens Shell's card too.
 - **Backspace suppresses the History step you've opened.**
 - **One chip per edge or profile** on a step's card, each with its own × to take that one out. (jon-daemon)
 - **Extrude's card shows To Object**: what it reaches, Select... or Edit... to pick another, × to let it go. (jon-daemon)
@@ -40,6 +51,7 @@ card, History hover that shows what a step changed, and a Section View that look
   (jon-daemon)
 - **Extrude ▸ Through All** draws its preview all the way through the model, not at the old distance. (jon-daemon)
 - **A negative draft angle** (walls leaning out) keeps the corners sharp instead of rounding them. (jon-daemon)
+- **A see-through Screenshot** in Modeling came out with the view's background; it's see-through again.
 
 ## 0.13.11-alpha
 **Search and filters in Items and History, Recently Deleted, quick measurements, trim by dragging, Find Open Ends, Shell

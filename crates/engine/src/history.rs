@@ -813,6 +813,23 @@ impl Session {
         Some(after.bodies.iter().filter(|b| !before.iter().any(|m| std::sync::Arc::ptr_eq(m, &b.mesh))).map(|b| b.mesh.clone()).collect())
     }
 
+    /// The model as it was just before the step at `index` (read off the models kept after each step; `None` when
+    /// those aren't kept for this history as it is). A step opened on the canvas works from it.
+    pub fn model_before(&self, index: usize) -> Option<shapecraft_doc::Document> {
+        let steps = &self.doc.history;
+        if index == 0 || index >= steps.len() || self.replayed.len() < index {
+            return None;
+        }
+        let mut key = replay_root(&self.doc);
+        for (step, kept) in steps.iter().zip(self.replayed.iter()).take(index) {
+            key = step_key(key, step);
+            if key != kept.key {
+                return None;
+            }
+        }
+        Some(self.replayed[index - 1].doc.clone())
+    }
+
     /// What the step at `index` took away (#118): each body it changed, as it was before minus as it is after (a
     /// chamfer's sliver, a cut's hole). Moves and copies take nothing away; `None` when the models after each step
     /// aren't kept for this history as it is, or a body is too big to work out quickly.

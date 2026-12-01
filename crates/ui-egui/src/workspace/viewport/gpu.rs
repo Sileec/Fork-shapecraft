@@ -193,21 +193,27 @@ impl Workspace {
     }
 
     /// `bare`: the bodies alone, no sketches (what a plugin sees: sketch lines would end up in a generated picture).
-    fn capture_scene(&mut self, backdrop: Option<Rgba>, shadow: bool, bare: bool) -> Result<(u32, u32, Vec<u8>), String> {
+    /// The picture Screenshot (or Capture) takes, with its switches as they are (the Screenshot dialog's preview).
+    pub(crate) fn capture_image(&mut self) -> Result<(u32, u32, Vec<u8>), String> {
+        self.capture_rgba()
+    }
+
+    /// How big the picture is: the view's own pixels, twice that, or Full HD, 4K, 8K across (Screenshot's size);
+    /// Visualization's Capture is the view's pixels.
+    pub(crate) fn shot_px(&self) -> (u32, u32) {
         let rect = self.view_rect;
-        // The Screenshot tool's size: the view's own pixels, twice that, or Full HD; Visualization's Capture is
-        // the view's pixels.
         let ppp = if self.ppp > 0.0 { self.ppp } else { 2.0 };
-        let modeling = !self.visualizing;
-        let res = if modeling { self.variant("Resolution") } else { 0 };
+        let res = if self.visualizing { 0 } else { self.variant("Resolution") };
         let scale = if res == 1 { ppp * 2.0 } else { ppp };
-        let mut px =
-            ((rect.width() * scale).round().clamp(16.0, 8192.0) as u32, (rect.height() * scale).round().clamp(16.0, 8192.0) as u32);
-        // Full HD, 4K and 8K: that many pixels across, as tall as the view's shape gives.
-        if let Some(w) = [None, None, Some(1920.0), Some(3840.0), Some(7680.0)].get(res).copied().flatten() {
-            let h = (w * rect.height() / rect.width().max(1.0)).round().clamp(16.0, 8192.0);
-            px = (w as u32, h as u32);
+        let px = ((rect.width() * scale).round().clamp(16.0, 8192.0) as u32, (rect.height() * scale).round().clamp(16.0, 8192.0) as u32);
+        match [None, None, Some(1920.0), Some(3840.0), Some(7680.0)].get(res).copied().flatten() {
+            Some(w) => (w as u32, (w * rect.height() / rect.width().max(1.0)).round().clamp(16.0, 8192.0) as u32),
+            None => px,
         }
+    }
+
+    fn capture_scene(&mut self, backdrop: Option<Rgba>, shadow: bool, bare: bool) -> Result<(u32, u32, Vec<u8>), String> {
+        let px = self.shot_px();
         let grid = (self.view_opts.grid && !self.visualizing && self.settings.shot_grid).then(|| {
             [SketchPlane::XY, SketchPlane::YZ, SketchPlane { origin: DVec3::ZERO, x: DVec3::Z, y: DVec3::X }][self.grid_plane.min(2)]
         });
@@ -224,9 +230,16 @@ impl Workspace {
             active_sketch: if bare { None } else { self.session.active_sketch },
             plane_tiles: &[],
             overlays: &[],
+            // A see-through capture in Modeling is drawn over black and over white: the backdrop is the background
+            // there (Visualization draws it as its backdrop).
             colors: SceneColors {
                 xray: self.xray_opacity,
-                ..if theme::is_light() { SceneColors::light() } else { SceneColors::default() }
+                ..match (backdrop, theme::is_light()) {
+                    (Some(b), true) => SceneColors { background: b, ..SceneColors::light() },
+                    (Some(b), false) => SceneColors { background: b, ..SceneColors::default() },
+                    (None, true) => SceneColors::light(),
+                    (None, false) => SceneColors::default(),
+                }
             },
             show_axes: self.view_opts.axes && !self.visualizing,
             show_edges: self.view_opts.edges && (self.visualizing || self.settings.shot_edges),

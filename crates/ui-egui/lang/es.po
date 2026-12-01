@@ -765,6 +765,7 @@ msgstr "Cuerpos…"
 msgid "Body"
 msgstr "Cuerpo"
 
+#: crates/ui-egui/src/workspace/shot_dialog.rs
 #: crates/ui-egui/src/workspace/toolbar.rs
 msgid "Body Edges"
 msgstr "Aristas de cuerpos"
@@ -2724,6 +2725,7 @@ msgid "Graphics:"
 msgstr "Gráficos:"
 
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
+#: crates/ui-egui/src/workspace/shot_dialog.rs
 #: crates/ui-egui/src/workspace/toolbar.rs
 msgid "Grid"
 msgstr "Cuadrícula"
@@ -5594,6 +5596,7 @@ msgid "Screenshot"
 msgstr "Captura"
 
 #: crates/ui-egui/src/workspace/mod.rs
+#: crates/ui-egui/src/workspace/shot_dialog.rs
 msgid "Screenshot copied"
 msgstr "Captura copiada"
 
@@ -5764,9 +5767,12 @@ msgstr "Selecciona un color"
 msgid "Select a face or a plane..."
 msgstr "Selecciona una cara o un plano..."
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Select a face or a straight edge to align, then its target"
 msgstr "Selecciona una cara o arista recta que alinear y luego su destino"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a face or an edge to align, then its target"
+msgstr "Selecciona una cara o una arista para alinear y luego su destino"
 
 #: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Select a face..."
@@ -5804,9 +5810,12 @@ msgstr "Selecciona una región de boceto o una cara plana que extruir"
 msgid "Select a sketch region or flat face to revolve"
 msgstr "Selecciona una región de boceto o cara plana que revolucionar"
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Select a target face or plane to align to"
 msgstr "Selecciona la cara o el plano de destino al que alinear"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a target face, plane or world plane to align to"
+msgstr "Selecciona una cara, un plano o un plano global de destino"
 
 #: crates/ui-egui/src/workspace/sheet_views.rs
 msgid "Select a view, then turn on all necessary projections."
@@ -5932,6 +5941,10 @@ msgid "Select the curved line"
 msgstr "Selecciona la línea curva"
 
 #: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select the edge or world axis to align it with"
+msgstr "Selecciona la arista o el eje global con el que alinearla"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Select the face or plane the extrusion starts from"
 msgstr "Selecciona la cara o el plano desde el que empieza la extrusión"
 
@@ -6018,7 +6031,6 @@ msgstr "Selecciona la ranura"
 msgid "Select the straight edge down the middle"
 msgstr "Selecciona la arista recta del centro"
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Select the straight edge to align it with"
 msgstr "Selecciona la arista recta con la que alinearlo"
 
@@ -7380,6 +7392,7 @@ msgstr "Trasladar (N)"
 msgid "Transmission"
 msgstr "Transmisión"
 
+#: crates/ui-egui/src/workspace/shot_dialog.rs
 #: crates/ui-egui/src/workspace/toolbar.rs
 msgid "Transparency"
 msgstr "Transparencia"

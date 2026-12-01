@@ -111,13 +111,48 @@ pub struct ObjGroup {
     pub name: Option<String>,
     pub triangles: Vec<[u32; 3]>,
     pub color: Option<[f32; 3]>,
+    /// The material its faces use (`usemtl`; the first one when there are several).
+    pub material: Option<String>,
+}
+
+/// The material libraries an OBJ file names (`mtllib a.mtl b.mtl`).
+pub fn obj_material_libraries(text: &str) -> Vec<String> {
+    text.lines()
+        .filter_map(|l| l.trim().strip_prefix("mtllib "))
+        .flat_map(|rest| rest.split_whitespace().map(str::to_string).collect::<Vec<_>>())
+        .filter(|n| !n.contains("..") && n.len() < 260)
+        .take(16)
+        .collect()
+}
+
+/// A material library's diffuse colours (`newmtl name` … `Kd r g b`), by material name.
+pub fn read_mtl_colors(text: &str) -> std::collections::HashMap<String, [f32; 3]> {
+    let mut out = std::collections::HashMap::new();
+    let mut current: Option<String> = None;
+    for line in text.lines() {
+        let mut it = line.split_whitespace();
+        match it.next() {
+            Some("newmtl") => current = Some(it.collect::<Vec<_>>().join(" ")),
+            Some("Kd") => {
+                let v: Vec<f32> = it.take(3).filter_map(|w| w.parse().ok()).collect();
+                if let (Some(name), &[r, g, b]) = (&current, v.as_slice()) {
+                    let c = [r, g, b];
+                    if c.iter().all(|x| x.is_finite() && (0.0..=1.0).contains(x)) && out.len() < 10_000 {
+                        out.insert(name.clone(), c);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    out
 }
 
 /// An OBJ file's vertices and its faces by group (a file with no groups is one group).
 pub fn read_obj_groups(text: &str) -> Result<(Vec<DVec3>, Vec<ObjGroup>), String> {
     let mut pts = Vec::new();
     let mut colors: Vec<Option<[f32; 3]>> = Vec::new();
-    let mut groups: Vec<ObjGroup> = vec![ObjGroup { name: None, triangles: Vec::new(), color: None }];
+    let mut groups: Vec<ObjGroup> = vec![ObjGroup { name: None, triangles: Vec::new(), color: None, material: None }];
     let mut total = 0usize;
     for line in text.lines() {
         let mut it = line.split_whitespace();
@@ -140,11 +175,22 @@ pub fn read_obj_groups(text: &str) -> Result<(Vec<DVec3>, Vec<ObjGroup>), String
                 if groups.len() >= 20_000 {
                     return Err("the OBJ file has too many groups".into());
                 }
+                // A group goes on with the material in use (it carries over in OBJ files).
+                let material = groups.last().and_then(|g| g.material.clone());
                 groups.push(ObjGroup {
                     name: (!name.is_empty()).then_some(name.chars().take(200).collect()),
                     triangles: Vec::new(),
                     color: None,
+                    material,
                 });
+            }
+            Some("usemtl") => {
+                let name: String = it.collect::<Vec<_>>().join(" ");
+                if let Some(g) = groups.last_mut()
+                    && (g.material.is_none() || g.triangles.is_empty())
+                {
+                    g.material = (!name.is_empty()).then_some(name.chars().take(200).collect());
+                }
             }
             Some("f") => {
                 let n = pts.len() as i64;

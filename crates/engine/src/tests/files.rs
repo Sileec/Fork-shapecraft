@@ -647,3 +647,32 @@ fn obj_groups_become_bodies_and_metres_are_recognised() {
     assert!((v.abs() - 1000.0 / 6.0).abs() < 1e-3, "{v}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// An OBJ with a material library beside it: each group takes its material's diffuse colour (`Kd`).
+#[test]
+fn obj_groups_take_their_mtl_colours() {
+    let dir = std::env::temp_dir().join(format!("shapecraft-obj-mtl-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("parts.mtl"), "newmtl Gold\nKd 0.9 0.7 0.1\nKs 1 1 1\n\nnewmtl Teal\nKd 0.1 0.6 0.6\n").unwrap();
+    let mut text = String::from("mtllib parts.mtl\n");
+    let mut base = 0;
+    for (g, x0, mat) in [("Lid", 0.0, "Gold"), ("Base", 50.0, "Teal")] {
+        text += &format!("o {g}\nusemtl {mat}\n");
+        for (x, y, z) in [(0.0, 0.0, 0.0), (10.0, 0.0, 0.0), (0.0, 10.0, 0.0), (0.0, 0.0, 10.0)] {
+            text += &format!("v {} {y} {z}\n", x0 + x);
+        }
+        for f in [[1, 3, 2], [1, 2, 4], [1, 4, 3], [2, 3, 4]] {
+            text += &format!("f {} {} {}\n", base + f[0], base + f[1], base + f[2]);
+        }
+        base += 4;
+    }
+    std::fs::write(dir.join("parts.obj"), text).unwrap();
+    let mut s = session();
+    s.execute("import_file", &json!({"path": dir.join("parts.obj")})).unwrap();
+    assert_eq!(s.doc.bodies.len(), 2);
+    let color = |i: usize| s.doc.bodies[i].appearance.as_ref().map(|a| a.color);
+    let close = |a: [f32; 3], b: [f32; 3]| a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-6);
+    assert!(close(color(0).unwrap(), [0.9, 0.7, 0.1]), "{:?}", color(0));
+    assert!(close(color(1).unwrap(), [0.1, 0.6, 0.6]), "{:?}", color(1));
+    let _ = std::fs::remove_dir_all(&dir);
+}

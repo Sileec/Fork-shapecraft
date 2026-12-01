@@ -194,6 +194,43 @@ fn align_puts_one_face_on_another() {
     assert!((bb["max"][2].as_f64().unwrap() - 8.0).abs() < 1e-6, "{bb}");
 }
 
+/// Align reaches world planes and axes, and round edges line up by center and axis.
+#[test]
+fn align_to_world_planes_axes_and_round_edges() {
+    let mut s = session();
+    // A box floating off to the side, its bottom face facing -z.
+    s.execute("sketch", &json!({"origin": [30, 20, 15], "normal": [0, 0, 1]})).unwrap();
+    s.execute("rectangle", &json!({"center": [0, 0], "size": [10, 10]})).unwrap();
+    s.execute("extrude", &json!({"sketch": s.active_sketch.unwrap().0, "region": 0, "distance": 4})).unwrap();
+    let id = s.doc.bodies[0].id.0;
+    let bounds = |s: &mut Session| s.execute("inspect", &json!({})).unwrap().value["bodies"][0]["bounds"].clone();
+    let v = s.execute("inspect", &json!({})).unwrap().value;
+    let bottom =
+        v["bodies"][0]["faces"].as_array().unwrap().iter().find(|f| f["normal"][2].as_f64() == Some(-1.0)).unwrap()["face"].clone();
+    // Bottom face onto the XY plane: the box sits on the floor, centered on the origin.
+    s.execute("align", &json!({"from": {"body": id, "face": bottom}, "to": {"world": "xy"}})).unwrap();
+    let bb = bounds(&mut s);
+    assert!(bb["min"][2].as_f64().unwrap().abs() < 1e-6, "{bb}");
+    assert!((bb["min"][0].as_f64().unwrap() + 5.0).abs() < 1e-6, "{bb}");
+    // A cylinder: its top rim onto the X axis turns it to lie along X, its rim's center at the origin.
+    s.execute("sketch", &json!({"origin": [0, 40, 0], "normal": [0, 0, 1]})).unwrap();
+    s.execute("circle", &json!({"center": [0, 0], "radius": 3})).unwrap();
+    s.execute("extrude", &json!({"sketch": s.active_sketch.unwrap().0, "region": 0, "distance": 12, "result": "new"})).unwrap();
+    let cyl = s.doc.bodies.last().unwrap().id;
+    let rim = (0..s.kernel.edge_count(&s.doc.body(cyl).unwrap().shape).unwrap())
+        .find(|&e| {
+            matches!(s.kernel.edge_curve(&s.doc.body(cyl).unwrap().shape, e).unwrap(),
+                shapecraft_kernel::EdgeCurve::Circle { center, .. } if (center.z - 12.0).abs() < 1e-6)
+        })
+        .unwrap();
+    s.execute("align", &json!({"from": {"body": cyl.0, "edge": rim}, "to": {"axis": "x"}})).unwrap();
+    let v = s.execute("inspect", &json!({})).unwrap().value;
+    let bb = &v["bodies"].as_array().unwrap().iter().find(|b| b["id"].as_u64() == Some(cyl.0)).unwrap()["bounds"];
+    let len = |i: usize| bb["max"][i].as_f64().unwrap() - bb["min"][i].as_f64().unwrap();
+    assert!((len(0) - 12.0).abs() < 1e-6 && (len(1) - 6.0).abs() < 1e-6 && (len(2) - 6.0).abs() < 1e-6, "{bb}");
+    assert!(bb["min"][1].as_f64().unwrap().abs() - 3.0 < 1e-6, "on the axis: {bb}");
+}
+
 #[test]
 fn move_and_rotate_copies() {
     let mut s = session();

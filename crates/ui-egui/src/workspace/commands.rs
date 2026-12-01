@@ -196,6 +196,11 @@ impl Workspace {
         // keep the part as it was while the field is open).
         // A pattern keeps showing its copies while a value is typed.
         let patterning = matches!(self.tool, Tool::Pattern(_) | Tool::CircularPattern(_));
+        // A History step opened on the canvas changes the step itself when let go: no preview on top of it.
+        if self.tool.opened_step().is_some() {
+            self.preview = None;
+            return;
+        }
         if (self.is_live() || self.numeric.is_some() && !patterning) && !self.dragging_handle() {
             self.preview = None;
             return;

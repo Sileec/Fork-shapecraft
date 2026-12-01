@@ -96,10 +96,8 @@ impl Workspace {
                 }
             }
             // A History step opened on the canvas: Cancel takes back what was changed since it opened.
-            UiAction::ToolCancel if matches!(&self.tool, Tool::Extrude(t) if t.step.is_some()) => {
-                if let Tool::Extrude(t) = &self.tool
-                    && let Some((_, depth)) = t.step
-                {
+            UiAction::ToolCancel if self.tool.opened_step().is_some() => {
+                if let Some((_, depth)) = self.tool.opened_step() {
                     while self.session.undo_depth() > depth {
                         if self.run("undo", json!({})).is_none() {
                             break;
@@ -457,7 +455,7 @@ impl Workspace {
             return;
         }
         // A History step opened on the canvas: Escape is its Cancel (the button says so).
-        if self.numeric.is_none() && matches!(&self.tool, Tool::Extrude(t) if t.step.is_some()) {
+        if self.numeric.is_none() && self.tool.opened_step().is_some() {
             self.ui_action(UiAction::ToolCancel);
             return;
         }

@@ -311,7 +311,8 @@ impl Workspace {
             _ => None,
         };
         if let (Some((p0, v0)), Some(p)) = (start, pointer) {
-            let live = self.is_live();
+            // (A step opened from History is made already: it stays a fillet or a chamfer too.)
+            let live = self.is_live() || self.tool.opened_step().is_some();
             let along = (p - p0).dot(sdir) as f64 / px_per_mm.max(1e-9) * per_mm;
             let onto = self.extrude_onto(p, s0, sdir);
             let onto_offset = match &self.tool {
@@ -396,7 +397,11 @@ impl Workspace {
                     }
                     Tool::Shell(mut t) => {
                         t.dragging = None;
+                        let step = t.step.is_some();
                         self.tool = Tool::Shell(t);
+                        if step {
+                            self.commit_tool();
+                        }
                     }
                     // Applied on release, as observed (364, 368); the handle stays to pull the same step again.
                     Tool::OffsetFace(mut t) => {

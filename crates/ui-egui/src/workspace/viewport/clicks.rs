@@ -716,6 +716,32 @@ impl Workspace {
                     self.session.selection = vec![Pick::Edge { body, edge: e }];
                     self.tool = Tool::Align { items, from: Some((body, e)), to, flip, edge: true };
                 }
+                (Some((fb, ff)), hit) if hit.is_none() || self.world_axis_under(c).is_some() || self.tile_under(c).is_some() => {
+                    // A world axis (for an edge) or a world plane (for a face) where nothing of the model is.
+                    let world = match (edge, self.world_axis_under(c), self.tile_under(c)) {
+                        (true, Some(a), _) => {
+                            let name = ["x", "y", "z"].get(a).copied().unwrap_or("z");
+                            Some(json!({ "axis": name }))
+                        }
+                        (false, _, Some(i)) => {
+                            let name = ["xy", "xz", "yz"].get(i).copied().unwrap_or("xy");
+                            Some(json!({ "world": name }))
+                        }
+                        _ => None,
+                    };
+                    match world {
+                        Some(t) => {
+                            let ids: Vec<u64> = items.iter().map(|i| i.0).collect();
+                            let from_json = if edge { json!({ "body": fb.0, "edge": ff }) } else { json!({ "body": fb.0, "face": ff }) };
+                            let params = json!({ "from": from_json, "to": t, "items": ids, "flip": flip });
+                            if self.run_live("align", params, false) {
+                                self.session.selection = items.iter().map(|&body| Pick::Body { body }).collect();
+                                self.tool = Tool::Align { items, from: Some((fb, ff)), to: Some(t), flip, edge };
+                            }
+                        }
+                        None => self.tool = Tool::Align { items, from: Some((fb, ff)), to, flip, edge },
+                    }
+                }
                 (Some((fb, ff)), Some((target, _))) => {
                     let target = match target {
                         Pick::Face { body, face } if !items.contains(&body) && !edge => Some(json!({ "body": body.0, "face": face })),
