@@ -938,7 +938,7 @@ impl Landing {
                 Tokens::text_dim(),
             );
         } else if tiles.is_empty() && trash {
-            // As the reference shows it: a bin in the middle of the page, a bold line and the 30 days under it.
+            // A bin in the middle of the page, a bold line and the 30 days under it.
             let c = content.center() - vec2(0.0, 10.0);
             icons::paint(&p, Rect::from_center_size(c - vec2(0.0, 42.0), vec2(38.0, 38.0)), Icon::Delete, Tokens::text_dim());
             p.text(c, Align2::CENTER_CENTER, crate::i18n::tr("No recently deleted projects"), theme::strong(12.0), Tokens::text());
@@ -1107,7 +1107,7 @@ impl Landing {
         if let Some(a) = self.menus(ui, now) {
             action = Some(a);
         }
-        // Return renames the picked card, as in a Finder window and the reference (⌘↓ or ⌘O opens it, as there too);
+        // Return renames the picked card, as in a Finder window (⌘↓ or ⌘O opens it, as there too);
         // Escape lets it go.
         if self.renaming.is_none() && action.is_none() && !ui.ctx().egui_wants_keyboard_input() {
             let (enter, esc, open) = ui.input(|i| {
@@ -2134,7 +2134,7 @@ impl Landing {
             let trashed = dir.starts_with(self.root.join(project::TRASH_DIR));
             let split = !backed_up && self.projects.iter().any(|p| &p.dir == dir && p.versions > 0);
             let entries: &[&str] = match (&tile, backed_up) {
-                // Deleted: only brought back (as the reference offers it).
+                // Deleted: only brought back.
                 _ if trashed => &["Restore"],
                 (Tile::Project(_), false) if split => {
                     &["Open", "Rename", "Duplicate", "Show Versions", "Split Off Other Version", "Delete"]

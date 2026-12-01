@@ -531,7 +531,7 @@ pub fn extend(entities: &[SketchEntity], index: usize, at: DVec2) -> Result<Exte
     let cutters: Vec<Cutter> = entities.iter().enumerate().filter(|(j, _)| *j != index).flat_map(|(_, e)| cutters(e)).collect();
     let mut beyond: Vec<Cutter> = Vec::new();
     // Where the other curves would go on count too, and so do the sketch's axes: a line runs on both ways, an arc
-    // round its whole circle (as the reference's Extend stops). Not a line lying along the one being extended: its
+    // round its whole circle. Not a line lying along the one being extended: its
     // ends would count as crossings (a line ahead on the same line is dealt with below).
     let along = |a: DVec2, b: DVec2| match *target {
         SketchEntity::Line { a: p, b: q } => (q - p).try_normalize().is_some_and(|d| {

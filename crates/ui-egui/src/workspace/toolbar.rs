@@ -578,7 +578,7 @@ pub const SHOT_TRANSPARENCY: ToolDef = t(Icon::ShotChecker, "Transparency", "", 
 pub const SHOT_EDGES: ToolDef = t(Icon::Body, "Body Edges", "", U(UiAction::ShotEdges));
 pub const SHOT_RESOLUTION: ToolDef = ToolDef { flyout: true, ..tv(Icon::ShotResolution, "Resolution", "Actual", "", Soon) };
 pub const SHOT_CAPTURE: ToolDef = t(Icon::Screenshot, "Capture", "", U(UiAction::ShotCapture));
-/// The Generative Render plugin, from the screenshot (as the reference offers it there since late 2026).
+/// The Generative Render plugin, from the screenshot.
 pub const SHOT_GENERATE: ToolDef = t(Icon::CameraSparkle, "Generative Render", "", U(UiAction::GenerativeRender));
 /// Touch screens' on-screen Undo / Redo at the bottom of the left column.
 pub const UNDO: ToolDef = t(Icon::Undo, "Undo", "", Action::Command("undo"));
