@@ -221,7 +221,7 @@ impl Workspace {
         Some(o + dir * t)
     }
 
-    /// The picked decal's turn and size handles (26.220: decals turn and scale on the canvas): the knob above the
+    /// The picked decal's turn and size handles: the knob above the
     /// picture turns it about its centre, the corner knob scales it from the centre; each drag is one undo step.
     fn decal_grip_drags(&mut self, ui: &Ui, resp: &egui::Response) -> bool {
         let Some(id) = self.decal_sel else { return false };
