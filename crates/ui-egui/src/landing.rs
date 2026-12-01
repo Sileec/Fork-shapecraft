@@ -1107,14 +1107,22 @@ impl Landing {
         if let Some(a) = self.menus(ui, now) {
             action = Some(a);
         }
-        // Return opens the picked card, Escape lets it go.
+        // Return renames the picked card, as in a Finder window and the reference (⌘↓ or ⌘O opens it, as there too);
+        // Escape lets it go.
         if self.renaming.is_none() && action.is_none() && !ui.ctx().egui_wants_keyboard_input() {
-            let (enter, esc) = ui.input(|i| (i.key_pressed(egui::Key::Enter), i.key_pressed(egui::Key::Escape)));
-            if ui.input(|i| i.key_pressed(egui::Key::F2)) {
+            let (enter, esc, open) = ui.input(|i| {
+                let cmd = i.modifiers.command;
+                (
+                    i.key_pressed(egui::Key::Enter) && !cmd,
+                    i.key_pressed(egui::Key::Escape),
+                    cmd && (i.key_pressed(egui::Key::ArrowDown) || i.key_pressed(egui::Key::O)),
+                )
+            });
+            if (ui.input(|i| i.key_pressed(egui::Key::F2)) || enter) && self.selected.is_some() && self.section != Section::Trash {
                 self.command(HomeCmd::Rename, now);
             } else if esc {
                 self.selected = None;
-            } else if enter
+            } else if open
                 && self.section != Section::Trash
                 && let Some(d) = self.selected.clone()
             {
