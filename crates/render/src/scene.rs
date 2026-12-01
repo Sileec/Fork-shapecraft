@@ -529,8 +529,9 @@ fn sketch_geometry(out: &mut Built, scene: &SceneInput, sketch: &Sketch, active:
                 });
             }
         }
-        if active {
-            // As observed: a control spline keeps its control polygon up, dashed purple, with a dot on every pole.
+        if active && !bare {
+            // As observed: a control spline keeps its control polygon up, dashed purple, with a dot on every pole (not
+            // while Trim or Extend runs: there only the curves show, as observed).
             if let shapecraft_doc::SketchEntity::ControlSpline { poles } = e {
                 for w in poles.windows(2) {
                     for (a, b) in dashes(w[0], w[1], dash * 2.5) {
