@@ -313,7 +313,7 @@ fn saved_view_menus(ws: &mut Workspace, ui: &mut Ui) -> Option<Rect> {
         let rows = [("Rename", None, false), ("Update", None, false), ("Delete", None, false)];
         let (chosen, rect) = crate::workspace::popover::pull_down(ui, "saved-view-menu", at, 120.0, &rows);
         // The row stays outlined while its menu is up.
-        ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new("saved-view-outline"))).rect_stroke(
+        ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Foreground, ui.scope_id().with("saved-view-outline"))).rect_stroke(
             row,
             radius(5),
             egui::Stroke::new(1.5, Tokens::accent()),

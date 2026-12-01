@@ -2,8 +2,9 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
-## 0.13.8-alpha
-**Search in Items and History, trim by dragging, Find Open Ends, named saved views, and the arrow keys in Items.**
+## 0.13.9-alpha
+**Search in Items and History, trim by dragging, Find Open Ends, Shell corner types, named saved views, and the arrow keys
+in Items.**
 ### New
 - **Search Items and Search Steps.** A search field heads the Items list and the History list; type part of a name and
   only what matches stays listed (Items lists matches out of their folders). The Items filter is now the round button
@@ -14,14 +15,19 @@ How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest fi
   red dot, so you can see why a profile won't close.
 - **Horizontal/Vertical on two points.** Pick two sketch points (no lines) and Horizontal/Vertical (⇧V) lines them up:
   level when they sit side by side, one above the other when they're stacked. The first point stays put.
-- **Saved views: Update, Rename, Delete.** Right-click a saved view in View ▸ Saved Views; a renamed view keeps its name
-  with the project.
+- **Shell ▸ Corner Type: Sharp or Round.** Sharp (the default) lets the walls meet at a point at inside corners; Round
+  keeps the wall the same thickness all the way round them. On the Shell card (≡ beside Shell while it runs) and when
+  editing the step in History.
+- **Named saved views.** Saving a view goes straight on to naming it, and a saved view's right-click offers Rename,
+  Update and Delete. Saved Views lists your views plus one empty slot for the next, and checks the one you're at.
 - **Item ▸ Show Hidden Sketches and Invert Sketch Visibility**, beside the pair for bodies.
 - **The arrow keys walk the Items list** once you've clicked a row: ↑/↓ go to the row above or below and pick it, → opens a
   folder and ← closes it (or goes up to its folder), Return or F2 renames the row.
 ### Changed
 - **A History step's right-click opens its menu**, and with a breakpoint already in the list its first entry is Move
   Breakpoint Here.
+- **Shell's walls meet sharp at inside corners unless you pick Round.** Before, they were always rounded there, which
+  could fail on some parts (a block with a cylinder on it, opened at the side).
 - **A slot's radius follows the pointer's distance from the nearest arc center** while you draw it, so pulling past an
   end works too; beside the slot it's the same as before.
 
