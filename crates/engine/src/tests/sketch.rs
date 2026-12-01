@@ -880,3 +880,30 @@ fn a_sketch_edited_in_the_past_again_and_again_stays_editable() {
         let _ = ok(&s);
     }
 }
+
+/// 26.220: Horizontal/Vertical on two picked points lines them up across the sketch; the first stays put.
+#[test]
+fn horizontal_vertical_lines_up_two_points() {
+    use shapecraft_doc::{Constraint, Element};
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("line", &json!({"a": [0, 0], "b": [5, 1]})).unwrap();
+    s.execute("line", &json!({"a": [12, 3], "b": [14, 9]})).unwrap();
+    let id = s.active_sketch.unwrap();
+    // The first line's far end, then the second line's start: more side by side than stacked → level.
+    s.selection = vec![Pick::SketchPoint { sketch: id, entity: 0, index: 1 }, Pick::SketchPoint { sketch: id, entity: 1, index: 0 }];
+    s.execute("constrain", &json!({"kind": "horizontal_vertical"})).unwrap();
+    let sk = s.active_sketch().unwrap().clone();
+    let pt = |e: u32, i: u32| shapecraft_doc::constraints::points(&sk.entities[e as usize])[i as usize];
+    assert!((pt(0, 1).y - pt(1, 0).y).abs() < 1e-6, "level: {:?}", sk.entities);
+    assert!((pt(0, 1) - glam::DVec2::new(5.0, 1.0)).length() < 1e-6, "the first stays");
+    assert!(sk.constraints.iter().any(|c| matches!(c, Constraint::HorizontalPoints { a: Element::Point { entity: 0, .. }, .. })));
+    // Stacked points go vertical.
+    s.execute("line", &json!({"a": [30, 0], "b": [31, 20]})).unwrap();
+    s.execute("line", &json!({"a": [40, 0], "b": [33, 40]})).unwrap();
+    s.selection = vec![Pick::SketchPoint { sketch: id, entity: 2, index: 1 }, Pick::SketchPoint { sketch: id, entity: 3, index: 1 }];
+    s.execute("constrain", &json!({"kind": "horizontal_vertical"})).unwrap();
+    let sk = s.active_sketch().unwrap().clone();
+    let pt = |e: u32, i: u32| shapecraft_doc::constraints::points(&sk.entities[e as usize])[i as usize];
+    assert!((pt(2, 1).x - pt(3, 1).x).abs() < 1e-6, "one above the other: {:?}", sk.entities);
+}

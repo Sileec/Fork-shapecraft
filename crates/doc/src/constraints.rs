@@ -86,6 +86,16 @@ pub enum Constraint {
     Vertical {
         a: Element,
     },
+    /// Two points level with each other across the sketch (26.220: Horizontal on a pair of points).
+    HorizontalPoints {
+        a: Element,
+        b: Element,
+    },
+    /// Two points one above the other (26.220: Vertical on a pair of points).
+    VerticalPoints {
+        a: Element,
+        b: Element,
+    },
     Parallel {
         a: Element,
         b: Element,
@@ -163,6 +173,8 @@ impl Constraint {
         match *self {
             Constraint::Horizontal { a } | Constraint::Vertical { a } => vec![a],
             Constraint::Parallel { a, b }
+            | Constraint::HorizontalPoints { a, b }
+            | Constraint::VerticalPoints { a, b }
             | Constraint::Perpendicular { a, b }
             | Constraint::Equal { a, b }
             | Constraint::Coincident { a, b }
@@ -187,6 +199,8 @@ impl Constraint {
         Some(match *self {
             Constraint::Horizontal { .. } => Constraint::Horizontal { a: el(0)? },
             Constraint::Vertical { .. } => Constraint::Vertical { a: el(0)? },
+            Constraint::HorizontalPoints { .. } => Constraint::HorizontalPoints { a: el(0)?, b: el(1)? },
+            Constraint::VerticalPoints { .. } => Constraint::VerticalPoints { a: el(0)?, b: el(1)? },
             Constraint::Parallel { .. } => Constraint::Parallel { a: el(0)?, b: el(1)? },
             Constraint::Perpendicular { .. } => Constraint::Perpendicular { a: el(0)?, b: el(1)? },
             Constraint::Equal { .. } => Constraint::Equal { a: el(0)?, b: el(1)? },
@@ -212,6 +226,8 @@ impl Constraint {
         Some(match *self {
             Constraint::Horizontal { a } => Constraint::Horizontal { a: m(a)? },
             Constraint::Vertical { a } => Constraint::Vertical { a: m(a)? },
+            Constraint::HorizontalPoints { a, b } => Constraint::HorizontalPoints { a: m(a)?, b: m(b)? },
+            Constraint::VerticalPoints { a, b } => Constraint::VerticalPoints { a: m(a)?, b: m(b)? },
             Constraint::Parallel { a, b } => Constraint::Parallel { a: m(a)?, b: m(b)? },
             Constraint::Perpendicular { a, b } => Constraint::Perpendicular { a: m(a)?, b: m(b)? },
             Constraint::Equal { a, b } => Constraint::Equal { a: m(a)?, b: m(b)? },
@@ -231,8 +247,8 @@ impl Constraint {
     /// The name shown for it ("Parallel").
     pub fn label(&self) -> &'static str {
         match self {
-            Constraint::Horizontal { .. } => "Horizontal",
-            Constraint::Vertical { .. } => "Vertical",
+            Constraint::Horizontal { .. } | Constraint::HorizontalPoints { .. } => "Horizontal",
+            Constraint::Vertical { .. } | Constraint::VerticalPoints { .. } => "Vertical",
             Constraint::Parallel { .. } => "Parallel",
             Constraint::Perpendicular { .. } => "Perpendicular",
             Constraint::Equal { .. } => "Equal",
@@ -428,6 +444,8 @@ pub fn residuals(es: &[SketchEntity], c: &Constraint) -> Option<Vec<f64>> {
             let s = segment_of(es, a)?;
             vec![s.1.x - s.0.x]
         }
+        Constraint::HorizontalPoints { a, b } => vec![point_of(es, b)?.y - point_of(es, a)?.y],
+        Constraint::VerticalPoints { a, b } => vec![point_of(es, b)?.x - point_of(es, a)?.x],
         Constraint::Parallel { a, b } | Constraint::Perpendicular { a, b } => {
             let (s, t) = (segment_of(es, a)?, segment_of(es, b)?);
             let (d1, d2) = (s.1 - s.0, t.1 - t.0);

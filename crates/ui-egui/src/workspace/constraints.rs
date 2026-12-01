@@ -42,6 +42,12 @@ impl Workspace {
             .collect()
     }
 
+    /// How many points of the active sketch are picked.
+    fn picked_sketch_points(&self) -> usize {
+        let Some(id) = self.session.active_sketch else { return 0 };
+        self.session.selection.iter().filter(|p| matches!(p, Pick::SketchPoint { sketch, .. } if *sketch == id)).count()
+    }
+
     /// Every picked element is locked (Lock then reads Unlock).
     pub(super) fn picked_all_locked(&self) -> bool {
         let picked = self.picked_elements();
@@ -57,7 +63,10 @@ impl Workspace {
         let curve = |e: &SketchEntity| matches!(e, SketchEntity::Circle { .. } | SketchEntity::Arc { .. });
         match kind {
             "disconnect" | "lock" | "make_construction" => n >= 1,
-            "horizontal_vertical" => n >= 1 && picked.iter().all(|(_, e)| matches!(e, SketchEntity::Line { .. })),
+            "horizontal_vertical" => {
+                (n >= 1 && picked.iter().all(|(_, e)| matches!(e, SketchEntity::Line { .. })))
+                    || (n == 0 && self.picked_sketch_points() == 2)
+            }
             "parallel" | "perpendicular" => n == 2 && picked.iter().all(|(_, e)| seg(e)),
             "equal" => n == 2 && (picked.iter().all(|(_, e)| seg(e)) || picked.iter().all(|(_, e)| curve(e))),
             "concentric" => n == 2 && picked.iter().all(|(_, e)| curve(e)),
@@ -101,6 +110,10 @@ impl Workspace {
             "lock" => {
                 let picked: Vec<u32> = self.picked_elements().into_iter().map(|(e, _)| e).collect();
                 let _ = self.run("constrain", json!({ "kind": "lock", "entities": picked }));
+            }
+            // Two points: they line up (26.220).
+            "horizontal_vertical" if self.picked_elements().is_empty() => {
+                let _ = self.run("constrain", json!({ "kind": kind }));
             }
             "horizontal_vertical" => {
                 for (e, _) in self.picked_elements() {
@@ -189,10 +202,10 @@ fn glyph(p: &egui::Painter, r: Rect, c: &Constraint) {
             p.line_segment([pos2(l, b), pos2(rt, b)], s);
             p.line_segment([pos2(cx, b), pos2(cx, t)], s);
         }
-        Constraint::Horizontal { .. } => {
+        Constraint::Horizontal { .. } | Constraint::HorizontalPoints { .. } => {
             p.line_segment([pos2(l, cy), pos2(rt, cy)], s);
         }
-        Constraint::Vertical { .. } => {
+        Constraint::Vertical { .. } | Constraint::VerticalPoints { .. } => {
             p.line_segment([pos2(cx, t), pos2(cx, b)], s);
         }
         Constraint::Equal { .. } => {

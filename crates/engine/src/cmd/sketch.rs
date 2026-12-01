@@ -206,7 +206,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             menu: "",
             shortcut: None,
             help: "Tie the selected sketch elements together; the sketch keeps it from then on",
-            params: r#"{"kind": "parallel"|"perpendicular"|"tangent"|"coincident"|"midpoint"|"concentric"|"horizontal_vertical"|"equal"|"symmetry"|"lock"|"distance"|"radius"|"angle"|"point_distance", "sketch": id?, "entities": [n]? (default: the selected elements, in selection order; symmetry takes two elements and then the axis line), "value": n? (dimensions), "along": "absolute"|"horizontal"|"vertical"? (distance), "elements": [{"kind": "point", "entity", "index"}, {"kind": "point"|"segment", …}]? (point_distance; default: the picked points, then a picked line)}"#,
+            params: r#"{"kind": "parallel"|"perpendicular"|"tangent"|"coincident"|"midpoint"|"concentric"|"horizontal_vertical"|"equal"|"symmetry"|"lock"|"distance"|"radius"|"angle"|"point_distance", "sketch": id?, "entities": [n]? (default: the selected elements, in selection order; symmetry takes two elements and then the axis line), "value": n? (dimensions), "along": "absolute"|"horizontal"|"vertical"? (distance), "elements": [{"kind": "point", "entity", "index"}, {"kind": "point"|"segment", …}]? (point_distance; default: the picked points, then a picked line; horizontal_vertical with two points lines them up)}"#,
             modifies: true,
             enabled: in_sketch,
             run: constrain,
@@ -727,6 +727,9 @@ fn constrain(s: &mut Session, p: &Params) -> Result<Value> {
     if kind == "point_distance" {
         return point_distance(s, p);
     }
+    if kind == "horizontal_vertical" && !p.has("entities") && (p.has("elements") || picked_points(s, p)?.len() == 2) {
+        return level_points(s, p);
+    }
     let (id, ents) = picked_entities(s, p)?;
     let sketch = s.doc.sketch_mut(id).ok_or_else(|| EngineError::BadParams(format!("no sketch {}", id.0)))?;
     // Lock takes every selected element (as observed s14-145: all of them turn green).
@@ -821,6 +824,55 @@ fn constrain(s: &mut Session, p: &Params) -> Result<Value> {
     {
         pinned.insert(axis.entity());
     }
+    let solved = shapecraft_doc::constraints::solve(&sketch.entities, &all, &pinned)
+        .or_else(|| shapecraft_doc::constraints::solve(&sketch.entities, &all, &Default::default()))
+        .ok_or_else(|| {
+            EngineError::NotAvailable(format!("{} can't be added: it conflicts with the sketch's other constraints", c.label()))
+        })?;
+    sketch.entities = solved;
+    sketch.constraints = all;
+    Ok(json!({ "constraint": sketch.constraints.len() - 1, "kind": c.label() }))
+}
+
+/// The picked points of the target sketch, in selection order.
+fn picked_points(s: &Session, p: &Params) -> Result<Vec<shapecraft_doc::constraints::Element>> {
+    let id = target_sketch(s, p)?;
+    Ok(s.selection
+        .iter()
+        .filter_map(|pk| match *pk {
+            Pick::SketchPoint { sketch, entity, index } if sketch == id => {
+                Some(shapecraft_doc::constraints::Element::Point { entity, index })
+            }
+            _ => None,
+        })
+        .collect())
+}
+
+/// Horizontal/Vertical on two points (26.220): they line up across the sketch, level when they're more side by side
+/// than one above the other, else one above the other. The first holds still. Points come from `elements` or the
+/// picked points.
+fn level_points(s: &mut Session, p: &Params) -> Result<Value> {
+    use shapecraft_doc::constraints::{Element, points};
+    let id = target_sketch(s, p)?;
+    let els: Vec<Element> = if p.has("elements") { p.parse("elements")? } else { picked_points(s, p)? };
+    let sketch = s.doc.sketch_mut(id).ok_or_else(|| EngineError::BadParams(format!("no sketch {}", id.0)))?;
+    let at = |e: &Element| match *e {
+        Element::Point { entity, index } => sketch.entities.get(entity as usize).and_then(|x| points(x).get(index as usize).copied()),
+        _ => None,
+    };
+    let (a, b) = match els[..] {
+        [a, b] if a != b => (a, b),
+        _ => return Err(EngineError::NotAvailable("pick two points".into())),
+    };
+    let (Some(pa), Some(pb)) = (at(&a), at(&b)) else { return Err(EngineError::NotAvailable("pick two points".into())) };
+    let d = pb - pa;
+    let c = if d.x.abs() >= d.y.abs() { Constraint::HorizontalPoints { a, b } } else { Constraint::VerticalPoints { a, b } };
+    if sketch.constraints.contains(&c) {
+        return Err(EngineError::NotAvailable(format!("already {}", c.label().to_lowercase())));
+    }
+    let mut all = sketch.constraints.clone();
+    all.push(c.clone());
+    let pinned: std::collections::BTreeSet<u32> = [a.entity()].into_iter().filter(|e| *e != b.entity()).collect();
     let solved = shapecraft_doc::constraints::solve(&sketch.entities, &all, &pinned)
         .or_else(|| shapecraft_doc::constraints::solve(&sketch.entities, &all, &Default::default()))
         .ok_or_else(|| {
