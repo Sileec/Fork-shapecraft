@@ -108,6 +108,16 @@ fn drawing_annotations_measure_the_model() {
         .collect();
     assert_eq!(texts, ["40.00", "Deburr all edges"]);
     assert!(sheet.to_svg().contains("40.00"));
+    // A note moves and changes its words; a dimension doesn't take those, and takes a precision of its own.
+    s.execute("update_annotation", &json!({"drawing": d, "index": 1, "at": [40, 25], "note": "Deburr every edge"})).unwrap();
+    assert!(matches!(&s.doc.drawing(id).unwrap().annotations[1],
+        shapecraft_doc::Annotation::Note { at, text } if *at == glam::DVec2::new(40.0, 25.0) && text == "Deburr every edge"));
+    assert!(s.execute("update_annotation", &json!({"drawing": d, "index": 0, "at": [1, 1]})).is_err());
+    assert!(s.execute("update_annotation", &json!({"drawing": d, "index": 1, "note": "   "})).is_err());
+    s.execute("update_annotation", &json!({"drawing": d, "index": 0, "text": {"precision": 0}})).unwrap();
+    let sheet = crate::drawing::make(&s, s.doc.drawing(id).unwrap()).unwrap();
+    assert!(sheet.annotation_marks().iter().any(|m| matches!(m, crate::drawing::Mark::Text { text, .. } if text == "40")));
+    assert!(s.execute("update_annotation", &json!({"drawing": d, "index": 0, "text": {"precision": 9}})).is_err());
     s.execute("delete_annotation", &json!({"drawing": d, "index": 1})).unwrap();
     assert_eq!(s.doc.drawing(id).unwrap().annotations.len(), 1);
     assert!(s.execute("annotate", &json!({"drawing": d, "annotation": {"kind": "note", "at": [0, 0], "text": "  "}})).is_err());

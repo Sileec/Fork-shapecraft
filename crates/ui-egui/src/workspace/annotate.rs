@@ -575,8 +575,30 @@ pub(super) fn interact(ws: &mut Workspace, ui: &mut Ui, d: &Drawing, sheet: Rect
                     ws.live_run("insert_sheet_image", json!({ "drawing": id, "index": i, "at": [moved.x, moved.y], "width": width }));
                 }
             }
+            // So does a picked note.
+            if let Some(i) = selected
+                && let Some(shapecraft_doc::Annotation::Note { at, .. }) = d.annotations.get(i)
+                && resp.dragged()
+                && hovered == Some(i)
+            {
+                let delta = resp.drag_delta();
+                let moved = *at + DVec2::new(delta.x as f64 / k as f64, -delta.y as f64 / k as f64);
+                let id = ws.drawings.as_ref().map(|s| s.id.0);
+                if let Some(id) = id {
+                    ws.live_run("update_annotation", json!({ "drawing": id, "index": i, "at": [moved.x, moved.y] }));
+                }
+            }
             if resp.drag_stopped() {
                 ws.live_step = None;
+            }
+            // Double-clicking a note puts its words back in the field to change them.
+            if resp.double_clicked()
+                && let Some(i) = hovered
+                && let Some(shapecraft_doc::Annotation::Note { at, text }) = d.annotations.get(i)
+                && let Some(st) = &mut ws.drawings
+            {
+                st.note = Some((*at, text.clone(), true));
+                st.editing_note = Some(i);
             }
             // Double-clicking a dimension opens its card (s14-127).
             if resp.double_clicked()
@@ -609,8 +631,21 @@ pub(super) fn interact(ws: &mut Workspace, ui: &mut Ui, d: &Drawing, sheet: Rect
             r.request_focus();
         }
         let (enter, esc) = ui.input(|i| (i.key_pressed(egui::Key::Enter), i.key_pressed(egui::Key::Escape)));
+        let editing = ws.drawings.as_ref().and_then(|s| s.editing_note);
         if enter && !text.trim().is_empty() {
-            ws.annotate(json!({ "kind": "note", "at": at, "text": text }));
+            match (editing, ws.drawings.as_ref().map(|s| s.id.0)) {
+                (Some(i), Some(id)) => {
+                    let _ = ws.run("update_annotation", json!({ "drawing": id, "index": i, "note": text }));
+                }
+                _ => ws.annotate(json!({ "kind": "note", "at": at, "text": text })),
+            }
+            if let Some(st) = &mut ws.drawings {
+                st.editing_note = None;
+            }
+        } else if esc || (r.lost_focus() && text.trim().is_empty()) {
+            if let Some(st) = &mut ws.drawings {
+                st.editing_note = None;
+            }
         } else if !esc
             && !(r.lost_focus() && text.trim().is_empty())
             && let Some(st) = &mut ws.drawings

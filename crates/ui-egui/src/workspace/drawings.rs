@@ -25,6 +25,8 @@ pub struct DrawingWs {
     pub tool: Option<super::annotate::DrawTool>,
     pub picks: Vec<glam::DVec2>,
     pub note: Option<(glam::DVec2, String, bool)>,
+    /// The note whose words are being changed (double-clicked), rather than a new one being typed.
+    pub editing_note: Option<usize>,
     pub selected: Option<usize>,
     /// The Views tool running, the view selected, a sheet made with ghost views for it (and its key), and the view
     /// being dragged (with where the drag began, sheet mm).
@@ -84,6 +86,7 @@ impl Workspace {
             tool: None,
             picks: Vec::new(),
             note: None,
+            editing_note: None,
             selected: None,
             view_tool: None,
             view_sel: None,

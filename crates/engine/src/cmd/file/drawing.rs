@@ -75,14 +75,42 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             label: "Dimension Text",
             menu: "",
             shortcut: None,
-            help: "Set a dimension's prefix, suffix and tolerance",
-            params: r#"{"drawing": id, "index": n, "text": {"prefix"?: "text", "suffix"?: "text", "tolerance"?: {"kind": "symmetrical"|"deviation"|"limits"|"basic", "upper": n, "lower": n}}}"#,
+            help: "Set a dimension's prefix, suffix, tolerance and precision, or move a note or change its words",
+            params: r#"{"drawing": id, "index": n, "text": {"prefix"?: "text", "suffix"?: "text", "tolerance"?: {"kind": "symmetrical"|"deviation"|"limits"|"basic", "upper": n, "lower": n}, "precision"?: 0-4}} | {"drawing": id, "index": n, "at"?: [x,y] (a note's spot, sheet mm), "note"?: "words"}"#,
             modifies: true,
             enabled: |s| !s.doc.drawings.is_empty(),
             run: |s, p| {
                 let id = p.id("drawing")?;
                 let index = p.f64("index")?;
+                if p.has("at") || p.has("note") {
+                    let at = if p.has("at") { Some(p.vec2("at")?) } else { None };
+                    let words = p.opt_str("note").map(str::trim);
+                    if at.is_some_and(|v| !(v.is_finite() && v.abs().max_element() < 1e5)) {
+                        return Err(EngineError::BadParams("a note needs a finite spot on the sheet".into()));
+                    }
+                    if words.is_some_and(|w| w.is_empty() || w.chars().count() > 500) {
+                        return Err(EngineError::BadParams("a note has 1 to 500 characters".into()));
+                    }
+                    let d = s.doc.drawing_mut(id).ok_or_else(|| EngineError::BadParams(format!("no drawing {}", id.0)))?;
+                    let a = (index >= 0.0)
+                        .then(|| d.annotations.get_mut(index as usize))
+                        .flatten()
+                        .ok_or_else(|| EngineError::BadParams(format!("no annotation {index}")))?;
+                    let shapecraft_doc::Annotation::Note { at: spot, text } = a else {
+                        return Err(EngineError::NotAvailable("only notes move or change their words this way".into()));
+                    };
+                    if let Some(v) = at {
+                        *spot = v;
+                    }
+                    if let Some(w) = words {
+                        *text = w.to_string();
+                    }
+                    return Ok(json!({ "drawing": id.0 }));
+                }
                 let text: shapecraft_doc::DimText = p.parse("text")?;
+                if text.precision.is_some_and(|n| n > 4) {
+                    return Err(EngineError::BadParams("a dimension's precision is 0 to 4 places".into()));
+                }
                 let long = |t: &Option<String>| t.as_ref().is_some_and(|t| t.chars().count() > 200);
                 if long(&text.prefix) || long(&text.suffix) {
                     return Err(EngineError::BadParams("a prefix or suffix can have up to 200 characters".into()));
