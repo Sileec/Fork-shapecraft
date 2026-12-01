@@ -108,6 +108,7 @@ impl ExtrudeTool {
             outline,
             symmetric: false,
             through_all: false,
+            through_len: None,
             start_offset: None,
             result: "auto",
             to: None,
@@ -155,6 +156,7 @@ impl ExtrudeTool {
             outline,
             symmetric: false,
             through_all: false,
+            through_len: None,
             start_offset: None,
             result: "auto",
             to: None,
@@ -201,12 +203,39 @@ impl ExtrudeTool {
         self.overlays_in(out, Rgba::hex(0x1db3dc));
     }
 
+    /// The depth drawn: Through All's reach when that's on (#115), else the distance.
+    fn shown_distance(&self) -> f64 {
+        match self.through_len {
+            Some(l) if self.through_all => l * if self.distance < 0.0 { -1.0 } else { 1.0 },
+            _ => self.distance,
+        }
+    }
+
+    /// How far the profile has to go to leave everything in `s` behind, the way the distance points.
+    pub fn reach_through(&self, s: &Session) -> Option<f64> {
+        let p0 = self.tris.first()?[0];
+        let n = self.normal * if self.distance < 0.0 { -1.0 } else { 1.0 };
+        let mut far: f64 = 0.0;
+        for b in s.doc.bodies.iter().filter(|b| s.doc.item_shown(b.id)) {
+            let Ok(bb) = shapecraft_engine::cmd::body_box(s, b) else { continue };
+            for i in 0..8 {
+                let c = DVec3::new(
+                    if i & 1 == 0 { bb.min.x } else { bb.max.x },
+                    if i & 2 == 0 { bb.min.y } else { bb.max.y },
+                    if i & 4 == 0 { bb.min.z } else { bb.max.z },
+                );
+                far = far.max((c - p0).dot(n));
+            }
+        }
+        (far > 1e-9).then_some(far)
+    }
+
     /// The pulled volume in one colour: caps, faint walls, lines up the sharp corners. A cut shows it red over
     /// the live result (26.202, s36-disc-pull: the volume that goes reads pinkish red through the part).
     pub fn overlays_in(&self, out: &mut Vec<Overlay>, ghost: Rgba) {
         // Start ▸ Offset lifts the profile; Symmetric pulls it both ways.
         let base = self.normal * self.start_offset.unwrap_or(0.0);
-        let off = self.normal * self.distance;
+        let off = self.normal * self.shown_distance();
         if self.distance.abs() > 1e-9 {
             let ends: &[f64] = if self.symmetric { &[1.0, -1.0] } else { &[1.0] };
             let from = if self.symmetric { base - off } else { base };
@@ -247,7 +276,7 @@ impl ExtrudeTool {
         if self.distance.abs() <= 1e-9 {
             return;
         }
-        let off = self.normal * self.distance;
+        let off = self.normal * self.shown_distance();
         let red = Rgba::hex(0xe8506e);
         let ends: &[f64] = if self.symmetric { &[1.0, -1.0] } else { &[1.0] };
         for side in ends {
@@ -324,8 +353,9 @@ impl FilletTool {
         };
         // At the click when it was on the edge, else the edge's middle.
         let anchor = at.and_then(on_edge).or_else(|| polyline_middle(line.clone())).unwrap_or(bb.max);
-        // Into the part: pulling the handle inward rounds more, as observed (306).
-        let dir = (center - anchor).normalize_or(DVec3::Z);
+        // Out of the part: pulled away from the body the edge rounds, pushed into it the edge bevels (as observed, and
+        // as the manual's Chamfer page says).
+        let dir = (anchor - center).normalize_or(DVec3::Z);
         let mut t = Self {
             body,
             edges,
@@ -341,10 +371,24 @@ impl FilletTool {
             setback: false,
             curvature: 0.0,
             slider: None,
+            lines: Vec::new(),
         };
+        t.lines = t.edge_lines(s);
         // Worked out now: once a live chamfer is applied the body's edges are numbered anew.
         t.sides = t.sides(s);
         Some(t)
+    }
+
+    /// The tool's edges as drawn on `s`'s model (the one before the step).
+    pub fn edge_lines(&self, s: &Session) -> Vec<Vec<DVec3>> {
+        let Some(b) = s.doc.body(self.body) else { return Vec::new() };
+        b.mesh
+            .edge_ids
+            .iter()
+            .zip(&b.mesh.edges)
+            .filter(|(e, _)| self.edges.contains(e))
+            .map(|(_, line)| line.iter().map(|p| v3(*p)).collect())
+            .collect()
     }
 
     /// A Two-Distance chamfer whose second distance starts at `d2`; `None` for an edge without two faces.

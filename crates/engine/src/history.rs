@@ -813,6 +813,45 @@ impl Session {
         Some(after.bodies.iter().filter(|b| !before.iter().any(|m| std::sync::Arc::ptr_eq(m, &b.mesh))).map(|b| b.mesh.clone()).collect())
     }
 
+    /// What the step at `index` took away (#118): each body it changed, as it was before minus as it is after (a
+    /// chamfer's sliver, a cut's hole). Moves and copies take nothing away; `None` when the models after each step
+    /// aren't kept for this history as it is, or a body is too big to work out quickly.
+    pub fn step_removed(&self, index: usize) -> Option<Vec<std::sync::Arc<shapecraft_kernel::Mesh>>> {
+        const MOVES: &[&str] = &["move", "rotate", "translate", "scale", "align", "mirror", "pattern", "circular_pattern", "transform"];
+        let steps = &self.doc.history;
+        if index == 0 || index >= steps.len() || self.replayed.len() <= index {
+            return None;
+        }
+        if steps[index].entries.iter().any(|e| MOVES.iter().any(|m| e.command.starts_with(m))) {
+            return Some(Vec::new());
+        }
+        let mut key = replay_root(&self.doc);
+        for (step, kept) in steps.iter().zip(self.replayed.iter()).take(index + 1) {
+            key = step_key(key, step);
+            if key != kept.key {
+                return None;
+            }
+        }
+        let (before, after) = (&self.replayed[index - 1].doc, &self.replayed[index].doc);
+        let mut out = Vec::new();
+        for b in &before.bodies {
+            let Some(a) = after.bodies.iter().find(|a| a.id == b.id) else { continue };
+            if std::sync::Arc::ptr_eq(&a.mesh, &b.mesh) {
+                continue;
+            }
+            if b.mesh.indices.len() > 600_000 {
+                return None;
+            }
+            let Ok(gone) = self.kernel.boolean(shapecraft_kernel::BoolOp::Subtract, &b.shape, &a.shape) else { continue };
+            if let Ok(m) = self.kernel.tessellate(&gone, shapecraft_doc::project::deflection())
+                && !m.indices.is_empty()
+            {
+                out.push(std::sync::Arc::new(m));
+            }
+        }
+        Some(out)
+    }
+
     /// [`Session::related_steps`] from what [`Session::step_touches`] found for this history.
     pub fn related_among(&self, touches: &[Vec<ItemId>], bodies: &[ItemId], sketches: &[ItemId]) -> Vec<bool> {
         let steps = &self.doc.history;

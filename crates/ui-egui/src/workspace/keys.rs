@@ -30,7 +30,9 @@ impl Workspace {
         // Tab while typing a value goes to the tool's next field (a rectangle's height), not to egui's focus
         // traversal, which would hand the keyboard to some text field and swallow the rest of the value. Before
         // anything is typed it would swallow the value to come.
-        if (self.numeric.is_some() || self.takes_values())
+        // So does Tab while a selection box is dragged: it cycles the box's filter (#119), and egui moving the focus to
+        // a search field would swallow the filter keys after it.
+        if (self.numeric.is_some() || self.takes_values() || self.area.is_some())
             && ui.input(|i| i.key_pressed(egui::Key::Tab))
             && let Some(id) = ui.memory(|m| m.focused())
         {

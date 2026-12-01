@@ -112,6 +112,10 @@ msgstr "1 obrázok"
 msgid "1 item"
 msgstr "1 položka"
 
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "1 open end"
+msgstr "1 otvorený koniec"
+
 msgid "1 plane"
 msgstr "1 rovina"
 
@@ -584,9 +588,9 @@ msgstr "Automatická orientácia"
 msgid "Automatic"
 msgstr "Automaticky"
 
+#: crates/shapr/src/write.rs
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/workspace/history.rs
-#: crates/ui-egui/src/workspace/step_picks.rs
 msgid "Axis"
 msgstr "Os"
 
@@ -1059,6 +1063,10 @@ msgstr "Kruhové pole"
 msgid "Clear"
 msgstr "Vymazať"
 
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Clear Filter"
+msgstr "Zrušiť filter"
+
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Clearance"
 msgstr "Vôľa"
@@ -1383,6 +1391,7 @@ msgstr "Viditeľnosť väzieb a zamknutých kót"
 msgid "Constraint Settings"
 msgstr "Nastavenia väzieb"
 
+#: crates/shapr/src/lib.rs
 #: crates/ui-egui/src/workspace/area.rs
 msgid "Constraints"
 msgstr "Väzby"
@@ -1543,6 +1552,10 @@ msgstr "Počet"
 #: crates/ui-egui/src/report.rs
 msgid "Crash record"
 msgstr "Záznam pádu"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Crashed ShapeCraft at start · pick it to try again"
+msgstr "Pri spustení zhodil ShapeCraft · vyberte ho a skúsi sa znova"
 
 #: crates/ui-egui/src/workspace/panels/variables.rs
 #: crates/ui-egui/src/workspace/viewport/paint.rs
@@ -1759,6 +1772,18 @@ msgstr "Odstránenie plôch"
 msgid "Delete key"
 msgstr "kláves Delete"
 
+#: crates/ui-egui/src/landing.rs
+msgid "Deleted projects stay here for 30 days."
+msgstr "Odstránené projekty tu zostanú 30 dní."
+
+#: crates/ui-egui/src/landing.rs
+msgid "Deletes in 1 day"
+msgstr "Odstráni sa o 1 deň"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Deletes in {#} days"
+msgstr "Odstráni sa o {#} dní"
+
 #: crates/ui-egui/src/plugins.rs
 msgid "Describe a scene and get a picture of your model in it."
 msgstr "Opíšte scénu a dostanete obrázok svojho modelu v nej."
@@ -1793,7 +1818,7 @@ msgstr "Diagonálne"
 
 #: crates/ui-egui/src/workspace/annotate.rs
 #: crates/ui-egui/src/workspace/panels/context_menu.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Diameter"
 msgstr "Priemer"
 
@@ -1837,6 +1862,14 @@ msgstr "Zobrazovať stlačenia klávesov"
 #: crates/engine/src/history.rs
 msgid "Distance"
 msgstr "Vzdialenosť"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Distance #1"
+msgstr "Vzdialenosť č. 1"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Distance #2"
+msgstr "Vzdialenosť č. 2"
 
 #: crates/ui-egui/src/workspace/measure.rs
 msgid "Distance - 2 points"
@@ -2029,6 +2062,11 @@ msgstr "Nakreslite základňu stojana."
 msgid "Draw the bottom of the cup."
 msgstr "Nakreslite dno pohára."
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Draw thicker"
+msgstr "Kresliť hrubšie"
+
+#: crates/ui-egui/src/workspace/annotate.rs
 #: crates/ui-egui/src/workspace/drawings.rs
 msgid "Drawing"
 msgstr "Výkres"
@@ -2071,6 +2109,7 @@ msgstr "Duplikovať"
 
 #: crates/ui-egui/src/workspace/step_card.rs
 #: crates/ui-egui/src/workspace/step_picks.rs
+#: crates/ui-egui/src/workspace/viewport/snap.rs
 msgid "Edge"
 msgstr "Hrana"
 
@@ -2162,6 +2201,7 @@ msgid "Equal"
 msgstr "Rovnaké"
 
 #: crates/ui-egui/src/workspace/badges.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Equal Distance"
 msgstr "Rovnaká vzdialenosť"
 
@@ -2429,6 +2469,16 @@ msgstr "Zaoblenie zaobľuje rohy v náčrte: najprv začnite náčrt"
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Fillets always run on along tangent edges here"
 msgstr "Zaoblenia tu vždy pokračujú po dotyčnicových hranách"
+
+#: crates/ui-egui/src/workspace/history.rs
+#: crates/ui-egui/src/workspace/popover.rs
+msgid "Filter by:"
+msgstr "Filtrovať podľa:"
+
+#: crates/engine/src/cmd/sketch.rs
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "Find Open Ends"
+msgstr "Nájsť otvorené konce"
 
 #: crates/ui-egui/src/onboarding.rs
 msgid "Finger double tap"
@@ -2827,6 +2877,7 @@ msgstr "Ak sa macOS spýta, či môže ShapeCraft používať priečinok Dokumen
 msgid "Image"
 msgstr "Obrázok"
 
+#: crates/shapr/src/lib.rs
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Images"
 msgstr "Obrázky"
@@ -3017,6 +3068,10 @@ msgstr "Značka priesečníka"
 msgid "Invert Body Visibility"
 msgstr "Obrátiť viditeľnosť telies"
 
+#: crates/ui-egui/src/menubar.rs
+msgid "Invert Sketch Visibility"
+msgstr "Obrátiť viditeľnosť náčrtov"
+
 #: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Invert Visibility"
 msgstr "Obrátiť viditeľnosť"
@@ -3034,6 +3089,10 @@ msgstr "Obrátiť Y"
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Isolate"
 msgstr "Izolovať"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Isolated Items"
+msgstr "Izolované položky"
 
 #: crates/engine/src/drawing.rs
 #: crates/ui-egui/src/workspace/sheet_views.rs
@@ -3184,6 +3243,11 @@ msgstr "Jazyk"
 msgid "Language:"
 msgstr "Jazyk:"
 
+#: crates/ui-egui/src/settings.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Large"
+msgstr "Veľká"
+
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Last Selected"
 msgstr "Posledný vybraný"
@@ -3225,7 +3289,7 @@ msgstr "Doľava späť, doprava znova."
 
 #: crates/doc/src/expr.rs
 #: crates/engine/src/history.rs
-#: crates/ui-egui/src/workspace/step_card.rs
+#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Length"
 msgstr "Dĺžka"
 
@@ -3299,6 +3363,10 @@ msgstr "Lineárne"
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Linear Pattern"
 msgstr "Lineárne pole"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Lines and Points:"
+msgstr "Čiary a body:"
 
 #: crates/ui-egui/src/whats_new.rs
 msgid "Linked and unlinked copies"
@@ -3490,6 +3558,10 @@ msgstr "Merania výberu sú už pripnuté."
 msgid "Medium"
 msgstr "Stredná"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Menu Icon Size:"
+msgstr "Veľkosť ikon ponuky:"
+
 #: crates/engine/src/cmd/edit.rs
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Merge Modeling Steps"
@@ -3578,6 +3650,7 @@ msgid "Min-Max Distance"
 msgstr "Min./max. vzdialenosť"
 
 #: crates/ui-egui/src/workspace/measure.rs
+#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Minimum Distance"
 msgstr "Minimálna vzdialenosť"
 
@@ -3648,6 +3721,10 @@ msgstr "Myš alebo trackpad"
 msgid "Move Auto-orientation"
 msgstr "Automatická orientácia posunu"
 
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Move Breakpoint Here"
+msgstr "Presunúť bod prerušenia sem"
+
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Move Them"
 msgstr "Presunúť ich"
@@ -3676,6 +3753,9 @@ msgid "Move/Rotate (M)"
 msgstr "Posunúť/otočiť (M)"
 
 #: crates/ui-egui/src/landing.rs
+msgid "Moved to Recently Deleted. It stays there for 30 days"
+msgstr "Presunuté do Nedávno odstránených. Zostane tam 30 dní"
+
 msgid "Moved to {} in your projects folder"
 msgstr "Presunuté do {} v priečinku projektov"
 
@@ -3762,6 +3842,7 @@ msgstr "Nový priečinok"
 
 #: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "New Folder with Selection"
 msgstr "Nový priečinok s výberom"
 
@@ -3837,9 +3918,17 @@ msgstr "Nenašli sa žiadne cloudové úložiská (funguje aj NAS alebo ľubovo�
 msgid "No fonts found"
 msgstr "Nenašli sa žiadne písma"
 
+#: crates/ui-egui/src/workspace/history.rs
+msgid "No history step matches"
+msgstr "Žiadny krok histórie nezodpovedá"
+
 #: crates/ui-egui/src/plugins.rs
 msgid "No limits of ours"
 msgstr "Žiadne naše obmedzenia"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "No matching steps"
+msgstr "Žiadne zodpovedajúce kroky"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "No official app for Linux. Its folder from rclone or Insync can be added as a folder."
@@ -3848,6 +3937,10 @@ msgstr "Oficiálna aplikácia pre Linux neexistuje. Jej priečinok z rclone aleb
 #: crates/ui-egui/src/landing.rs
 msgid "No older versions yet. Backups keep them (Preferences ▸ Sync), once a saved copy is replaced"
 msgstr "Zatiaľ žiadne staršie verzie. Uchovávajú ich zálohy (Nastavenia ▸ Synchronizácia), keď sa uložená kópia nahradí"
+
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "No open ends"
+msgstr "Žiadne otvorené konce"
 
 #: crates/ui-egui/src/plugins.rs
 msgid "No plugins yet"
@@ -3860,6 +3953,10 @@ msgstr "Žiadne projekty"
 #: crates/ui-egui/src/landing.rs
 msgid "No projects yet"
 msgstr "Zatiaľ žiadne projekty"
+
+#: crates/ui-egui/src/landing.rs
+msgid "No recently deleted projects"
+msgstr "Žiadne nedávno odstránené projekty"
 
 #: crates/ui-egui/src/landing.rs
 msgid "No results for \"{}\""
@@ -4041,6 +4138,11 @@ msgstr "Staršie verzie"
 msgid "On"
 msgstr "Zap."
 
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "On Hover, On All Buttons"
+msgstr "Pri prejdení myšou, na všetkých tlačidlách"
+
 #: crates/ui-egui/src/setup.rs
 #: plugins/official/generative-render/src/lib.rs
 msgid "On This Computer"
@@ -4119,6 +4221,7 @@ msgstr "V Prehľadávať uvidíte, čo sa dá pridať."
 msgid "Open Download Page"
 msgstr "Otvoriť stránku na stiahnutie"
 
+#: crates/ui-egui/src/workspace/step_card.rs
 #: crates/ui-egui/src/workspace/step_picks.rs
 msgid "Open Faces"
 msgstr "Otvorené plochy"
@@ -4583,9 +4686,9 @@ msgstr "Pixely na palec; veľkosť sa uloží aj v milimetroch"
 msgid "Planar"
 msgstr "Rovinné"
 
+#: crates/shapr/src/write.rs
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/workspace/history.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
 msgid "Plane"
 msgstr "Rovina"
 
@@ -4728,6 +4831,10 @@ msgstr "Port:"
 #: crates/ui-egui/src/workspace/drawings.rs
 msgid "Portrait"
 msgstr "Na výšku"
+
+#: crates/ui-egui/src/workspace/annotate.rs
+msgid "Precision"
+msgstr "Presnosť"
 
 #: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/workspace/panels/titlebar.rs
@@ -5003,6 +5110,10 @@ msgid "Recent log"
 msgstr "Posledný záznam"
 
 #: crates/ui-egui/src/landing.rs
+msgid "Recently Deleted"
+msgstr "Nedávno odstránené"
+
+#: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/settings.rs
 msgid "Recents"
@@ -5023,6 +5134,10 @@ msgstr "Odporúčané na skutočnú prácu"
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Recommended: the best path this computer has"
 msgstr "Odporúčané: najlepšia možnosť, ktorú tento počítač má"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Recommended: the best path this computer has, except {}"
+msgstr "Odporúčané: najlepšia možnosť, ktorú tento počítač má, okrem {}"
 
 #: crates/engine/src/cmd/sketch.rs
 #: crates/ui-egui/src/menubar.rs
@@ -5152,6 +5267,10 @@ msgstr "Obnoviť a otvoriť"
 #: crates/ui-egui/src/landing.rs
 msgid "Restored to your Work Folder as {}"
 msgstr "Obnovené do pracovného priečinka ako {}"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Restored {}"
+msgstr "{} obnovený"
 
 #: crates/ui-egui/src/workspace/badges.rs
 #: crates/ui-egui/src/workspace/history.rs
@@ -5475,9 +5594,20 @@ msgstr "Hľadať"
 msgid "Search Commands"
 msgstr "Hľadať príkazy"
 
+#: crates/ui-egui/src/workspace/mod.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
+#: crates/ui-egui/src/workspace/panels/mod.rs
+msgid "Search Items"
+msgstr "Hľadať položky"
+
 #: crates/ui-egui/src/workspace/visual.rs
 msgid "Search Materials"
 msgstr "Hľadať materiály"
+
+#: crates/ui-egui/src/workspace/history.rs
+#: crates/ui-egui/src/workspace/panels/mod.rs
+msgid "Search Steps"
+msgstr "Hľadať kroky"
 
 #: crates/ui-egui/src/workspace/viewport/in_place.rs
 msgid "Search fonts"
@@ -5889,6 +6019,10 @@ msgstr "Vyberte klin"
 msgid "Select the widest edge"
 msgstr "Vyberte najširšiu hranu"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select two flat faces or planes"
+msgstr "Vyberte dve rovné plochy alebo roviny"
+
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Select..."
 msgstr "Vybrať..."
@@ -6080,6 +6214,10 @@ msgstr "ShapeCraft {} je aktuálny"
 msgid "Shared drives"
 msgstr "Zdieľané disky"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Sharp"
+msgstr "Ostrý"
+
 #: crates/ui-egui/src/workspace/drawings.rs
 #: crates/ui-egui/src/workspace/import_prefs.rs
 msgid "Sheet"
@@ -6141,6 +6279,10 @@ msgstr "Zobraziť skryté telesá"
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Show Hidden Edges"
 msgstr "Zobraziť skryté hrany"
+
+#: crates/ui-egui/src/menubar.rs
+msgid "Show Hidden Sketches"
+msgstr "Zobraziť skryté náčrty"
 
 #: crates/ui-egui/src/menubar.rs
 msgid "Show History Sidebar"
@@ -6330,6 +6472,12 @@ msgstr "Slicer"
 #: crates/ui-egui/src/workspace/keys.rs
 msgid "Slot"
 msgstr "Drážka"
+
+#: crates/ui-egui/src/app.rs
+#: crates/ui-egui/src/settings.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Small"
+msgstr "Malá"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Small and portable: the road to the browser"
@@ -6869,6 +7017,10 @@ msgstr "Verzia z druhého počítača sa teraz volá „{}“"
 msgid "The picture couldn't be saved: {}"
 msgstr "Obrázok sa nepodarilo uložiť: {}"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "The plane halfway between the two. Done keeps it; Cancel takes it back."
+msgstr "Rovina presne medzi nimi. Hotovo ju ponechá, Zrušiť ju vráti späť."
+
 #: crates/ui-egui/src/plugins.rs
 msgid "The plugin couldn't start: {}"
 msgstr "Doplnok sa nepodarilo spustiť: {}"
@@ -6961,6 +7113,7 @@ msgid "These profiles couldn't be joined. Check that they don't cross each other
 msgstr "Tieto profily sa nedali spojiť. Skontrolujte, či sa nekrížia."
 
 #: crates/engine/src/history.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Thickness"
 msgstr "Hrúbka"
 
@@ -7308,6 +7461,7 @@ msgid "Two pictures to pick from."
 msgstr "Dva obrázky na výber."
 
 #: crates/ui-egui/src/workspace/badges.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Two-Distance"
 msgstr "Dve vzdialenosti"
 
@@ -7425,6 +7579,7 @@ msgid "Up to date · backed up {}"
 msgstr "Aktuálne · zálohované {}"
 
 #: crates/ui-egui/src/plugins.rs
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Update"
 msgstr "Aktualizovať"
 
@@ -7495,6 +7650,7 @@ msgstr "Premenlivé"
 msgid "Variable-radius fillets"
 msgstr "Zaoblenia s premenným polomerom"
 
+#: crates/ui-egui/src/workspace/history.rs
 #: crates/ui-egui/src/workspace/panels/variables.rs
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Variables"
@@ -8026,6 +8182,10 @@ msgstr "so stiahnutou aktualizáciou"
 msgid "with limits"
 msgstr "s obmedzeniami"
 
+#: crates/ui-egui/src/workspace/history.rs
+msgid "your filter"
+msgstr "vášmu filtru"
+
 msgid "{#} Formats Selected"
 msgstr "Vybrané formáty: {#}"
 
@@ -8071,6 +8231,9 @@ msgstr "{#} zatiaľ nie"
 msgid "{#} of {#} modeling checks pass"
 msgstr "Prejde {#} z {#} skúšok modelovania"
 
+msgid "{#} open ends"
+msgstr "Otvorené konce: {#}"
+
 msgid "{#} pictures, kept on this computer"
 msgstr "{#} obrázkov, uložené v tomto počítači"
 
@@ -8110,6 +8273,9 @@ msgstr "{}: zrušené"
 
 msgid "{} couldn't be added"
 msgstr "{} sa nepodarilo pridať"
+
+msgid "{} crashed while ShapeCraft started last time, so it's using {} now. See Preferences ▸ ShapeCraft."
+msgstr "{} pri poslednom spustení ShapeCraftu spadol, preto sa teraz používa {}. Pozri Nastavenia ▸ ShapeCraft."
 
 msgid "{} is added."
 msgstr "{} je pridané."
@@ -8177,139 +8343,3 @@ msgstr "✓ Dátum zmeny"
 #: crates/ui-egui/src/landing.rs
 msgid "✓ Name"
 msgstr "✓ Názov"
-
-#: crates/ui-egui/src/app.rs
-msgid "{} crashed while ShapeCraft started last time, so it's using {} now. See Preferences ▸ ShapeCraft."
-msgstr "{} pri poslednom spustení ShapeCraftu spadol, preto sa teraz používa {}. Pozri Nastavenia ▸ ShapeCraft."
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Recommended: the best path this computer has, except {}"
-msgstr "Odporúčané: najlepšia možnosť, ktorú tento počítač má, okrem {}"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Crashed ShapeCraft at start · pick it to try again"
-msgstr "Pri spustení zhodil ShapeCraft · vyberte ho a skúsi sa znova"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Lines and Points:"
-msgstr "Čiary a body:"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Draw thicker"
-msgstr "Kresliť hrubšie"
-
-#: crates/ui-egui/src/menubar.rs
-msgid "Show Hidden Sketches"
-msgstr "Zobraziť skryté náčrty"
-
-#: crates/ui-egui/src/menubar.rs
-msgid "Invert Sketch Visibility"
-msgstr "Obrátiť viditeľnosť náčrtov"
-
-#: crates/ui-egui/src/workspace/panels/items.rs
-msgid "Search Items"
-msgstr "Hľadať položky"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "Search Steps"
-msgstr "Hľadať kroky"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "No matching steps"
-msgstr "Žiadne zodpovedajúce kroky"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "Move Breakpoint Here"
-msgstr "Presunúť bod prerušenia sem"
-
-#: crates/ui-egui/src/workspace/panels/context_menu.rs
-msgid "Find Open Ends"
-msgstr "Nájsť otvorené konce"
-
-#: crates/ui-egui/src/workspace/panels/context_menu.rs
-msgid "No open ends"
-msgstr "Žiadne otvorené konce"
-
-#: crates/ui-egui/src/workspace/panels/context_menu.rs
-msgid "1 open end"
-msgstr "1 otvorený koniec"
-
-#: crates/ui-egui/src/workspace/panels/context_menu.rs
-msgid "{#} open ends"
-msgstr "Otvorené konce: {#}"
-
-#: crates/ui-egui/src/workspace/step_card.rs
-msgid "Sharp"
-msgstr "Ostrý"
-
-#: crates/ui-egui/src/landing.rs
-msgid "Recently Deleted"
-msgstr "Nedávno odstránené"
-
-#: crates/ui-egui/src/landing.rs
-msgid "No recently deleted projects"
-msgstr "Žiadne nedávno odstránené projekty"
-
-#: crates/ui-egui/src/landing.rs
-msgid "Deleted projects stay here for 30 days."
-msgstr "Odstránené projekty tu zostanú 30 dní."
-
-#: crates/ui-egui/src/landing.rs
-msgid "Deletes in 1 day"
-msgstr "Odstráni sa o 1 deň"
-
-#: crates/ui-egui/src/landing.rs
-msgid "Deletes in {#} days"
-msgstr "Odstráni sa o {#} dní"
-
-#: crates/ui-egui/src/landing.rs
-msgid "Restored {}"
-msgstr "{} obnovený"
-
-#: crates/ui-egui/src/landing.rs
-msgid "Moved to Recently Deleted. It stays there for 30 days"
-msgstr "Presunuté do Nedávno odstránených. Zostane tam 30 dní"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "Filter by:"
-msgstr "Filtrovať podľa:"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "Isolated Items"
-msgstr "Izolované položky"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "No history step matches"
-msgstr "Žiadny krok histórie nezodpovedá"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "your filter"
-msgstr "vášmu filtru"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "Clear Filter"
-msgstr "Zrušiť filter"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Menu Icon Size:"
-msgstr "Veľkosť ikon ponuky:"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Small"
-msgstr "Malá"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Large"
-msgstr "Veľká"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "On Hover, On All Buttons"
-msgstr "Pri prejdení myšou, na všetkých tlačidlách"
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "The plane halfway between the two. Done keeps it; Cancel takes it back."
-msgstr "Rovina presne medzi nimi. Hotovo ju ponechá, Zrušiť ju vráti späť."
-
-#: crates/ui-egui/src/workspace/annotate.rs
-msgid "Precision"
-msgstr "Presnosť"

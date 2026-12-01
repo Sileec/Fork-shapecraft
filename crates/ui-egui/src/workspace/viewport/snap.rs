@@ -341,6 +341,12 @@ impl Workspace {
     /// A point picked in 3D: a notable point near the pointer (a body corner, an edge's middle, a round edge's
     /// center), else where the pointer meets the model.
     pub(in crate::workspace) fn snap_point(&self, c: Pos2) -> Option<DVec3> {
+        self.snap_key_point(c).or_else(|| self.pick_at(c).map(|(_, hit)| hit))
+    }
+
+    /// The real point near `c` (within 12 px): a body vertex, an edge's middle, a round edge's center, or a shown
+    /// sketch's end, corner or center. `None` off them.
+    pub(in crate::workspace) fn snap_key_point(&self, c: Pos2) -> Option<DVec3> {
         let mut best: Option<(f32, f64, DVec3)> = None;
         let eye = self.camera.eye();
         for body in self.session.doc.bodies.iter().filter(|b| self.session.doc.item_shown(b.id)) {
@@ -366,7 +372,21 @@ impl Workspace {
                 }
             }
         }
-        best.map(|(_, _, p)| p).or_else(|| self.pick_at(c).map(|(_, hit)| hit))
+        for sk in self.session.doc.sketches.iter().filter(|s| self.session.doc.item_shown(s.id)) {
+            for e in &sk.entities {
+                for q in shapecraft_doc::constraints::points(e) {
+                    let p = sk.plane.to_world(q);
+                    if let Some(s) = self.to_screen(p) {
+                        let d = (s - c).length();
+                        let depth = eye.distance(p);
+                        if d < 12.0 && best.is_none_or(|(bd, bz, _)| d < bd - 0.5 || (d <= bd + 0.5 && depth < bz)) {
+                            best = Some((d, depth, p));
+                        }
+                    }
+                }
+            }
+        }
+        best.map(|(_, _, p)| p)
     }
 
     /// Where a dragged gizmo center lands: on the model under the pointer, snapping to a face's center when near

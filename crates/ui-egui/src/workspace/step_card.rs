@@ -323,6 +323,25 @@ fn fillet_rows(f: &Fillet) -> Vec<Row> {
     ]
 }
 
+const CHAMFER_TYPES: &[(&str, &str, bool)] = &[("Equal Distance", "equal", true), ("Two-Distance", "two", true)];
+
+/// The Chamfer card (the manual's list): Edge, Type, Distance (or Distance #1 and #2), Include Tangent Edges.
+fn chamfer_rows(edges: usize, d1: f64, d2: Option<f64>) -> Vec<Row> {
+    let mut rows = vec![
+        Row::Picks("Edge", "edge", edges),
+        Row::Choice("Type", "type", if d2.is_some() { "Two-Distance" } else { "Equal Distance" }, CHAMFER_TYPES),
+    ];
+    match d2 {
+        Some(d2) => {
+            rows.push(Row::Number("Distance #1", "radius", FieldKind::Length, d1, None));
+            rows.push(Row::Number("Distance #2", "distance2", FieldKind::Length, d2, None));
+        }
+        None => rows.push(Row::Number("Distance", "radius", FieldKind::Length, d1, None)),
+    }
+    rows.push(Row::Switch("Include Tangent Edges", "tangent_edges", true));
+    rows
+}
+
 fn tool_fillet(t: &FilletTool) -> Fillet {
     Fillet {
         edges: t.edges.len().max(1),
@@ -590,6 +609,7 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
     let tool_name = match &ws.tool {
         Tool::Extrude(_) => Some("extrude"),
         Tool::Fillet(t) if !t.chamfer => Some("fillet"),
+        Tool::Fillet(_) => Some("chamfer"),
         Tool::Thread(_) => Some("thread"),
         Tool::Loft(_) => Some("loft"),
         Tool::Sweep(_) => Some("sweep"),
@@ -604,7 +624,7 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
     }
     let source = match &ws.tool {
         Tool::Extrude(t) if ws.options_menu.is_some() => Source::Tool(Box::new(t.clone())),
-        Tool::Fillet(t) if ws.options_menu.is_some() && !t.chamfer => Source::Fillet(Box::new(t.clone())),
+        Tool::Fillet(t) if ws.options_menu.is_some() => Source::Fillet(Box::new(t.clone())),
         Tool::Thread(t) if ws.options_menu.is_some() => Source::Thread(Box::new(t.clone())),
         Tool::Loft(_) if ws.options_menu.is_some() => Source::Feature("loft"),
         Tool::Sweep(_) if ws.options_menu.is_some() => Source::Feature("sweep"),
@@ -623,6 +643,9 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
         Source::Tool(t) => {
             let (rows, sub) = extrude_rows(&tool_extrude(ws, t));
             ("Extrude".to_string(), rows, sub)
+        }
+        Source::Fillet(t) if t.chamfer => {
+            ("Chamfer".to_string(), chamfer_rows(t.edges.len().max(1), t.radius, t.two.as_ref().map(|d| d.d2)), String::new())
         }
         Source::Fillet(t) => ("Fillet".to_string(), fillet_rows(&tool_fillet(t)), String::new()),
         Source::Thread(t) => ("Thread".to_string(), thread_rows(&tool_thread(t)), String::new()),
@@ -1204,6 +1227,15 @@ fn apply(ws: &mut Workspace, source: Source, key: &'static str, value: Value) {
                     ws.variants.insert("Fillet Continuity".into(), usize::from(t.g2));
                 }
                 "radius" => t.radius = value.as_f64().unwrap_or(t.radius).max(0.0),
+                "type" => {
+                    let two = value.as_str() == Some("two");
+                    t.two = if two { t.two.clone().or_else(|| t.two_distance(t.radius)) } else { None };
+                }
+                "distance2" => {
+                    if let (Some(d), Some(v)) = (t.two.as_mut(), value.as_f64()) {
+                        d.d2 = v.max(0.0);
+                    }
+                }
                 "curvature" => t.curvature = value.as_f64().unwrap_or(t.curvature).clamp(-1.0, 1.0),
                 _ => return,
             }
@@ -1263,6 +1295,7 @@ fn apply(ws: &mut Workspace, source: Source, key: &'static str, value: Value) {
             if t.through_all && t.distance.abs() < 1e-9 {
                 t.distance = -1.0;
             }
+            t.through_len = if t.through_all { t.reach_through(&ws.session) } else { None };
             ws.tool = Tool::Extrude(t.clone());
             if t.distance.abs() > 1e-9 && t.picking.is_none() {
                 ws.apply_extrude(&t);

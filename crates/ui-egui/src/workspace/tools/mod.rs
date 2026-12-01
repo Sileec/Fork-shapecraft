@@ -154,6 +154,9 @@ pub enum Tool {
     EdgePlane(EdgePlaneTool),
     /// Plane - Midplane (between two flat faces or planes): made at once, held until Done; Cancel takes it back.
     Midplane,
+    /// Plane - Midplane started with fewer than two faces picked: faces or planes are picked here, and the plane comes
+    /// up once there are two.
+    MidplanePick,
     /// Offset Edge on a body edge (347–350): an arrow into each flat face beside the edge; the copy goes into a
     /// new sketch on the face pulled into, on Done.
     BodyEdgeOffset(BodyEdgeOffsetTool),
@@ -1310,6 +1313,8 @@ pub struct ExtrudeTool {
     /// The Extrude card's settings (s16-005): Sides ▸ Symmetric, Extent ▸ Through All, Start ▸ Offset, Result.
     pub symmetric: bool,
     pub through_all: bool,
+    /// How far Through All reaches (to the far side of everything shown), for drawing it; worked out when applied.
+    pub through_len: Option<f64>,
     pub start_offset: Option<f64>,
     pub result: &'static str,
     /// Extent ▸ To Object: the flat face or plane it extrudes up to ({"body","face"} or {"plane"}).
@@ -1344,6 +1349,8 @@ pub struct FilletTool {
     pub curvature: f64,
     /// The profile slider's knob being dragged: where the drag began and the curvature then.
     pub slider: Option<(egui::Pos2, f64)>,
+    /// The picked edges where they were before the step, drawn picked while it's live (as observed).
+    pub lines: Vec<Vec<DVec3>>,
 }
 
 /// The second side of a Two-Distance chamfer: each distance has its own arrow lying on its face.
@@ -1420,7 +1427,7 @@ impl Tool {
             Tool::RotateAxis(_) | Tool::CircularPattern(_) => true,
             Tool::EdgePlane(t) => t.through,
             Tool::BodyEdgeOffset(_) => true,
-            Tool::Midplane => false,
+            Tool::Midplane | Tool::MidplanePick => false,
             Tool::Boolean(_) => false,
             Tool::OffsetFace(_) | Tool::Scale(_) | Tool::OffsetEdge(_) | Tool::OffsetPlane(_) => true,
             Tool::Thread(_) => true,
@@ -1448,6 +1455,7 @@ impl Tool {
         Some(match self {
             Tool::Idle => return None,
             Tool::Midplane => ("Plane - Midplane", "The plane halfway between the two. Done keeps it; Cancel takes it back."),
+            Tool::MidplanePick => ("Plane - Midplane", "Select two flat faces or planes"),
             // While choosing a plane the banner explains the tool waiting for it (the caller asks that tool).
             Tool::PickPlane { .. } => return None,
             Tool::Line { .. } => {

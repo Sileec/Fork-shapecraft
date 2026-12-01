@@ -287,12 +287,20 @@ impl Workspace {
             }
             UiAction::Screenshot => self.wants_capture = true,
             UiAction::GenerativeRender => self.generative_render(),
+            // Tool first (fewer than two picked): it waits for the faces, so a face click doesn't start Extrude (#117).
+            UiAction::Midplane if self.session.selection.len() < 2 => {
+                self.session.selection.retain(|p| matches!(p, Pick::Face { .. } | Pick::Plane { .. }));
+                self.tool = Tool::MidplanePick;
+            }
             UiAction::Midplane => {
                 let picks = self.session.selection.clone();
                 if self.run_live("midplane", json!({}), false) {
                     // The faces stay picked while the new plane waits for Done.
                     self.session.selection = picks;
                     self.tool = Tool::Midplane;
+                } else if matches!(self.tool, Tool::MidplanePick) {
+                    // Two that make no plane: the last one goes, the first stays picked.
+                    self.session.selection.pop();
                 }
             }
             UiAction::ShotGrid => self.settings.shot_grid = !self.settings.shot_grid,

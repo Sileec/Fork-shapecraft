@@ -908,3 +908,36 @@ fn horizontal_vertical_lines_up_two_points() {
     let pt = |e: u32, i: u32| shapecraft_doc::constraints::points(&sk.entities[e as usize])[i as usize];
     assert!((pt(2, 1).x - pt(3, 1).x).abs() < 1e-6, "one above the other: {:?}", sk.entities);
 }
+
+/// Coincident with picked points (#114): two points meet; a point and a line put the point on the line; a point and a
+/// circle put it on the circle. Midpoint takes a point and a line.
+#[test]
+fn coincident_and_midpoint_take_picked_points() {
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("line", &json!({"a": [0, 0], "b": [5, 1]})).unwrap();
+    s.execute("line", &json!({"a": [12, 3], "b": [14, 9]})).unwrap();
+    s.execute("line", &json!({"a": [0, 20], "b": [20, 20]})).unwrap();
+    s.execute("circle", &json!({"center": [40, 0], "radius": 5})).unwrap();
+    s.execute("line", &json!({"a": [50, 3], "b": [60, 9]})).unwrap();
+    let id = s.active_sketch.unwrap();
+    let pt =
+        |s: &Session, e: u32, i: u32| shapecraft_doc::constraints::points(&s.active_sketch().unwrap().entities[e as usize])[i as usize];
+    // Two points.
+    s.selection = vec![Pick::SketchPoint { sketch: id, entity: 0, index: 1 }, Pick::SketchPoint { sketch: id, entity: 1, index: 0 }];
+    s.execute("constrain", &json!({"kind": "coincident"})).unwrap();
+    assert!((pt(&s, 0, 1) - pt(&s, 1, 0)).length() < 1e-6);
+    // A point onto a line: it lands at y = 20.
+    s.selection = vec![Pick::SketchPoint { sketch: id, entity: 1, index: 1 }, Pick::SketchEntity { sketch: id, entity: 2 }];
+    s.execute("constrain", &json!({"kind": "coincident"})).unwrap();
+    assert!((pt(&s, 1, 1).y - 20.0).abs() < 1e-6, "{:?}", pt(&s, 1, 1));
+    // A point onto a circle (picked line first, point second works too).
+    s.selection = vec![Pick::SketchEntity { sketch: id, entity: 3 }, Pick::SketchPoint { sketch: id, entity: 4, index: 0 }];
+    s.execute("constrain", &json!({"kind": "coincident"})).unwrap();
+    assert!((pt(&s, 4, 0).distance(glam::DVec2::new(40.0, 0.0)) - 5.0).abs() < 1e-6, "{:?}", pt(&s, 4, 0));
+    // Midpoint: the far end of the last line goes to the middle of the long line.
+    s.selection = vec![Pick::SketchPoint { sketch: id, entity: 4, index: 1 }, Pick::SketchEntity { sketch: id, entity: 2 }];
+    s.execute("constrain", &json!({"kind": "midpoint"})).unwrap();
+    let mid = (pt(&s, 2, 0) + pt(&s, 2, 1)) / 2.0;
+    assert!((pt(&s, 4, 1) - mid).length() < 1e-6, "{:?} vs {mid:?}", pt(&s, 4, 1));
+}

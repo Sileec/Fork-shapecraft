@@ -15,12 +15,24 @@ use crate::workspace::tools::Tool;
 pub(in crate::workspace) const UNDO_FLASH_S: f64 = 0.7;
 const UNDO_FLASH_PEAK: f32 = 0.55;
 const UNDO_FLASH_COLOR: Rgba = Rgba(0x9c, 0xc4, 0xff, 255);
+/// A hovered History step's faces: matched to the reference's look (faces × about 0.77 / 0.84 / 0.73).
+const STEP_TINT: Rgba = Rgba(12, 60, 0, 70);
 
 impl Workspace {
     pub(super) fn overlays(&self) -> Vec<Overlay> {
         let mut out = Vec::new();
         // A History step under the pointer: what it made, as it was then, tinted green over everything (as observed).
-        if let Some((step, seen)) = self.history.hovered
+        // A step that took material away (a fillet, a cut): the faces it made green, what it took a dark see-through
+        // ghost (as observed; #118).
+        let look = self.history.hovered.and_then(|(step, _)| {
+            self.history.removed.as_ref().filter(|(s, r, l)| *s == step && *r == self.session.revision && !l.gone.is_empty())
+        });
+        if let (Some((_, seen)), Some((_, _, look))) = (self.history.hovered, look)
+            && self.now - seen < 0.1
+        {
+            out.push(Overlay::Fill { tris: look.gone.clone(), color: Rgba::hex(0x000000).with_alpha(45) });
+            out.push(Overlay::Fill { tris: look.made.clone(), color: STEP_TINT });
+        } else if let Some((step, seen)) = self.history.hovered
             && self.now - seen < 0.1
             && let Some(meshes) = self.session.step_result(step).or_else(|| self.history.touched_now(step, &self.session.doc))
         {
@@ -34,7 +46,7 @@ impl Workspace {
                     }
                 }
             }
-            out.push(Overlay::Fill { tris, color: Rgba::hex(0x002300).with_alpha(56) });
+            out.push(Overlay::Fill { tris, color: STEP_TINT });
         }
         // Profile ▸ Edit...: the sketch's regions, the picked ones lit.
         if let Some((_, sketch, regions)) = &self.profile_edit
@@ -396,10 +408,27 @@ impl Workspace {
                 out.push(Overlay::Dot { p: pl.to_world(p), color: Rgba::hex(0x8b5cf6), size: if corner { 6.0 } else { 4.0 } });
             }
         }
+        // A live Fillet or Chamfer: its edges stay drawn picked where they were.
+        if let Tool::Fillet(t) = &self.tool
+            && self.is_live()
+        {
+            for line in &t.lines {
+                for w in line.windows(2) {
+                    out.push(Overlay::Line { a: w[0], b: w[1], color: Rgba::hex(0x1db3dc), width: 2.0 });
+                }
+            }
+        }
         if let Tool::Plane3 { points } | Tool::Axis2 { points } = &self.tool {
             for p in points {
                 out.push(Overlay::Dot { p: *p, color: Rgba::hex(0x2e68ff), size: 9.0 });
             }
+        }
+        // The real point a click would take (#117): a ringed dot, so an end point reads as one.
+        if matches!(self.tool, Tool::Plane3 { .. } | Tool::Axis2 { .. } | Tool::PointPlane { base: Some(_), .. })
+            && let Some(at) = self.cursor.and_then(|c| self.snap_key_point(c))
+        {
+            out.push(Overlay::Dot { p: at, color: Rgba::hex(0xffffff), size: 11.0 });
+            out.push(Overlay::Dot { p: at, color: Rgba::hex(0x2e68ff), size: 7.0 });
         }
         // Text: the letters as they're typed.
         // Offset Edge on a region: the region outlined in orange instead of filled (s11-075).

@@ -44,6 +44,73 @@ pub struct HistoryUi {
     filter_menu: Option<egui::Pos2>,
     /// The step under the pointer, and the frame that saw it: the view shows what that step made.
     pub hovered: Option<(usize, f64)>,
+    /// What the hovered step took away, worked out once per step and model: (step, revision, pieces).
+    pub(crate) removed: Option<(usize, u64, StepLook)>,
+}
+
+/// How a hovered step that took material away is shown (as observed): the faces it made green, what it took a
+/// dark see-through ghost.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct StepLook {
+    pub made: Vec<[glam::DVec3; 3]>,
+    pub gone: Vec<[glam::DVec3; 3]>,
+}
+
+fn triangles(m: &shapecraft_kernel::Mesh) -> impl Iterator<Item = (usize, [glam::DVec3; 3])> + '_ {
+    let at = |i: u32| m.positions.get(i as usize).map(|p| glam::DVec3::new(f64::from(p[0]), f64::from(p[1]), f64::from(p[2])));
+    m.indices.as_chunks::<3>().0.iter().enumerate().filter_map(move |(k, t)| Some((k, [at(t[0])?, at(t[1])?, at(t[2])?])))
+}
+
+/// The closest distance from `p` to triangle `t`.
+fn to_triangle(p: glam::DVec3, t: &[glam::DVec3; 3]) -> f64 {
+    let [a, b, c] = *t;
+    let (ab, ac, ap) = (b - a, c - a, p - a);
+    let n = ab.cross(ac);
+    if n.length_squared() < 1e-24 {
+        return a.distance(p).min(b.distance(p)).min(c.distance(p));
+    }
+    // Inside the triangle seen along its normal: the distance to its plane.
+    let inside = [(a, b), (b, c), (c, a)].iter().all(|(u, v)| (*v - *u).cross(p - *u).dot(n) >= 0.0);
+    if inside {
+        return (ap.dot(n) / n.length()).abs();
+    }
+    let seg = |u: glam::DVec3, v: glam::DVec3| {
+        let d = v - u;
+        let s = ((p - u).dot(d) / d.length_squared().max(1e-24)).clamp(0.0, 1.0);
+        (u + d * s).distance(p)
+    };
+    seg(a, b).min(seg(b, c)).min(seg(c, a))
+}
+
+/// What a step took away, and the faces of its result that lie on that (the ones it made). `None` when it took
+/// nothing away, so the step's whole result is shown.
+pub(crate) fn step_look(s: &shapecraft_engine::Session, step: usize) -> Option<StepLook> {
+    let removed = s.step_removed(step)?;
+    let gone: Vec<[glam::DVec3; 3]> = removed.iter().flat_map(|m| triangles(m).map(|(_, t)| t)).collect();
+    if gone.is_empty() {
+        return None;
+    }
+    let (lo, hi) =
+        gone.iter().flatten().fold((glam::DVec3::splat(f64::MAX), glam::DVec3::splat(f64::MIN)), |(l, h), p| (l.min(*p), h.max(*p)));
+    let tol = (hi - lo).length() * 1e-3 + 1e-5;
+    let mut made = Vec::new();
+    for m in s.step_result(step).unwrap_or_default() {
+        // One sample per face: its largest triangle's middle.
+        let mut best: std::collections::HashMap<u32, (f64, glam::DVec3)> = std::collections::HashMap::new();
+        for (k, t) in triangles(&m) {
+            let face = m.triangle_faces.get(k).copied().unwrap_or(u32::MAX);
+            let area = (t[1] - t[0]).cross(t[2] - t[0]).length();
+            let mid = (t[0] + t[1] + t[2]) / 3.0;
+            let e = best.entry(face).or_insert((area, mid));
+            if area > e.0 {
+                *e = (area, mid);
+            }
+        }
+        let new: std::collections::HashSet<u32> =
+            best.into_iter().filter(|(_, (_, mid))| gone.iter().any(|t| to_triangle(*mid, t) < tol)).map(|(f, _)| f).collect();
+        made.extend(triangles(&m).filter(|(k, _)| m.triangle_faces.get(*k).is_some_and(|f| new.contains(f))).map(|(_, t)| t));
+    }
+    Some(StepLook { made, gone })
 }
 
 impl HistoryUi {
@@ -645,6 +712,11 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         let hovered = (resp.hovered() || ui.rect_contains_pointer(row)) && !locked && !ws.history.bp_drag;
         if hovered && !future && !step.suppressed && step.error.is_none() {
             ws.history.hovered = Some((i, ws.now));
+            let rev = ws.session.revision;
+            if ws.history.removed.as_ref().is_none_or(|(s, r, _)| *s != i || *r != rev) {
+                let look = step_look(&ws.session, i).unwrap_or_default();
+                ws.history.removed = Some((i, rev, look));
+            }
             if ws.session.step_result(i).is_none() {
                 touches_found(ws, ui.ctx());
             }

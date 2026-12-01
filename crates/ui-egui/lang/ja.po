@@ -112,6 +112,10 @@ msgstr "1個の画像"
 msgid "1 item"
 msgstr "1個の項目"
 
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "1 open end"
+msgstr "開いた端点 1 個"
+
 msgid "1 plane"
 msgstr "1個の平面"
 
@@ -584,9 +588,9 @@ msgstr "自動方向"
 msgid "Automatic"
 msgstr "自動"
 
+#: crates/shapr/src/write.rs
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/workspace/history.rs
-#: crates/ui-egui/src/workspace/step_picks.rs
 msgid "Axis"
 msgstr "軸"
 
@@ -1059,6 +1063,10 @@ msgstr "円形パターン"
 msgid "Clear"
 msgstr "消去"
 
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Clear Filter"
+msgstr "フィルタを解除"
+
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Clearance"
 msgstr "すきま"
@@ -1383,6 +1391,7 @@ msgstr "拘束と固定寸法の表示"
 msgid "Constraint Settings"
 msgstr "拘束設定"
 
+#: crates/shapr/src/lib.rs
 #: crates/ui-egui/src/workspace/area.rs
 msgid "Constraints"
 msgstr "拘束"
@@ -1543,6 +1552,10 @@ msgstr "数"
 #: crates/ui-egui/src/report.rs
 msgid "Crash record"
 msgstr "クラッシュ記録"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Crashed ShapeCraft at start · pick it to try again"
+msgstr "起動時に ShapeCraft がクラッシュしました · 選ぶともう一度試します"
 
 #: crates/ui-egui/src/workspace/panels/variables.rs
 #: crates/ui-egui/src/workspace/viewport/paint.rs
@@ -1759,6 +1772,18 @@ msgstr "面の削除"
 msgid "Delete key"
 msgstr "Deleteキー"
 
+#: crates/ui-egui/src/landing.rs
+msgid "Deleted projects stay here for 30 days."
+msgstr "削除したプロジェクトはここに30日間保管されます。"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Deletes in 1 day"
+msgstr "1日後に削除"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Deletes in {#} days"
+msgstr "{#}日後に削除"
+
 #: crates/ui-egui/src/plugins.rs
 msgid "Describe a scene and get a picture of your model in it."
 msgstr "シーンを説明すると、その中のモデルの画像ができます。"
@@ -1793,7 +1818,7 @@ msgstr "対角線"
 
 #: crates/ui-egui/src/workspace/annotate.rs
 #: crates/ui-egui/src/workspace/panels/context_menu.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Diameter"
 msgstr "直径"
 
@@ -1837,6 +1862,14 @@ msgstr "キー操作を表示"
 #: crates/engine/src/history.rs
 msgid "Distance"
 msgstr "距離"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Distance #1"
+msgstr "距離 #1"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Distance #2"
+msgstr "距離 #2"
 
 #: crates/ui-egui/src/workspace/measure.rs
 msgid "Distance - 2 points"
@@ -2029,6 +2062,11 @@ msgstr "スタンドの土台を描きましょう。"
 msgid "Draw the bottom of the cup."
 msgstr "カップの底を描きましょう。"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Draw thicker"
+msgstr "太く表示"
+
+#: crates/ui-egui/src/workspace/annotate.rs
 #: crates/ui-egui/src/workspace/drawings.rs
 msgid "Drawing"
 msgstr "図面"
@@ -2071,6 +2109,7 @@ msgstr "複製"
 
 #: crates/ui-egui/src/workspace/step_card.rs
 #: crates/ui-egui/src/workspace/step_picks.rs
+#: crates/ui-egui/src/workspace/viewport/snap.rs
 msgid "Edge"
 msgstr "エッジ"
 
@@ -2162,6 +2201,7 @@ msgid "Equal"
 msgstr "等しい"
 
 #: crates/ui-egui/src/workspace/badges.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Equal Distance"
 msgstr "等距離"
 
@@ -2429,6 +2469,16 @@ msgstr "フィレットはスケッチ内の角を丸めます。先にスケッ
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Fillets always run on along tangent edges here"
 msgstr "ここではフィレットは常に接するエッジへ続きます"
+
+#: crates/ui-egui/src/workspace/history.rs
+#: crates/ui-egui/src/workspace/popover.rs
+msgid "Filter by:"
+msgstr "フィルタ:"
+
+#: crates/engine/src/cmd/sketch.rs
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "Find Open Ends"
+msgstr "開いた端点を探す"
 
 #: crates/ui-egui/src/onboarding.rs
 msgid "Finger double tap"
@@ -2827,6 +2877,7 @@ msgstr "macOSが書類フォルダの使用許可を求めたら「許可」を�
 msgid "Image"
 msgstr "画像"
 
+#: crates/shapr/src/lib.rs
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Images"
 msgstr "画像"
@@ -3017,6 +3068,10 @@ msgstr "交差マーク"
 msgid "Invert Body Visibility"
 msgstr "ボディの表示を反転"
 
+#: crates/ui-egui/src/menubar.rs
+msgid "Invert Sketch Visibility"
+msgstr "スケッチの表示を反転"
+
 #: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Invert Visibility"
 msgstr "表示を反転"
@@ -3034,6 +3089,10 @@ msgstr "Yを反転"
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Isolate"
 msgstr "分離表示"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Isolated Items"
+msgstr "分離した項目"
 
 #: crates/engine/src/drawing.rs
 #: crates/ui-egui/src/workspace/sheet_views.rs
@@ -3184,6 +3243,11 @@ msgstr "言語"
 msgid "Language:"
 msgstr "言語："
 
+#: crates/ui-egui/src/settings.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Large"
+msgstr "大"
+
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Last Selected"
 msgstr "最後に選択"
@@ -3225,7 +3289,7 @@ msgstr "左で元に戻し、右でやり直します。"
 
 #: crates/doc/src/expr.rs
 #: crates/engine/src/history.rs
-#: crates/ui-egui/src/workspace/step_card.rs
+#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Length"
 msgstr "長さ"
 
@@ -3299,6 +3363,10 @@ msgstr "リニア"
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Linear Pattern"
 msgstr "直線パターン"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Lines and Points:"
+msgstr "線と点:"
 
 #: crates/ui-egui/src/whats_new.rs
 msgid "Linked and unlinked copies"
@@ -3490,6 +3558,10 @@ msgstr "選択した測定はすでにピン留めされています。"
 msgid "Medium"
 msgstr "中"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Menu Icon Size:"
+msgstr "メニューアイコンのサイズ:"
+
 #: crates/engine/src/cmd/edit.rs
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Merge Modeling Steps"
@@ -3578,6 +3650,7 @@ msgid "Min-Max Distance"
 msgstr "最小-最大距離"
 
 #: crates/ui-egui/src/workspace/measure.rs
+#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Minimum Distance"
 msgstr "最小距離"
 
@@ -3648,6 +3721,10 @@ msgstr "マウスまたはトラックパッド"
 msgid "Move Auto-orientation"
 msgstr "移動時の自動方向"
 
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Move Breakpoint Here"
+msgstr "ブレークポイントをここに移動"
+
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Move Them"
 msgstr "移動する"
@@ -3676,6 +3753,9 @@ msgid "Move/Rotate (M)"
 msgstr "移動/回転（M）"
 
 #: crates/ui-egui/src/landing.rs
+msgid "Moved to Recently Deleted. It stays there for 30 days"
+msgstr "「最近削除した項目」に移動しました。30日間保管されます"
+
 msgid "Moved to {} in your projects folder"
 msgstr "プロジェクトフォルダの{}に移動しました"
 
@@ -3762,6 +3842,7 @@ msgstr "新規フォルダ"
 
 #: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "New Folder with Selection"
 msgstr "選択項目で新規フォルダ"
 
@@ -3837,9 +3918,17 @@ msgstr "クラウドストレージのアプリが見つかりません（NASや
 msgid "No fonts found"
 msgstr "フォントが見つかりません"
 
+#: crates/ui-egui/src/workspace/history.rs
+msgid "No history step matches"
+msgstr "一致する履歴ステップがありません"
+
 #: crates/ui-egui/src/plugins.rs
 msgid "No limits of ours"
 msgstr "こちらの制限はなし"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "No matching steps"
+msgstr "一致するステップはありません"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "No official app for Linux. Its folder from rclone or Insync can be added as a folder."
@@ -3848,6 +3937,10 @@ msgstr "Linux用の公式アプリはありません。rcloneやInsyncのフォ�
 #: crates/ui-egui/src/landing.rs
 msgid "No older versions yet. Backups keep them (Preferences ▸ Sync), once a saved copy is replaced"
 msgstr "以前のバージョンはまだありません。保存したコピーが置き換わるとバックアップ（環境設定 ▸ 同期）に残ります"
+
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "No open ends"
+msgstr "開いた端点はありません"
 
 #: crates/ui-egui/src/plugins.rs
 msgid "No plugins yet"
@@ -3860,6 +3953,10 @@ msgstr "プロジェクトなし"
 #: crates/ui-egui/src/landing.rs
 msgid "No projects yet"
 msgstr "プロジェクトはまだありません"
+
+#: crates/ui-egui/src/landing.rs
+msgid "No recently deleted projects"
+msgstr "最近削除したプロジェクトはありません"
 
 #: crates/ui-egui/src/landing.rs
 msgid "No results for \"{}\""
@@ -4041,6 +4138,11 @@ msgstr "以前のバージョン"
 msgid "On"
 msgstr "オン"
 
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "On Hover, On All Buttons"
+msgstr "ホバー時、すべてのボタン"
+
 #: crates/ui-egui/src/setup.rs
 #: plugins/official/generative-render/src/lib.rs
 msgid "On This Computer"
@@ -4119,6 +4221,7 @@ msgstr "「一覧を見る」を開くと、追加できるものが見られま
 msgid "Open Download Page"
 msgstr "ダウンロードページを開く"
 
+#: crates/ui-egui/src/workspace/step_card.rs
 #: crates/ui-egui/src/workspace/step_picks.rs
 msgid "Open Faces"
 msgstr "開く面"
@@ -4583,9 +4686,9 @@ msgstr "1インチあたりのピクセル数。サイズはミリメートル�
 msgid "Planar"
 msgstr "平面"
 
+#: crates/shapr/src/write.rs
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/workspace/history.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
 msgid "Plane"
 msgstr "平面"
 
@@ -4728,6 +4831,10 @@ msgstr "ポート："
 #: crates/ui-egui/src/workspace/drawings.rs
 msgid "Portrait"
 msgstr "縦"
+
+#: crates/ui-egui/src/workspace/annotate.rs
+msgid "Precision"
+msgstr "精度"
 
 #: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/workspace/panels/titlebar.rs
@@ -5003,6 +5110,10 @@ msgid "Recent log"
 msgstr "最近のログ"
 
 #: crates/ui-egui/src/landing.rs
+msgid "Recently Deleted"
+msgstr "最近削除した項目"
+
+#: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/settings.rs
 msgid "Recents"
@@ -5023,6 +5134,10 @@ msgstr "実際の作業におすすめ"
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Recommended: the best path this computer has"
 msgstr "おすすめ：このコンピュータで最良の方法"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Recommended: the best path this computer has, except {}"
+msgstr "おすすめ：このコンピュータで最良の方法（{} を除く）"
 
 #: crates/engine/src/cmd/sketch.rs
 #: crates/ui-egui/src/menubar.rs
@@ -5152,6 +5267,10 @@ msgstr "復元して開く"
 #: crates/ui-egui/src/landing.rs
 msgid "Restored to your Work Folder as {}"
 msgstr "{}としてワークフォルダに復元しました"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Restored {}"
+msgstr "{} を復元しました"
 
 #: crates/ui-egui/src/workspace/badges.rs
 #: crates/ui-egui/src/workspace/history.rs
@@ -5475,9 +5594,20 @@ msgstr "検索"
 msgid "Search Commands"
 msgstr "コマンドを検索"
 
+#: crates/ui-egui/src/workspace/mod.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
+#: crates/ui-egui/src/workspace/panels/mod.rs
+msgid "Search Items"
+msgstr "アイテムを検索"
+
 #: crates/ui-egui/src/workspace/visual.rs
 msgid "Search Materials"
 msgstr "マテリアルを検索"
+
+#: crates/ui-egui/src/workspace/history.rs
+#: crates/ui-egui/src/workspace/panels/mod.rs
+msgid "Search Steps"
+msgstr "ステップを検索"
 
 #: crates/ui-egui/src/workspace/viewport/in_place.rs
 msgid "Search fonts"
@@ -5889,6 +6019,10 @@ msgstr "くさびを選択"
 msgid "Select the widest edge"
 msgstr "いちばん広いエッジを選択"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select two flat faces or planes"
+msgstr "平らな面または平面を2つ選択"
+
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Select..."
 msgstr "選択..."
@@ -6080,6 +6214,10 @@ msgstr "ShapeCraft {}は最新です"
 msgid "Shared drives"
 msgstr "共有ドライブ"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Sharp"
+msgstr "シャープ"
+
 #: crates/ui-egui/src/workspace/drawings.rs
 #: crates/ui-egui/src/workspace/import_prefs.rs
 msgid "Sheet"
@@ -6141,6 +6279,10 @@ msgstr "非表示のボディを表示"
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Show Hidden Edges"
 msgstr "隠れたエッジを表示"
+
+#: crates/ui-egui/src/menubar.rs
+msgid "Show Hidden Sketches"
+msgstr "非表示のスケッチを表示"
 
 #: crates/ui-egui/src/menubar.rs
 msgid "Show History Sidebar"
@@ -6330,6 +6472,12 @@ msgstr "スライサー"
 #: crates/ui-egui/src/workspace/keys.rs
 msgid "Slot"
 msgstr "スロット"
+
+#: crates/ui-egui/src/app.rs
+#: crates/ui-egui/src/settings.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Small"
+msgstr "小"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Small and portable: the road to the browser"
@@ -6869,6 +7017,10 @@ msgstr "別のコンピュータのバージョンは「{}」になりました"
 msgid "The picture couldn't be saved: {}"
 msgstr "画像を保存できませんでした：{}"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "The plane halfway between the two. Done keeps it; Cancel takes it back."
+msgstr "2つの中間の平面です。「完了」で確定、「キャンセル」で取り消します。"
+
 #: crates/ui-egui/src/plugins.rs
 msgid "The plugin couldn't start: {}"
 msgstr "プラグインを起動できませんでした：{}"
@@ -6961,6 +7113,7 @@ msgid "These profiles couldn't be joined. Check that they don't cross each other
 msgstr "これらのプロファイルをつなげませんでした。交差していないか確認してください。"
 
 #: crates/engine/src/history.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Thickness"
 msgstr "厚さ"
 
@@ -7308,6 +7461,7 @@ msgid "Two pictures to pick from."
 msgstr "2枚から選べます。"
 
 #: crates/ui-egui/src/workspace/badges.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Two-Distance"
 msgstr "2つの距離"
 
@@ -7425,6 +7579,7 @@ msgid "Up to date · backed up {}"
 msgstr "最新 · バックアップ {}"
 
 #: crates/ui-egui/src/plugins.rs
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Update"
 msgstr "更新"
 
@@ -7495,6 +7650,7 @@ msgstr "可変"
 msgid "Variable-radius fillets"
 msgstr "可変半径フィレット"
 
+#: crates/ui-egui/src/workspace/history.rs
 #: crates/ui-egui/src/workspace/panels/variables.rs
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Variables"
@@ -8026,6 +8182,10 @@ msgstr "アップデートをダウンロード済みのとき"
 msgid "with limits"
 msgstr "制限あり"
 
+#: crates/ui-egui/src/workspace/history.rs
+msgid "your filter"
+msgstr "(フィルタ条件)"
+
 msgid "{#} Formats Selected"
 msgstr "{#}個の形式を選択"
 
@@ -8071,6 +8231,9 @@ msgstr "{#}件はまだ"
 msgid "{#} of {#} modeling checks pass"
 msgstr "モデリング検査 {#} / {#} 合格"
 
+msgid "{#} open ends"
+msgstr "開いた端点 {#} 個"
+
 msgid "{#} pictures, kept on this computer"
 msgstr "{#}枚の画像、このコンピュータに保存"
 
@@ -8110,6 +8273,9 @@ msgstr "{}をキャンセルしました"
 
 msgid "{} couldn't be added"
 msgstr "{}を追加できませんでした"
+
+msgid "{} crashed while ShapeCraft started last time, so it's using {} now. See Preferences ▸ ShapeCraft."
+msgstr "前回の起動時に {} がクラッシュしたため、今は {} を使っています。環境設定 ▸ ShapeCraft を参照してください。"
 
 msgid "{} is added."
 msgstr "{}を追加しました。"
@@ -8177,139 +8343,3 @@ msgstr "✓ 変更日"
 #: crates/ui-egui/src/landing.rs
 msgid "✓ Name"
 msgstr "✓ 名前"
-
-#: crates/ui-egui/src/app.rs
-msgid "{} crashed while ShapeCraft started last time, so it's using {} now. See Preferences ▸ ShapeCraft."
-msgstr "前回の起動時に {} がクラッシュしたため、今は {} を使っています。環境設定 ▸ ShapeCraft を参照してください。"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Recommended: the best path this computer has, except {}"
-msgstr "おすすめ：このコンピュータで最良の方法（{} を除く）"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Crashed ShapeCraft at start · pick it to try again"
-msgstr "起動時に ShapeCraft がクラッシュしました · 選ぶともう一度試します"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Lines and Points:"
-msgstr "線と点:"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Draw thicker"
-msgstr "太く表示"
-
-#: crates/ui-egui/src/menubar.rs
-msgid "Show Hidden Sketches"
-msgstr "非表示のスケッチを表示"
-
-#: crates/ui-egui/src/menubar.rs
-msgid "Invert Sketch Visibility"
-msgstr "スケッチの表示を反転"
-
-#: crates/ui-egui/src/workspace/panels/items.rs
-msgid "Search Items"
-msgstr "アイテムを検索"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "Search Steps"
-msgstr "ステップを検索"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "No matching steps"
-msgstr "一致するステップはありません"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "Move Breakpoint Here"
-msgstr "ブレークポイントをここに移動"
-
-#: crates/ui-egui/src/workspace/panels/context_menu.rs
-msgid "Find Open Ends"
-msgstr "開いた端点を探す"
-
-#: crates/ui-egui/src/workspace/panels/context_menu.rs
-msgid "No open ends"
-msgstr "開いた端点はありません"
-
-#: crates/ui-egui/src/workspace/panels/context_menu.rs
-msgid "1 open end"
-msgstr "開いた端点 1 個"
-
-#: crates/ui-egui/src/workspace/panels/context_menu.rs
-msgid "{#} open ends"
-msgstr "開いた端点 {#} 個"
-
-#: crates/ui-egui/src/workspace/step_card.rs
-msgid "Sharp"
-msgstr "シャープ"
-
-#: crates/ui-egui/src/landing.rs
-msgid "Recently Deleted"
-msgstr "最近削除した項目"
-
-#: crates/ui-egui/src/landing.rs
-msgid "No recently deleted projects"
-msgstr "最近削除したプロジェクトはありません"
-
-#: crates/ui-egui/src/landing.rs
-msgid "Deleted projects stay here for 30 days."
-msgstr "削除したプロジェクトはここに30日間保管されます。"
-
-#: crates/ui-egui/src/landing.rs
-msgid "Deletes in 1 day"
-msgstr "1日後に削除"
-
-#: crates/ui-egui/src/landing.rs
-msgid "Deletes in {#} days"
-msgstr "{#}日後に削除"
-
-#: crates/ui-egui/src/landing.rs
-msgid "Restored {}"
-msgstr "{} を復元しました"
-
-#: crates/ui-egui/src/landing.rs
-msgid "Moved to Recently Deleted. It stays there for 30 days"
-msgstr "「最近削除した項目」に移動しました。30日間保管されます"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "Filter by:"
-msgstr "フィルタ:"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "Isolated Items"
-msgstr "分離した項目"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "No history step matches"
-msgstr "一致する履歴ステップがありません"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "your filter"
-msgstr "(フィルタ条件)"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "Clear Filter"
-msgstr "フィルタを解除"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Menu Icon Size:"
-msgstr "メニューアイコンのサイズ:"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Small"
-msgstr "小"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Large"
-msgstr "大"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "On Hover, On All Buttons"
-msgstr "ホバー時、すべてのボタン"
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "The plane halfway between the two. Done keeps it; Cancel takes it back."
-msgstr "2つの中間の平面です。「完了」で確定、「キャンセル」で取り消します。"
-
-#: crates/ui-egui/src/workspace/annotate.rs
-msgid "Precision"
-msgstr "精度"

@@ -112,6 +112,10 @@ msgstr "이미지 1개"
 msgid "1 item"
 msgstr "항목 1개"
 
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "1 open end"
+msgstr "열린 끝점 1개"
+
 msgid "1 plane"
 msgstr "평면 1개"
 
@@ -584,9 +588,9 @@ msgstr "자동 방향"
 msgid "Automatic"
 msgstr "자동"
 
+#: crates/shapr/src/write.rs
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/workspace/history.rs
-#: crates/ui-egui/src/workspace/step_picks.rs
 msgid "Axis"
 msgstr "축"
 
@@ -1059,6 +1063,10 @@ msgstr "원형 패턴"
 msgid "Clear"
 msgstr "지우기"
 
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Clear Filter"
+msgstr "필터 지우기"
+
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Clearance"
 msgstr "틈새"
@@ -1383,6 +1391,7 @@ msgstr "구속과 잠긴 치수 표시"
 msgid "Constraint Settings"
 msgstr "구속조건 설정"
 
+#: crates/shapr/src/lib.rs
 #: crates/ui-egui/src/workspace/area.rs
 msgid "Constraints"
 msgstr "구속"
@@ -1543,6 +1552,10 @@ msgstr "개수"
 #: crates/ui-egui/src/report.rs
 msgid "Crash record"
 msgstr "충돌 기록"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Crashed ShapeCraft at start · pick it to try again"
+msgstr "시작할 때 ShapeCraft가 충돌함 · 선택하면 다시 시도합니다"
 
 #: crates/ui-egui/src/workspace/panels/variables.rs
 #: crates/ui-egui/src/workspace/viewport/paint.rs
@@ -1759,6 +1772,18 @@ msgstr "면 삭제"
 msgid "Delete key"
 msgstr "Delete 키"
 
+#: crates/ui-egui/src/landing.rs
+msgid "Deleted projects stay here for 30 days."
+msgstr "삭제된 프로젝트는 30일 동안 여기에 보관됩니다."
+
+#: crates/ui-egui/src/landing.rs
+msgid "Deletes in 1 day"
+msgstr "1일 후 삭제"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Deletes in {#} days"
+msgstr "{#}일 후 삭제"
+
 #: crates/ui-egui/src/plugins.rs
 msgid "Describe a scene and get a picture of your model in it."
 msgstr "장면을 설명하면 그 안에 모델이 있는 그림을 얻습니다."
@@ -1793,7 +1818,7 @@ msgstr "대각선"
 
 #: crates/ui-egui/src/workspace/annotate.rs
 #: crates/ui-egui/src/workspace/panels/context_menu.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Diameter"
 msgstr "지름"
 
@@ -1837,6 +1862,14 @@ msgstr "키 입력 표시"
 #: crates/engine/src/history.rs
 msgid "Distance"
 msgstr "거리"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Distance #1"
+msgstr "거리 #1"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Distance #2"
+msgstr "거리 #2"
 
 #: crates/ui-egui/src/workspace/measure.rs
 msgid "Distance - 2 points"
@@ -2029,6 +2062,11 @@ msgstr "거치대의 받침을 그리세요."
 msgid "Draw the bottom of the cup."
 msgstr "컵의 바닥을 그리세요."
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Draw thicker"
+msgstr "더 굵게 그리기"
+
+#: crates/ui-egui/src/workspace/annotate.rs
 #: crates/ui-egui/src/workspace/drawings.rs
 msgid "Drawing"
 msgstr "도면"
@@ -2071,6 +2109,7 @@ msgstr "복제"
 
 #: crates/ui-egui/src/workspace/step_card.rs
 #: crates/ui-egui/src/workspace/step_picks.rs
+#: crates/ui-egui/src/workspace/viewport/snap.rs
 msgid "Edge"
 msgstr "에지"
 
@@ -2162,6 +2201,7 @@ msgid "Equal"
 msgstr "같음"
 
 #: crates/ui-egui/src/workspace/badges.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Equal Distance"
 msgstr "같은 거리"
 
@@ -2429,6 +2469,16 @@ msgstr "필릿은 스케치 안의 꼭짓점을 둥글게 합니다. 먼저 스�
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Fillets always run on along tangent edges here"
 msgstr "여기서 필릿은 항상 접하는 모서리로 이어집니다"
+
+#: crates/ui-egui/src/workspace/history.rs
+#: crates/ui-egui/src/workspace/popover.rs
+msgid "Filter by:"
+msgstr "필터:"
+
+#: crates/engine/src/cmd/sketch.rs
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "Find Open Ends"
+msgstr "열린 끝점 찾기"
 
 #: crates/ui-egui/src/onboarding.rs
 msgid "Finger double tap"
@@ -2827,6 +2877,7 @@ msgstr "macOS가 문서 폴더 사용을 물으면 허용을 선택하세요."
 msgid "Image"
 msgstr "이미지"
 
+#: crates/shapr/src/lib.rs
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Images"
 msgstr "이미지"
@@ -3017,6 +3068,10 @@ msgstr "교차 표시"
 msgid "Invert Body Visibility"
 msgstr "바디 표시 반전"
 
+#: crates/ui-egui/src/menubar.rs
+msgid "Invert Sketch Visibility"
+msgstr "스케치 표시 반전"
+
 #: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Invert Visibility"
 msgstr "표시 반전"
@@ -3034,6 +3089,10 @@ msgstr "Y 반전"
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Isolate"
 msgstr "분리"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Isolated Items"
+msgstr "분리된 항목"
 
 #: crates/engine/src/drawing.rs
 #: crates/ui-egui/src/workspace/sheet_views.rs
@@ -3184,6 +3243,11 @@ msgstr "언어"
 msgid "Language:"
 msgstr "언어:"
 
+#: crates/ui-egui/src/settings.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Large"
+msgstr "크게"
+
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Last Selected"
 msgstr "마지막에 선택한 것"
@@ -3225,7 +3289,7 @@ msgstr "왼쪽은 실행 취소, 오른쪽은 다시 실행."
 
 #: crates/doc/src/expr.rs
 #: crates/engine/src/history.rs
-#: crates/ui-egui/src/workspace/step_card.rs
+#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Length"
 msgstr "길이"
 
@@ -3299,6 +3363,10 @@ msgstr "선형"
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Linear Pattern"
 msgstr "선형 패턴"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Lines and Points:"
+msgstr "선과 점:"
 
 #: crates/ui-egui/src/whats_new.rs
 msgid "Linked and unlinked copies"
@@ -3490,6 +3558,10 @@ msgstr "선택한 측정값은 이미 고정되어 있습니다."
 msgid "Medium"
 msgstr "중간"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Menu Icon Size:"
+msgstr "메뉴 아이콘 크기:"
+
 #: crates/engine/src/cmd/edit.rs
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Merge Modeling Steps"
@@ -3578,6 +3650,7 @@ msgid "Min-Max Distance"
 msgstr "최소-최대 거리"
 
 #: crates/ui-egui/src/workspace/measure.rs
+#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Minimum Distance"
 msgstr "최소 거리"
 
@@ -3648,6 +3721,10 @@ msgstr "마우스 또는 트랙패드"
 msgid "Move Auto-orientation"
 msgstr "이동 시 자동 방향"
 
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Move Breakpoint Here"
+msgstr "중단점을 여기로 이동"
+
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Move Them"
 msgstr "옮기기"
@@ -3676,6 +3753,9 @@ msgid "Move/Rotate (M)"
 msgstr "이동/회전(M)"
 
 #: crates/ui-egui/src/landing.rs
+msgid "Moved to Recently Deleted. It stays there for 30 days"
+msgstr "최근 삭제된 항목으로 이동했습니다. 30일 동안 보관됩니다"
+
 msgid "Moved to {} in your projects folder"
 msgstr "프로젝트 폴더의 {}(으)로 옮겼습니다"
 
@@ -3762,6 +3842,7 @@ msgstr "새 폴더"
 
 #: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "New Folder with Selection"
 msgstr "선택 항목으로 새 폴더"
 
@@ -3837,9 +3918,17 @@ msgstr "클라우드 저장소 앱을 찾지 못했습니다(NAS나 아무 폴�
 msgid "No fonts found"
 msgstr "글꼴을 찾지 못했습니다"
 
+#: crates/ui-egui/src/workspace/history.rs
+msgid "No history step matches"
+msgstr "일치하는 기록 단계가 없습니다"
+
 #: crates/ui-egui/src/plugins.rs
 msgid "No limits of ours"
 msgstr "우리 쪽 제한 없음"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "No matching steps"
+msgstr "일치하는 단계 없음"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "No official app for Linux. Its folder from rclone or Insync can be added as a folder."
@@ -3848,6 +3937,10 @@ msgstr "Linux용 공식 앱은 없습니다. rclone이나 Insync의 폴더를 �
 #: crates/ui-egui/src/landing.rs
 msgid "No older versions yet. Backups keep them (Preferences ▸ Sync), once a saved copy is replaced"
 msgstr "아직 이전 버전이 없습니다. 저장된 사본이 바뀌면 백업이 보관합니다(환경설정 ▸ 동기화)"
+
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "No open ends"
+msgstr "열린 끝점 없음"
 
 #: crates/ui-egui/src/plugins.rs
 msgid "No plugins yet"
@@ -3860,6 +3953,10 @@ msgstr "프로젝트 없음"
 #: crates/ui-egui/src/landing.rs
 msgid "No projects yet"
 msgstr "아직 프로젝트가 없습니다"
+
+#: crates/ui-egui/src/landing.rs
+msgid "No recently deleted projects"
+msgstr "최근 삭제된 프로젝트가 없습니다"
 
 #: crates/ui-egui/src/landing.rs
 msgid "No results for \"{}\""
@@ -4041,6 +4138,11 @@ msgstr "이전 버전"
 msgid "On"
 msgstr "켬"
 
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "On Hover, On All Buttons"
+msgstr "가리킬 때, 모든 버튼"
+
 #: crates/ui-egui/src/setup.rs
 #: plugins/official/generative-render/src/lib.rs
 msgid "On This Computer"
@@ -4119,6 +4221,7 @@ msgstr "둘러보기를 열어 추가할 수 있는 것을 보세요."
 msgid "Open Download Page"
 msgstr "다운로드 페이지 열기"
 
+#: crates/ui-egui/src/workspace/step_card.rs
 #: crates/ui-egui/src/workspace/step_picks.rs
 msgid "Open Faces"
 msgstr "열린 면"
@@ -4583,9 +4686,9 @@ msgstr "인치당 픽셀 수. 크기는 밀리미터로도 저장됩니다"
 msgid "Planar"
 msgstr "평면형"
 
+#: crates/shapr/src/write.rs
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/workspace/history.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
 msgid "Plane"
 msgstr "평면"
 
@@ -4728,6 +4831,10 @@ msgstr "포트:"
 #: crates/ui-egui/src/workspace/drawings.rs
 msgid "Portrait"
 msgstr "세로"
+
+#: crates/ui-egui/src/workspace/annotate.rs
+msgid "Precision"
+msgstr "정밀도"
 
 #: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/workspace/panels/titlebar.rs
@@ -5003,6 +5110,10 @@ msgid "Recent log"
 msgstr "최근 로그"
 
 #: crates/ui-egui/src/landing.rs
+msgid "Recently Deleted"
+msgstr "최근 삭제된 항목"
+
+#: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/settings.rs
 msgid "Recents"
@@ -5023,6 +5134,10 @@ msgstr "실제 작업에 권장"
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Recommended: the best path this computer has"
 msgstr "권장: 이 컴퓨터에서 가장 좋은 방식"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Recommended: the best path this computer has, except {}"
+msgstr "권장: 이 컴퓨터에서 가장 좋은 방식, {} 제외"
 
 #: crates/engine/src/cmd/sketch.rs
 #: crates/ui-egui/src/menubar.rs
@@ -5152,6 +5267,10 @@ msgstr "복원하고 열기"
 #: crates/ui-egui/src/landing.rs
 msgid "Restored to your Work Folder as {}"
 msgstr "작업 폴더에 {}(으)로 복원했습니다"
+
+#: crates/ui-egui/src/landing.rs
+msgid "Restored {}"
+msgstr "{} 복원됨"
 
 #: crates/ui-egui/src/workspace/badges.rs
 #: crates/ui-egui/src/workspace/history.rs
@@ -5475,9 +5594,20 @@ msgstr "검색"
 msgid "Search Commands"
 msgstr "명령 검색"
 
+#: crates/ui-egui/src/workspace/mod.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
+#: crates/ui-egui/src/workspace/panels/mod.rs
+msgid "Search Items"
+msgstr "항목 검색"
+
 #: crates/ui-egui/src/workspace/visual.rs
 msgid "Search Materials"
 msgstr "재질 검색"
+
+#: crates/ui-egui/src/workspace/history.rs
+#: crates/ui-egui/src/workspace/panels/mod.rs
+msgid "Search Steps"
+msgstr "단계 검색"
 
 #: crates/ui-egui/src/workspace/viewport/in_place.rs
 msgid "Search fonts"
@@ -5889,6 +6019,10 @@ msgstr "쐐기를 선택하세요"
 msgid "Select the widest edge"
 msgstr "가장 넓은 모서리를 선택하세요"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select two flat faces or planes"
+msgstr "평평한 면 또는 평면 두 개 선택"
+
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Select..."
 msgstr "선택..."
@@ -6080,6 +6214,10 @@ msgstr "ShapeCraft {}은(는) 최신입니다"
 msgid "Shared drives"
 msgstr "공유 드라이브"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Sharp"
+msgstr "날카롭게"
+
 #: crates/ui-egui/src/workspace/drawings.rs
 #: crates/ui-egui/src/workspace/import_prefs.rs
 msgid "Sheet"
@@ -6141,6 +6279,10 @@ msgstr "숨긴 바디 표시"
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Show Hidden Edges"
 msgstr "숨은 모서리 표시"
+
+#: crates/ui-egui/src/menubar.rs
+msgid "Show Hidden Sketches"
+msgstr "숨긴 스케치 표시"
 
 #: crates/ui-egui/src/menubar.rs
 msgid "Show History Sidebar"
@@ -6330,6 +6472,12 @@ msgstr "슬라이서"
 #: crates/ui-egui/src/workspace/keys.rs
 msgid "Slot"
 msgstr "슬롯"
+
+#: crates/ui-egui/src/app.rs
+#: crates/ui-egui/src/settings.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Small"
+msgstr "작게"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Small and portable: the road to the browser"
@@ -6869,6 +7017,10 @@ msgstr "다른 컴퓨터의 버전은 이제 “{}”입니다"
 msgid "The picture couldn't be saved: {}"
 msgstr "그림을 저장하지 못했습니다: {}"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "The plane halfway between the two. Done keeps it; Cancel takes it back."
+msgstr "두 면의 중간 평면입니다. 완료하면 유지되고, 취소하면 되돌립니다."
+
 #: crates/ui-egui/src/plugins.rs
 msgid "The plugin couldn't start: {}"
 msgstr "플러그인을 시작하지 못했습니다: {}"
@@ -6961,6 +7113,7 @@ msgid "These profiles couldn't be joined. Check that they don't cross each other
 msgstr "이 프로파일들을 잇지 못했습니다. 서로 교차하지 않는지 확인하세요."
 
 #: crates/engine/src/history.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Thickness"
 msgstr "두께"
 
@@ -7308,6 +7461,7 @@ msgid "Two pictures to pick from."
 msgstr "두 장 중에서 선택."
 
 #: crates/ui-egui/src/workspace/badges.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Two-Distance"
 msgstr "두 거리"
 
@@ -7425,6 +7579,7 @@ msgid "Up to date · backed up {}"
 msgstr "최신 · {} 백업"
 
 #: crates/ui-egui/src/plugins.rs
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Update"
 msgstr "업데이트"
 
@@ -7495,6 +7650,7 @@ msgstr "가변"
 msgid "Variable-radius fillets"
 msgstr "가변 반지름 필렛"
 
+#: crates/ui-egui/src/workspace/history.rs
 #: crates/ui-egui/src/workspace/panels/variables.rs
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Variables"
@@ -8026,6 +8182,10 @@ msgstr "업데이트를 내려받은 상태에서"
 msgid "with limits"
 msgstr "제한 있음"
 
+#: crates/ui-egui/src/workspace/history.rs
+msgid "your filter"
+msgstr "(필터 조건)"
+
 msgid "{#} Formats Selected"
 msgstr "형식 {#}개 선택됨"
 
@@ -8071,6 +8231,9 @@ msgstr "{#}개 아직"
 msgid "{#} of {#} modeling checks pass"
 msgstr "모델링 검사 {#}/{#} 통과"
 
+msgid "{#} open ends"
+msgstr "열린 끝점 {#}개"
+
 msgid "{#} pictures, kept on this computer"
 msgstr "그림 {#}장, 이 컴퓨터에 보관"
 
@@ -8110,6 +8273,9 @@ msgstr "{} 취소됨"
 
 msgid "{} couldn't be added"
 msgstr "{}을(를) 추가하지 못했습니다"
+
+msgid "{} crashed while ShapeCraft started last time, so it's using {} now. See Preferences ▸ ShapeCraft."
+msgstr "지난번 ShapeCraft 시작 중 {}이(가) 충돌하여 지금은 {}을(를) 사용합니다. 환경설정 ▸ ShapeCraft를 참고하세요."
 
 msgid "{} is added."
 msgstr "{}을(를) 추가했습니다."
@@ -8177,139 +8343,3 @@ msgstr "✓ 수정일"
 #: crates/ui-egui/src/landing.rs
 msgid "✓ Name"
 msgstr "✓ 이름"
-
-#: crates/ui-egui/src/app.rs
-msgid "{} crashed while ShapeCraft started last time, so it's using {} now. See Preferences ▸ ShapeCraft."
-msgstr "지난번 ShapeCraft 시작 중 {}이(가) 충돌하여 지금은 {}을(를) 사용합니다. 환경설정 ▸ ShapeCraft를 참고하세요."
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Recommended: the best path this computer has, except {}"
-msgstr "권장: 이 컴퓨터에서 가장 좋은 방식, {} 제외"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Crashed ShapeCraft at start · pick it to try again"
-msgstr "시작할 때 ShapeCraft가 충돌함 · 선택하면 다시 시도합니다"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Lines and Points:"
-msgstr "선과 점:"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Draw thicker"
-msgstr "더 굵게 그리기"
-
-#: crates/ui-egui/src/menubar.rs
-msgid "Show Hidden Sketches"
-msgstr "숨긴 스케치 표시"
-
-#: crates/ui-egui/src/menubar.rs
-msgid "Invert Sketch Visibility"
-msgstr "스케치 표시 반전"
-
-#: crates/ui-egui/src/workspace/panels/items.rs
-msgid "Search Items"
-msgstr "항목 검색"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "Search Steps"
-msgstr "단계 검색"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "No matching steps"
-msgstr "일치하는 단계 없음"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "Move Breakpoint Here"
-msgstr "중단점을 여기로 이동"
-
-#: crates/ui-egui/src/workspace/panels/context_menu.rs
-msgid "Find Open Ends"
-msgstr "열린 끝점 찾기"
-
-#: crates/ui-egui/src/workspace/panels/context_menu.rs
-msgid "No open ends"
-msgstr "열린 끝점 없음"
-
-#: crates/ui-egui/src/workspace/panels/context_menu.rs
-msgid "1 open end"
-msgstr "열린 끝점 1개"
-
-#: crates/ui-egui/src/workspace/panels/context_menu.rs
-msgid "{#} open ends"
-msgstr "열린 끝점 {#}개"
-
-#: crates/ui-egui/src/workspace/step_card.rs
-msgid "Sharp"
-msgstr "날카롭게"
-
-#: crates/ui-egui/src/landing.rs
-msgid "Recently Deleted"
-msgstr "최근 삭제된 항목"
-
-#: crates/ui-egui/src/landing.rs
-msgid "No recently deleted projects"
-msgstr "최근 삭제된 프로젝트가 없습니다"
-
-#: crates/ui-egui/src/landing.rs
-msgid "Deleted projects stay here for 30 days."
-msgstr "삭제된 프로젝트는 30일 동안 여기에 보관됩니다."
-
-#: crates/ui-egui/src/landing.rs
-msgid "Deletes in 1 day"
-msgstr "1일 후 삭제"
-
-#: crates/ui-egui/src/landing.rs
-msgid "Deletes in {#} days"
-msgstr "{#}일 후 삭제"
-
-#: crates/ui-egui/src/landing.rs
-msgid "Restored {}"
-msgstr "{} 복원됨"
-
-#: crates/ui-egui/src/landing.rs
-msgid "Moved to Recently Deleted. It stays there for 30 days"
-msgstr "최근 삭제된 항목으로 이동했습니다. 30일 동안 보관됩니다"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "Filter by:"
-msgstr "필터:"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "Isolated Items"
-msgstr "분리된 항목"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "No history step matches"
-msgstr "일치하는 기록 단계가 없습니다"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "your filter"
-msgstr "(필터 조건)"
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "Clear Filter"
-msgstr "필터 지우기"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Menu Icon Size:"
-msgstr "메뉴 아이콘 크기:"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Small"
-msgstr "작게"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Large"
-msgstr "크게"
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "On Hover, On All Buttons"
-msgstr "가리킬 때, 모든 버튼"
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "The plane halfway between the two. Done keeps it; Cancel takes it back."
-msgstr "두 면의 중간 평면입니다. 완료하면 유지되고, 취소하면 되돌립니다."
-
-#: crates/ui-egui/src/workspace/annotate.rs
-msgid "Precision"
-msgstr "정밀도"

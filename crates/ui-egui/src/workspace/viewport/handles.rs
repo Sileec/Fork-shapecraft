@@ -308,6 +308,7 @@ impl Workspace {
             _ => None,
         };
         if let (Some((p0, v0)), Some(p)) = (start, pointer) {
+            let live = self.is_live();
             let along = (p - p0).dot(sdir) as f64 / px_per_mm.max(1e-9) * per_mm;
             let onto = self.extrude_onto(p, s0, sdir);
             let onto_offset = match &self.tool {
@@ -336,10 +337,16 @@ impl Workspace {
                         t.distance = if lost { v0 } else { snap(v0 + along) };
                     }
                 },
-                // One arrow for both, as observed: pulled into the part it rounds, pushed out it bevels.
+                // One arrow for both, as observed: pulled away from the part it rounds, pushed into it it bevels. Once
+                // made, the step stays a fillet or a chamfer (the manual: no switching within one operation).
                 Tool::Fillet(t) if t.two.is_some() => t.radius = snap(v0 + along).max(0.0),
                 Tool::Fillet(t) => {
                     let v = snap(v0 + along);
+                    let v = match (live, t.chamfer) {
+                        (true, true) => v.min(0.0),
+                        (true, false) => v.max(0.0),
+                        _ => v,
+                    };
                     t.chamfer = v < 0.0;
                     if self.pull_limit.chamfer != t.chamfer {
                         self.pull_limit = crate::workspace::PullLimit { chamfer: t.chamfer, ..Default::default() };

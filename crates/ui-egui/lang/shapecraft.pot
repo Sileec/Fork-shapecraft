@@ -111,6 +111,10 @@ msgstr ""
 msgid "1 item"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "1 open end"
+msgstr ""
+
 msgid "1 plane"
 msgstr ""
 
@@ -583,9 +587,9 @@ msgstr ""
 msgid "Automatic"
 msgstr ""
 
+#: crates/shapr/src/write.rs
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/workspace/history.rs
-#: crates/ui-egui/src/workspace/step_picks.rs
 msgid "Axis"
 msgstr ""
 
@@ -1058,6 +1062,10 @@ msgstr ""
 msgid "Clear"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Clear Filter"
+msgstr ""
+
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Clearance"
 msgstr ""
@@ -1382,6 +1390,7 @@ msgstr ""
 msgid "Constraint Settings"
 msgstr ""
 
+#: crates/shapr/src/lib.rs
 #: crates/ui-egui/src/workspace/area.rs
 msgid "Constraints"
 msgstr ""
@@ -1541,6 +1550,10 @@ msgstr ""
 
 #: crates/ui-egui/src/report.rs
 msgid "Crash record"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Crashed ShapeCraft at start · pick it to try again"
 msgstr ""
 
 #: crates/ui-egui/src/workspace/panels/variables.rs
@@ -1758,6 +1771,18 @@ msgstr ""
 msgid "Delete key"
 msgstr ""
 
+#: crates/ui-egui/src/landing.rs
+msgid "Deleted projects stay here for 30 days."
+msgstr ""
+
+#: crates/ui-egui/src/landing.rs
+msgid "Deletes in 1 day"
+msgstr ""
+
+#: crates/ui-egui/src/landing.rs
+msgid "Deletes in {#} days"
+msgstr ""
+
 #: crates/ui-egui/src/plugins.rs
 msgid "Describe a scene and get a picture of your model in it."
 msgstr ""
@@ -1792,7 +1817,7 @@ msgstr ""
 
 #: crates/ui-egui/src/workspace/annotate.rs
 #: crates/ui-egui/src/workspace/panels/context_menu.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Diameter"
 msgstr ""
 
@@ -1835,6 +1860,14 @@ msgstr ""
 #: crates/engine/src/cmd/sketch.rs
 #: crates/engine/src/history.rs
 msgid "Distance"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Distance #1"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Distance #2"
 msgstr ""
 
 #: crates/ui-egui/src/workspace/measure.rs
@@ -2028,6 +2061,11 @@ msgstr ""
 msgid "Draw the bottom of the cup."
 msgstr ""
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Draw thicker"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/annotate.rs
 #: crates/ui-egui/src/workspace/drawings.rs
 msgid "Drawing"
 msgstr ""
@@ -2070,6 +2108,7 @@ msgstr ""
 
 #: crates/ui-egui/src/workspace/step_card.rs
 #: crates/ui-egui/src/workspace/step_picks.rs
+#: crates/ui-egui/src/workspace/viewport/snap.rs
 msgid "Edge"
 msgstr ""
 
@@ -2161,6 +2200,7 @@ msgid "Equal"
 msgstr ""
 
 #: crates/ui-egui/src/workspace/badges.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Equal Distance"
 msgstr ""
 
@@ -2427,6 +2467,16 @@ msgstr ""
 
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Fillets always run on along tangent edges here"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/history.rs
+#: crates/ui-egui/src/workspace/popover.rs
+msgid "Filter by:"
+msgstr ""
+
+#: crates/engine/src/cmd/sketch.rs
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "Find Open Ends"
 msgstr ""
 
 #: crates/ui-egui/src/onboarding.rs
@@ -2826,6 +2876,7 @@ msgstr ""
 msgid "Image"
 msgstr ""
 
+#: crates/shapr/src/lib.rs
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Images"
 msgstr ""
@@ -3016,6 +3067,10 @@ msgstr ""
 msgid "Invert Body Visibility"
 msgstr ""
 
+#: crates/ui-egui/src/menubar.rs
+msgid "Invert Sketch Visibility"
+msgstr ""
+
 #: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Invert Visibility"
 msgstr ""
@@ -3032,6 +3087,10 @@ msgstr ""
 #: crates/ui-egui/src/workspace/panels/context_menu.rs
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Isolate"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Isolated Items"
 msgstr ""
 
 #: crates/engine/src/drawing.rs
@@ -3183,6 +3242,11 @@ msgstr ""
 msgid "Language:"
 msgstr ""
 
+#: crates/ui-egui/src/settings.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Large"
+msgstr ""
+
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Last Selected"
 msgstr ""
@@ -3224,7 +3288,7 @@ msgstr ""
 
 #: crates/doc/src/expr.rs
 #: crates/engine/src/history.rs
-#: crates/ui-egui/src/workspace/step_card.rs
+#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Length"
 msgstr ""
 
@@ -3297,6 +3361,10 @@ msgstr ""
 #: crates/ui-egui/src/workspace/start_tool.rs
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Linear Pattern"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Lines and Points:"
 msgstr ""
 
 #: crates/ui-egui/src/whats_new.rs
@@ -3489,6 +3557,10 @@ msgstr ""
 msgid "Medium"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Menu Icon Size:"
+msgstr ""
+
 #: crates/engine/src/cmd/edit.rs
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Merge Modeling Steps"
@@ -3577,6 +3649,7 @@ msgid "Min-Max Distance"
 msgstr ""
 
 #: crates/ui-egui/src/workspace/measure.rs
+#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Minimum Distance"
 msgstr ""
 
@@ -3647,6 +3720,10 @@ msgstr ""
 msgid "Move Auto-orientation"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Move Breakpoint Here"
+msgstr ""
+
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Move Them"
 msgstr ""
@@ -3675,6 +3752,9 @@ msgid "Move/Rotate (M)"
 msgstr ""
 
 #: crates/ui-egui/src/landing.rs
+msgid "Moved to Recently Deleted. It stays there for 30 days"
+msgstr ""
+
 msgid "Moved to {} in your projects folder"
 msgstr ""
 
@@ -3761,6 +3841,7 @@ msgstr ""
 
 #: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "New Folder with Selection"
 msgstr ""
 
@@ -3836,8 +3917,16 @@ msgstr ""
 msgid "No fonts found"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/history.rs
+msgid "No history step matches"
+msgstr ""
+
 #: crates/ui-egui/src/plugins.rs
 msgid "No limits of ours"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "No matching steps"
 msgstr ""
 
 #: crates/ui-egui/src/workspace/prefs.rs
@@ -3846,6 +3935,10 @@ msgstr ""
 
 #: crates/ui-egui/src/landing.rs
 msgid "No older versions yet. Backups keep them (Preferences ▸ Sync), once a saved copy is replaced"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "No open ends"
 msgstr ""
 
 #: crates/ui-egui/src/plugins.rs
@@ -3858,6 +3951,10 @@ msgstr ""
 
 #: crates/ui-egui/src/landing.rs
 msgid "No projects yet"
+msgstr ""
+
+#: crates/ui-egui/src/landing.rs
+msgid "No recently deleted projects"
 msgstr ""
 
 #: crates/ui-egui/src/landing.rs
@@ -4040,6 +4137,11 @@ msgstr ""
 msgid "On"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "On Hover, On All Buttons"
+msgstr ""
+
 #: crates/ui-egui/src/setup.rs
 #: plugins/official/generative-render/src/lib.rs
 msgid "On This Computer"
@@ -4118,6 +4220,7 @@ msgstr ""
 msgid "Open Download Page"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/step_card.rs
 #: crates/ui-egui/src/workspace/step_picks.rs
 msgid "Open Faces"
 msgstr ""
@@ -4582,9 +4685,9 @@ msgstr ""
 msgid "Planar"
 msgstr ""
 
+#: crates/shapr/src/write.rs
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/workspace/history.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
 msgid "Plane"
 msgstr ""
 
@@ -4726,6 +4829,10 @@ msgstr ""
 
 #: crates/ui-egui/src/workspace/drawings.rs
 msgid "Portrait"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/annotate.rs
+msgid "Precision"
 msgstr ""
 
 #: crates/ui-egui/src/landing.rs
@@ -5002,6 +5109,10 @@ msgid "Recent log"
 msgstr ""
 
 #: crates/ui-egui/src/landing.rs
+msgid "Recently Deleted"
+msgstr ""
+
+#: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/settings.rs
 msgid "Recents"
@@ -5021,6 +5132,10 @@ msgstr ""
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Recommended: the best path this computer has"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Recommended: the best path this computer has, except {}"
 msgstr ""
 
 #: crates/engine/src/cmd/sketch.rs
@@ -5150,6 +5265,10 @@ msgstr ""
 
 #: crates/ui-egui/src/landing.rs
 msgid "Restored to your Work Folder as {}"
+msgstr ""
+
+#: crates/ui-egui/src/landing.rs
+msgid "Restored {}"
 msgstr ""
 
 #: crates/ui-egui/src/workspace/badges.rs
@@ -5474,8 +5593,19 @@ msgstr ""
 msgid "Search Commands"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/mod.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
+#: crates/ui-egui/src/workspace/panels/mod.rs
+msgid "Search Items"
+msgstr ""
+
 #: crates/ui-egui/src/workspace/visual.rs
 msgid "Search Materials"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/history.rs
+#: crates/ui-egui/src/workspace/panels/mod.rs
+msgid "Search Steps"
 msgstr ""
 
 #: crates/ui-egui/src/workspace/viewport/in_place.rs
@@ -5888,6 +6018,10 @@ msgstr ""
 msgid "Select the widest edge"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select two flat faces or planes"
+msgstr ""
+
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Select..."
 msgstr ""
@@ -6079,6 +6213,10 @@ msgstr ""
 msgid "Shared drives"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Sharp"
+msgstr ""
+
 #: crates/ui-egui/src/workspace/drawings.rs
 #: crates/ui-egui/src/workspace/import_prefs.rs
 msgid "Sheet"
@@ -6139,6 +6277,10 @@ msgstr ""
 #: crates/ui-egui/src/workspace/panels/context_menu.rs
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Show Hidden Edges"
+msgstr ""
+
+#: crates/ui-egui/src/menubar.rs
+msgid "Show Hidden Sketches"
 msgstr ""
 
 #: crates/ui-egui/src/menubar.rs
@@ -6328,6 +6470,12 @@ msgstr ""
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/workspace/keys.rs
 msgid "Slot"
+msgstr ""
+
+#: crates/ui-egui/src/app.rs
+#: crates/ui-egui/src/settings.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Small"
 msgstr ""
 
 #: crates/ui-egui/src/workspace/prefs.rs
@@ -6868,6 +7016,10 @@ msgstr ""
 msgid "The picture couldn't be saved: {}"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "The plane halfway between the two. Done keeps it; Cancel takes it back."
+msgstr ""
+
 #: crates/ui-egui/src/plugins.rs
 msgid "The plugin couldn't start: {}"
 msgstr ""
@@ -6960,6 +7112,7 @@ msgid "These profiles couldn't be joined. Check that they don't cross each other
 msgstr ""
 
 #: crates/engine/src/history.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Thickness"
 msgstr ""
 
@@ -7307,6 +7460,7 @@ msgid "Two pictures to pick from."
 msgstr ""
 
 #: crates/ui-egui/src/workspace/badges.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Two-Distance"
 msgstr ""
 
@@ -7424,6 +7578,7 @@ msgid "Up to date · backed up {}"
 msgstr ""
 
 #: crates/ui-egui/src/plugins.rs
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Update"
 msgstr ""
 
@@ -7494,6 +7649,7 @@ msgstr ""
 msgid "Variable-radius fillets"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/history.rs
 #: crates/ui-egui/src/workspace/panels/variables.rs
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Variables"
@@ -8025,6 +8181,10 @@ msgstr ""
 msgid "with limits"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/history.rs
+msgid "your filter"
+msgstr ""
+
 msgid "{#} Formats Selected"
 msgstr ""
 
@@ -8070,6 +8230,9 @@ msgstr ""
 msgid "{#} of {#} modeling checks pass"
 msgstr ""
 
+msgid "{#} open ends"
+msgstr ""
+
 msgid "{#} pictures, kept on this computer"
 msgstr ""
 
@@ -8108,6 +8271,9 @@ msgid "{} canceled"
 msgstr ""
 
 msgid "{} couldn't be added"
+msgstr ""
+
+msgid "{} crashed while ShapeCraft started last time, so it's using {} now. See Preferences ▸ ShapeCraft."
 msgstr ""
 
 msgid "{} is added."
@@ -8175,140 +8341,4 @@ msgstr ""
 
 #: crates/ui-egui/src/landing.rs
 msgid "✓ Name"
-msgstr ""
-
-#: crates/ui-egui/src/app.rs
-msgid "{} crashed while ShapeCraft started last time, so it's using {} now. See Preferences ▸ ShapeCraft."
-msgstr ""
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Recommended: the best path this computer has, except {}"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Crashed ShapeCraft at start · pick it to try again"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Lines and Points:"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Draw thicker"
-msgstr ""
-
-#: crates/ui-egui/src/menubar.rs
-msgid "Show Hidden Sketches"
-msgstr ""
-
-#: crates/ui-egui/src/menubar.rs
-msgid "Invert Sketch Visibility"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/panels/items.rs
-msgid "Search Items"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "Search Steps"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "No matching steps"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "Move Breakpoint Here"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/panels/context_menu.rs
-msgid "Find Open Ends"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/panels/context_menu.rs
-msgid "No open ends"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/panels/context_menu.rs
-msgid "1 open end"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/panels/context_menu.rs
-msgid "{#} open ends"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/step_card.rs
-msgid "Sharp"
-msgstr ""
-
-#: crates/ui-egui/src/landing.rs
-msgid "Recently Deleted"
-msgstr ""
-
-#: crates/ui-egui/src/landing.rs
-msgid "No recently deleted projects"
-msgstr ""
-
-#: crates/ui-egui/src/landing.rs
-msgid "Deleted projects stay here for 30 days."
-msgstr ""
-
-#: crates/ui-egui/src/landing.rs
-msgid "Deletes in 1 day"
-msgstr ""
-
-#: crates/ui-egui/src/landing.rs
-msgid "Deletes in {#} days"
-msgstr ""
-
-#: crates/ui-egui/src/landing.rs
-msgid "Restored {}"
-msgstr ""
-
-#: crates/ui-egui/src/landing.rs
-msgid "Moved to Recently Deleted. It stays there for 30 days"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "Filter by:"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "Isolated Items"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "No history step matches"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "your filter"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/history.rs
-msgid "Clear Filter"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Menu Icon Size:"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Small"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "Large"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/prefs.rs
-msgid "On Hover, On All Buttons"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "The plane halfway between the two. Done keeps it; Cancel takes it back."
-msgstr ""
-
-#: crates/ui-egui/src/workspace/annotate.rs
-msgid "Precision"
 msgstr ""

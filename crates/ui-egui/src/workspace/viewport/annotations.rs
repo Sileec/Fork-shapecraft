@@ -1154,7 +1154,8 @@ impl Workspace {
             // Fillet, as observed: before a pull, "Fillet ⌄" out past the handle and the value capsule after it;
             // once pulled, a dashed dimension from the edge to the handle (arrowheads both ends) carries the value.
             if let Tool::Fillet(t) = &self.tool {
-                let out = -sdir;
+                // The arrow points out of the part (pulled out it rounds), so "out past the handle" is along it.
+                let out = sdir;
                 if t.radius.abs() < 1e-9 && typed.is_none() {
                     // 26.200: the value waits past the handle, its badge (G1, or the chamfer Type) beyond it.
                     label_at = s0 + out * (26.0 + shown.chars().count() as f32 * 3.3 + 6.0);

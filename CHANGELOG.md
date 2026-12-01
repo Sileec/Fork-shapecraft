@@ -2,6 +2,33 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
+## 0.13.12-alpha
+**Fillet and Chamfer grow by ⇧-click, Coincident and Midpoint on points, Midplane from the menu, a Chamfer card, and
+History hover that shows what a step changed.**
+### New
+- **Add edges to a fillet or chamfer while you pull it.** ⇧-click another edge of the body and it joins the same step
+  (⇧-click one of its edges to take it out); the arrow moves to the edge you added. The picked edges stay drawn blue
+  where they were. (jon-daemon)
+- **A Chamfer card.** Pick Chamfer again while it runs (or turn on Show on Tool Start) for Edge, Type (Equal Distance or
+  Two-Distance), Distance or Distance #1 and #2. (jon-daemon)
+- **Coincident and Midpoint take points.** Pick two sketch points, or a point and a line, circle or arc: Coincident
+  (⇧N) puts them together or the point on the line or curve; Midpoint (⇧M) puts the point at the line's middle.
+  (jon-daemon)
+- **Plane and axis points snap to real points.** Plane Through 3 Points, Axis Through 2 Points and the "at Point" planes
+  take a body corner, an edge's middle, a round edge's center or a sketch point when the pointer is near one, marked
+  with a ringed dot. (jon-daemon)
+### Changed
+- **Pull an edge's arrow away from the body to round it, push it in to bevel it**, the other way round from before.
+  Once made, the step stays a fillet or a chamfer.
+- **Hovering a History step that took material away** (a fillet, a chamfer, a cut) tints only the faces it made, and
+  shows what it took as a dark ghost; other steps' results are tinted a clearer green. (jon-daemon)
+### Fixed
+- **Construct ▸ Plane ▸ Midplane with nothing picked** waits for two faces or planes instead of starting Extrude on the
+  first face. (jon-daemon)
+- **Tab while dragging a selection box** changes its filter instead of moving the keyboard to a search field.
+  (jon-daemon)
+- **Extrude ▸ Through All** draws its preview all the way through the model, not at the old distance. (jon-daemon)
+
 ## 0.13.11-alpha
 **Search and filters in Items and History, Recently Deleted, quick measurements, trim by dragging, Find Open Ends, Shell
 corner types, named saved views, and a clean Quit on newer macOS.**

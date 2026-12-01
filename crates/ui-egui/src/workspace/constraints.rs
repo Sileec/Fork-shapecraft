@@ -71,8 +71,17 @@ impl Workspace {
             "equal" => n == 2 && (picked.iter().all(|(_, e)| seg(e)) || picked.iter().all(|(_, e)| curve(e))),
             "concentric" => n == 2 && picked.iter().all(|(_, e)| curve(e)),
             "tangent" => n == 2 && picked.iter().any(|(_, e)| curve(e)) && picked.iter().all(|(_, e)| curve(e) || seg(e)),
-            "coincident" => n == 2,
-            "midpoint" => n == 2 && seg(&picked[1].1),
+            // Points count too: two points, or a point and a line or curve.
+            "coincident" => {
+                let pts = self.picked_sketch_points();
+                n == 2 && pts == 0
+                    || n == 0 && pts == 2
+                    || pts == 1 && n == 1 && (curve(&picked[0].1) || matches!(picked[0].1, SketchEntity::Line { .. }))
+            }
+            "midpoint" => {
+                let pts = self.picked_sketch_points();
+                n == 2 && pts == 0 && seg(&picked[1].1) || pts == 1 && n == 1 && matches!(picked[0].1, SketchEntity::Line { .. })
+            }
             "symmetry" => n == 3 && matches!(picked[2].1, SketchEntity::Line { .. }),
             _ => false,
         }
@@ -113,6 +122,9 @@ impl Workspace {
             }
             // Two points: they line up.
             "horizontal_vertical" if self.picked_elements().is_empty() => {
+                let _ = self.run("constrain", json!({ "kind": kind }));
+            }
+            "coincident" | "midpoint" if self.picked_sketch_points() > 0 => {
                 let _ = self.run("constrain", json!({ "kind": kind }));
             }
             "horizontal_vertical" => {

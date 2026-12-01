@@ -593,6 +593,55 @@ impl Workspace {
             }
             return;
         }
+        // A Fillet or Chamfer still being pulled: ⇧ on another edge of its body adds it to this step, and on
+        // one of its edges takes it out (#116). The edge is found on the model before the step.
+        if let Tool::Fillet(f) = &self.tool
+            && self.is_live()
+            && self.working.is_none()
+            && shift
+        {
+            let mut f = f.clone();
+            let old = f.clone();
+            self.session.drop_last_step();
+            self.live_step = None;
+            let mut at = None;
+            if let Some((Pick::Edge { body, edge }, hit)) = self.pick_at(c)
+                && body == f.body
+            {
+                match f.edges.iter().position(|e| *e == edge) {
+                    Some(k) => {
+                        f.edges.remove(k);
+                    }
+                    None => {
+                        f.edges.push(edge);
+                        at = Some(hit);
+                    }
+                }
+            }
+            if f.edges.is_empty() {
+                self.tool = Tool::Idle;
+                self.session.selection.clear();
+                return;
+            }
+            self.session.selection = f.edges.iter().map(|&edge| Pick::Edge { body: f.body, edge }).collect();
+            // The arrow moves to the edge just added (as observed); the values stay.
+            if let Some(mut n) = crate::workspace::tools::FilletTool::from_selection(&self.session, at) {
+                n.radius = f.radius;
+                n.chamfer = f.chamfer;
+                n.two = f.two.as_ref().and_then(|t| n.two_distance(t.d2));
+                n.g2 = f.g2;
+                n.chordal = f.chordal;
+                n.setback = f.setback;
+                n.curvature = f.curvature;
+                f = n;
+            }
+            self.apply_fillet(&f);
+            if !self.is_live() && self.working.is_none() {
+                // It didn't build with the new edge: the fillet stays as it was.
+                self.apply_fillet(&old);
+            }
+            return;
+        }
         // Extrude's To Object / From Plane: the click picks that face or plane.
         if let Tool::Extrude(t) = &self.tool
             && let Some(which) = t.picking
@@ -691,6 +740,21 @@ impl Workspace {
                 _ => {}
             },
             Tool::EdgePlane(_) | Tool::BodyEdgeOffset(_) | Tool::Midplane => {}
+            Tool::MidplanePick => {
+                let pick = match self.pick_at(c) {
+                    Some((p @ (Pick::Face { .. } | Pick::Plane { .. }), _)) => p,
+                    Some(_) => return,
+                    None => return,
+                };
+                if let Some(k) = self.session.selection.iter().position(|p| *p == pick) {
+                    self.session.selection.remove(k);
+                } else {
+                    self.session.selection.push(pick);
+                }
+                if self.session.selection.len() == 2 {
+                    self.ui_action(crate::workspace::toolbar::UiAction::Midplane);
+                }
+            }
             Tool::Thread(mut t) => {
                 // A cylindrical face of the same body joins (or, clicked again, leaves) the faces to thread, read
                 // on the model as it was; a click on empty space finishes.
@@ -800,6 +864,7 @@ impl Workspace {
                         self.tool = Tool::PointPlane { perp, base: Some(p) }
                     }
                     (Some(b), Some((_, at))) => {
+                        let at = self.snap_key_point(c).unwrap_or(at);
                         let point = [at.x, at.y, at.z];
                         let ok = match b {
                             Pick::Edge { body, edge } => {
@@ -821,7 +886,8 @@ impl Workspace {
                 }
             }
             Tool::Axis2 { mut points } => {
-                if let Some((_, hit)) = self.pick_at(c) {
+                // A vertex, edge middle, round edge's center or sketch point near the pointer wins (#117).
+                if let Some(hit) = self.snap_point(c) {
                     points.push(hit);
                 }
                 if points.len() == 2 {
@@ -833,7 +899,8 @@ impl Workspace {
                 }
             }
             Tool::Plane3 { mut points } => {
-                if let Some((_, hit)) = self.pick_at(c) {
+                // A vertex, edge middle, round edge's center or sketch point near the pointer wins (#117).
+                if let Some(hit) = self.snap_point(c) {
                     points.push(hit);
                 }
                 if points.len() == 3 {
