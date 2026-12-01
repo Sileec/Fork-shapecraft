@@ -2989,6 +2989,7 @@ impl eframe::App for ShapeCraftApp {
         // this frame grow out of / shrink into their point.
         crate::motion::set_fancy(self.settings_now().fancy_animations);
         shapecraft_render::set_line_scale(if self.settings_now().thick_lines { 1.7 } else { 1.0 });
+        crate::theme::set_small_menu_icons(self.settings_now().menu_icons == "Small");
         crate::motion::screen(ui.ctx(), u64::from(self.ws.is_some()), self.ws.is_some());
         crate::motion::finish(ui.ctx());
     }

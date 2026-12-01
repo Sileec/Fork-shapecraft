@@ -129,18 +129,35 @@ impl Tokens {
 
     /// A toolbar button's width: 44, or 40 on a phone (as observed on the iPhone).
     pub fn tool_button() -> f32 {
-        if crate::tablet::small_screen() { 40.0 } else { 44.0 }
+        if crate::tablet::small_screen() { 40.0 } else { 44.0 * menu_scale() }
     }
 
     /// From one toolbar button to the next: 40, or 36 on a phone.
     pub fn tool_pitch() -> f32 {
-        if crate::tablet::small_screen() { 36.0 } else { 40.0 }
+        if crate::tablet::small_screen() { 36.0 } else { 40.0 * menu_scale() }
     }
 
     /// A toolbar icon's size: 28, or 26 on a phone.
     pub fn tool_icon() -> f32 {
-        if crate::tablet::small_screen() { 26.0 } else { 28.0 }
+        if crate::tablet::small_screen() { 26.0 } else { 28.0 * menu_scale() }
     }
+}
+
+static SMALL_MENU_ICONS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Preferences ▸ Menu Icon Size: Small draws the columns' buttons at 0.85 (measured: 34 pt from one to the next
+/// instead of 40), the labels beside them as they were.
+pub fn set_small_menu_icons(small: bool) {
+    SMALL_MENU_ICONS.store(small, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The label chips beside the buttons shrink with them, so they never touch.
+pub fn menu_chip_scale() -> f32 {
+    if crate::tablet::small_screen() { 1.0 } else { menu_scale() }
+}
+
+fn menu_scale() -> f32 {
+    if SMALL_MENU_ICONS.load(std::sync::atomic::Ordering::Relaxed) { 0.85 } else { 1.0 }
 }
 
 pub fn radius(r: u8) -> CornerRadius {

@@ -1438,6 +1438,9 @@ fn general_tab(ui: &mut Ui, r: Rect, s: &mut Settings, shortcuts: bool) -> (bool
     row_label(&p, col, y, "Show Menu Button Labels:");
     popup(ui, pos2(col, y), 120.0, "pref-labels", &mut s.menu_labels, &["Always", "Never"]);
     y += pitch;
+    row_label(&p, col, y, "Menu Icon Size:");
+    popup(ui, pos2(col, y), 120.0, "pref-icon-size", &mut s.menu_icons, &["Small", "Large"]);
+    y += pitch;
     row_label(&p, col, y, "Circular Annotations:");
     popup(ui, pos2(col, y), 160.0, "pref-circ", &mut s.circular_annotations, &["Radius and Diameter", "Always Radius"]);
     y += 22.0;

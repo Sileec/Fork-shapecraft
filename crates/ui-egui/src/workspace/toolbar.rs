@@ -2,6 +2,7 @@
 //!
 //! Sets and order are as observed in the reference app (01-observed-ui.md, "Middle group is contextual").
 
+use crate::theme::menu_chip_scale;
 use egui::{Align2, Color32, Pos2, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 
 use shapecraft_kernel::Feature;
@@ -868,7 +869,7 @@ pub fn chip_full(ui: &Ui, anchor: Pos2, def: &ToolDef, sub_text: Option<&str>, l
     let new_dot = is_new(def);
     let dot_w = if new_dot { 13.0 } else { 0.0 };
     let w = 8.0 + text_w + caps_gap + caps_w + 7.0 + gear_w + dot_w;
-    let h = Tokens::CHIP_H;
+    let h = Tokens::CHIP_H * menu_chip_scale();
     let min = if left_side { pos2(anchor.x - w, anchor.y - h / 2.0) } else { pos2(anchor.x, anchor.y - h / 2.0) };
     let rect = Rect::from_min_size(min, vec2(w, h));
     painter.rect_filled(rect, radius(Tokens::CHIP_RADIUS), if hot { Tokens::chip_hover() } else { Tokens::chip() });
