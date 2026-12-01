@@ -800,6 +800,26 @@ pub(super) fn dim_card(ws: &mut Workspace, ui: &mut Ui) {
                 }
             }
             line(ui);
+            // Precision: the drawing's, or decimal places for this dimension alone.
+            {
+                let names: Vec<String> = std::iter::once(crate::i18n::tr_s("Drawing"))
+                    .chain((0..=4u8).map(|n| if n == 0 { "1".to_string() } else { format!("0.{}1", "0".repeat(n as usize - 1)) }))
+                    .collect();
+                let current = Some(card.text.precision.map_or(0, |n| n as usize + 1));
+                let (row, _) = ui.allocate_exact_size(vec2(W - 32.0, 28.0), Sense::hover());
+                ui.painter().text(
+                    pos2(row.left() + 4.0, row.center().y),
+                    Align2::LEFT_CENTER,
+                    crate::i18n::tr("Precision"),
+                    theme::strong(12.5),
+                    Tokens::text_strong(),
+                );
+                if let Some(i) = super::popover::pill_select(ui, "dim-precision", pos2(row.right(), row.center().y), 0.0, &names, current) {
+                    card.text.precision = i.checked_sub(1).map(|n| n as u8);
+                    changed = true;
+                }
+            }
+            line(ui);
             // Suffix Text.
             if section(ui, "Suffix Text", card.text.suffix.is_some()) {
                 card.text.suffix = if card.text.suffix.is_some() { None } else { Some(card.suffix.clone()) };

@@ -979,18 +979,28 @@ impl Drawing {
 
     /// A dimension value in display units, written with the drawing's precision and decimal separator.
     pub fn format_value(&self, mm: f64) -> String {
-        let s = format!("{:.*}", self.style.length_precision as usize, mm / self.unit_scale);
+        self.format_value_to(mm, None)
+    }
+
+    /// [`Self::format_value`] with a dimension's own precision, when it has one.
+    pub fn format_value_to(&self, mm: f64, places: Option<u8>) -> String {
+        let s = format!("{:.*}", places.unwrap_or(self.style.length_precision).min(6) as usize, mm / self.unit_scale);
         if self.style.decimal_separator == "Comma" { s.replace('.', ",") } else { s }
     }
 
     /// An angle in degrees, decimal or degrees-minutes-seconds as the drawing asks.
     pub fn format_angle(&self, deg: f64) -> String {
+        self.format_angle_to(deg, None)
+    }
+
+    /// [`Self::format_angle`] with a dimension's own precision, when it has one.
+    pub fn format_angle_to(&self, deg: f64, places: Option<u8>) -> String {
         let sep = |s: String| if self.style.decimal_separator == "Comma" { s.replace('.', ",") } else { s };
         if self.style.angle_format.starts_with("Degrees") {
             let total = (deg * 3600.0).round() as i64;
             return format!("{}°{:02}′{:02}″", total / 3600, (total / 60) % 60, total % 60);
         }
-        sep(format!("{:.*}°", self.style.angle_precision as usize, deg))
+        sep(format!("{:.*}°", places.unwrap_or(self.style.angle_precision).min(6) as usize, deg))
     }
 
     /// A tolerance amount: the drawing's precision with trailing zeros dropped ("0,1", "0").
@@ -1028,8 +1038,8 @@ impl Drawing {
                 (format!("{prefix}{shown}"), vec![format!("+{}", self.format_tolerance(u)), format!("−{}", self.format_tolerance(l))])
             }
             Some((K::Limits, u, l)) => {
-                let hi = self.format_value((number + u.abs()) * self.unit_scale);
-                let lo = self.format_value((number - l.abs()) * self.unit_scale);
+                let hi = self.format_value_to((number + u.abs()) * self.unit_scale, text.precision);
+                let lo = self.format_value_to((number - l.abs()) * self.unit_scale, text.precision);
                 (String::new(), vec![format!("{prefix}{hi}{suffix}"), format!("{prefix}{lo}{suffix}")])
             }
             _ => (format!("{prefix}{shown}"), Vec::new()),
@@ -1116,7 +1126,15 @@ impl Drawing {
                     let v = a.distance(*b);
                     // Beside a steep line the value goes outward, away from the part.
                     let side = if up.x.abs() > 0.7 { n * offset.signum() } else { up };
-                    self.value_marks(&mut out, (da + db) / 2.0 + side * 2.2, v / self.unit_scale, self.format_value(v), text, true, side);
+                    self.value_marks(
+                        &mut out,
+                        (da + db) / 2.0 + side * 2.2,
+                        v / self.unit_scale,
+                        self.format_value_to(v, text.precision),
+                        text,
+                        true,
+                        side,
+                    );
                 }
                 A::Radius { view, center, radius, angle, diameter, text } => {
                     let Some(c) = self.view_to_sheet(view, *center) else { return out };
@@ -1131,7 +1149,7 @@ impl Drawing {
                         arrow(&mut out, c - dir * r, -dir);
                     }
                     let value = if *diameter { radius * 2.0 } else { *radius };
-                    let label = format!("{}{}", if *diameter { "Ø" } else { "R" }, self.format_value(value));
+                    let label = format!("{}{}", if *diameter { "Ø" } else { "R" }, self.format_value_to(value, text.precision));
                     self.value_marks(
                         &mut out,
                         end + dir * 1.5 + DVec2::new(0.0, -1.0),
@@ -1173,7 +1191,7 @@ impl Drawing {
                     }
                     let mid = v + DVec2::from_angle(ta + sweep / 2.0) * (*radius + 3.5);
                     let deg = sweep.abs().to_degrees();
-                    self.value_marks(&mut out, mid, deg, self.format_angle(deg), text, true, DVec2::ZERO);
+                    self.value_marks(&mut out, mid, deg, self.format_angle_to(deg, text.precision), text, true, DVec2::ZERO);
                 }
                 A::Centerline { view, a, b } => {
                     let (Some(pa), Some(pb)) = (self.view_to_sheet(view, *a), self.view_to_sheet(view, *b)) else { return out };
@@ -1509,6 +1527,28 @@ fn base64(bytes: &[u8]) -> String {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
+
+    #[test]
+    fn a_dimension_can_have_its_own_precision() {
+        let d = Drawing {
+            title: String::new(),
+            sheet: DVec2::new(420.0, 297.0),
+            scale: 1.0,
+            first_angle: true,
+            units: "mm".into(),
+            date: (2026, 12, 1),
+            size: "A3".into(),
+            views: Vec::new(),
+            style: shapecraft_doc::DrawingStyle::default(),
+            annotations: Vec::new(),
+            unit_scale: 1.0,
+            pictures: Vec::new(),
+        };
+        assert_eq!(d.format_value(12.3456), "12.35");
+        assert_eq!(d.format_value_to(12.3456, Some(0)), "12");
+        assert_eq!(d.format_value_to(12.3456, Some(4)), "12.3456");
+        assert_eq!(d.format_angle_to(30.25, Some(1)), "30.2°");
+    }
 
     #[test]
     fn standard_scales() {

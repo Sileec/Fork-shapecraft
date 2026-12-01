@@ -553,11 +553,14 @@ pub struct DimText {
     pub suffix: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tolerance: Option<Tolerance>,
+    /// Decimal places for this dimension alone (0–4), in place of the drawing's Length or Angle Precision.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub precision: Option<u8>,
 }
 
 impl DimText {
     pub fn is_empty(&self) -> bool {
-        self.prefix.is_none() && self.suffix.is_none() && self.tolerance.is_none()
+        self.prefix.is_none() && self.suffix.is_none() && self.tolerance.is_none() && self.precision.is_none()
     }
 }
 
