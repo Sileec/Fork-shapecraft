@@ -341,7 +341,6 @@ msgstr "{}を追加中"
 msgid "Adding…"
 msgstr "追加中…"
 
-#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Adjust section with arrows"
 msgstr "矢印で断面を調整"
 
@@ -1986,6 +1985,10 @@ msgstr "抜き勾配"
 msgid "Draft angles"
 msgstr "抜き勾配"
 
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Drag across curves with Trim to cut away every piece you cross."
+msgstr "トリムで曲線の上をドラッグすると、横切ったすべての部分が切り取られます。"
+
 #: crates/ui-egui/src/tutorials.rs
 msgid "Drag an arrow to slide the cup"
 msgstr "矢印をドラッグしてカップを動かします"
@@ -2827,6 +2830,10 @@ msgstr "水平/垂直"
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Hotkeys"
 msgstr "ショートカット"
+
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Hover a History step to see what it made."
+msgstr "履歴のステップにポインタを合わせると、そのステップで作られたものが表示されます。"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "How close our Rust kernel is to Open CASCADE"
@@ -4874,6 +4881,10 @@ msgstr "Eで押し出し"
 msgid "Press F to round the selected edges"
 msgstr "Fで選択したエッジを丸めます"
 
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Press Space to start a sketch, and ⌘F to search every command."
+msgstr "Space キーでスケッチを開始、⌘F ですべてのコマンドを検索できます。"
+
 #: crates/ui-egui/src/tutorials.rs
 msgid "Press the button here, or tap the value to enter one"
 msgstr "このボタンを押すか、値をタップして入力します"
@@ -4986,6 +4997,10 @@ msgstr "矢印を引くとその方向に繰り返します。数は「数量」
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pull an arrow to repeat around the dot. Drag the dot, or click an edge, to go around something else"
 msgstr "矢印を引くと点のまわりに繰り返します。点をドラッグするかエッジをクリックすると、そのまわりになります"
+
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Pull an edge's arrow away from the body to round it; push it in to bevel it."
+msgstr "エッジの矢印をボディの外へ引くとフィレット、内へ押すと面取りになります。"
 
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pull the arrow or type a distance. Return applies"
@@ -5338,6 +5353,10 @@ msgstr "モデル上を右クリックするとフォーカス点が移動しま
 msgid "Right-click"
 msgstr "右クリック"
 
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Right-click a curve ▸ Find Open Ends shows why a profile won't close."
+msgstr "曲線を右クリック ▸ 開いた端点を探す で、プロファイルが閉じない理由がわかります。"
+
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Rolling Ball"
 msgstr "ローリングボール"
@@ -5634,6 +5653,10 @@ msgstr "断面のみ"
 #: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Section View"
 msgstr "断面ビュー"
+
+#: crates/ui-egui/src/workspace/panels/popups.rs
+msgid "Section View ON"
+msgstr "断面ビュー オン"
 
 #: crates/engine/src/cmd/edit.rs
 #: crates/ui-egui/src/workspace/start_tool.rs
@@ -7239,6 +7262,10 @@ msgstr "着色"
 msgid "Tip"
 msgstr "ヒント"
 
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Tip:"
+msgstr "ヒント:"
+
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Tip: 0° gives an orthographic view"
 msgstr "ヒント：0°で正投影になります"
@@ -7478,6 +7505,10 @@ msgstr "2本指スクロール"
 #: crates/ui-egui/src/workspace/badges.rs
 msgid "Type"
 msgstr "タイプ"
+
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Type a number at any time to set what you're pulling to that value."
+msgstr "いつでも数値を入力すると、引いているものにその値を設定できます。"
 
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Type an angle (Tab, then a height for a helix), or click a line or edge to spin around it. Return applies"

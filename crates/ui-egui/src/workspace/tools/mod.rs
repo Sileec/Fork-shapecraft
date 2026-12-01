@@ -1315,6 +1315,9 @@ pub struct ExtrudeTool {
     pub through_all: bool,
     /// How far Through All reaches (to the far side of everything shown), for drawing it; worked out when applied.
     pub through_len: Option<f64>,
+    /// A History step opened on the canvas (as observed): its place in History and the undo depth when it opened, so
+    /// a pull edits that step and Cancel takes the edits back.
+    pub step: Option<(usize, usize)>,
     pub start_offset: Option<f64>,
     pub result: &'static str,
     /// Extent ▸ To Object: the flat face or plane it extrudes up to ({"body","face"} or {"plane"}).

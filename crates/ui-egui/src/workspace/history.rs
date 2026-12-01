@@ -539,7 +539,10 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     // and so does a modeling tool the moment it's started, before any pull; a
     // tool merely predicted for the selection doesn't.
     let held = ws.is_live() && !matches!(ws.tool, super::tools::Tool::Idle);
+    // (A step opened on the canvas from History leaves it as it is, its row lit, as observed.)
+    let step_open = matches!(&ws.tool, super::tools::Tool::Extrude(t) if t.step.is_some());
     let started = !matches!(ws.tool, super::tools::Tool::Idle | super::tools::Tool::PickPlane { .. })
+        && !step_open
         && !ws.tool.is_sketch_tool()
         && !ws.predicted
         && sketching.is_none();

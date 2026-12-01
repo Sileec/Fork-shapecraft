@@ -109,6 +109,7 @@ impl ExtrudeTool {
             symmetric: false,
             through_all: false,
             through_len: None,
+            step: None,
             start_offset: None,
             result: "auto",
             to: None,
@@ -157,6 +158,7 @@ impl ExtrudeTool {
             symmetric: false,
             through_all: false,
             through_len: None,
+            step: None,
             start_offset: None,
             result: "auto",
             to: None,
@@ -233,6 +235,10 @@ impl ExtrudeTool {
     /// The pulled volume in one colour: caps, faint walls, lines up the sharp corners. A cut shows it red over
     /// the live result (26.202, s36-disc-pull: the volume that goes reads pinkish red through the part).
     pub fn overlays_in(&self, out: &mut Vec<Overlay>, ghost: Rgba) {
+        // A History step being edited is already in the model: only its arrow shows.
+        if self.step.is_some() {
+            return;
+        }
         // Start ▸ Offset lifts the profile; Symmetric pulls it both ways.
         let base = self.normal * self.start_offset.unwrap_or(0.0);
         let off = self.normal * self.shown_distance();
@@ -265,6 +271,9 @@ impl ExtrudeTool {
     /// A cut, as the reference draws it once the depth is set (26.202, s39-cut-applied): the profile orange with
     /// its outline, the volume a faint red with a thin dark rim where it ends, and the part left whole.
     pub fn cut_overlays(&self, out: &mut Vec<Overlay>) {
+        if self.step.is_some() {
+            return;
+        }
         let base = self.normal * self.start_offset.unwrap_or(0.0);
         out.push(Overlay::Fill {
             tris: self.tris.iter().map(|t| [t[0] + base, t[1] + base, t[2] + base]).collect(),

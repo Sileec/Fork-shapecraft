@@ -342,6 +342,8 @@ impl Workspace {
             Tool::Mirror(t) => t.across_request().is_some(),
             Tool::Shell(t) => t.thickness.abs() > 1e-9,
             Tool::OffsetPlane(t) => t.distance.abs() > 1e-9,
+            // A History step opened on the canvas: Done from the start (as observed).
+            Tool::Extrude(t) => t.step.is_some(),
             _ => false,
         };
         if (live || self.picked_modify_tool()) && self.sketch_transform().is_none() && !self.offsetting_region() {
@@ -350,6 +352,12 @@ impl Workspace {
                 // Nothing pulled yet: Done just ends it.
                 Some(_) if !live && matches!(self.tool, Tool::OffsetFace(_)) => {
                     self.ui_action(crate::workspace::toolbar::UiAction::ToolCancel)
+                }
+                Some(_) if matches!(&self.tool, Tool::Extrude(t) if t.step.is_some()) => {
+                    if self.numeric.is_some() && self.typed_ok() {
+                        self.commit_tool();
+                    }
+                    self.finish_live();
                 }
                 // A value that doesn't work keeps its box open with the reason, as Return does.
                 Some(_) if boolean && !live => {

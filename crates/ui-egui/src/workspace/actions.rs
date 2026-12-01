@@ -95,6 +95,21 @@ impl Workspace {
                     }
                 }
             }
+            // A History step opened on the canvas: Cancel takes back what was changed since it opened.
+            UiAction::ToolCancel if matches!(&self.tool, Tool::Extrude(t) if t.step.is_some()) => {
+                if let Tool::Extrude(t) = &self.tool
+                    && let Some((_, depth)) = t.step
+                {
+                    while self.session.undo_depth() > depth {
+                        if self.run("undo", json!({})).is_none() {
+                            break;
+                        }
+                    }
+                }
+                self.numeric = None;
+                self.tool = Tool::Idle;
+                self.history.open = None;
+            }
             UiAction::ToolCancel => {
                 // Abandons the tool, taking back a step it already made (Align, observed 389; a pulled Extrude
                 // or Offset Face too: Cancel never keeps the result). With the picks from before the step; outside
@@ -439,6 +454,11 @@ impl Workspace {
     /// Escape: leaves the running tool, then clears the selection.
     pub fn escape(&mut self) {
         if self.section_pick.take().is_some() {
+            return;
+        }
+        // A History step opened on the canvas: Escape is its Cancel (the button says so).
+        if self.numeric.is_none() && matches!(&self.tool, Tool::Extrude(t) if t.step.is_some()) {
+            self.ui_action(UiAction::ToolCancel);
             return;
         }
         if std::mem::take(&mut self.screenshotting) {

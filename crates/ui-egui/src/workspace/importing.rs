@@ -164,6 +164,15 @@ pub(super) fn card(ws: &mut Workspace, ui: &mut Ui, full: Rect) {
         let part = (done as f32 / total as f32).clamp(0.0, 1.0);
         p.rect_filled(Rect::from_min_size(bar.min, vec2(bar.width() * part, bar.height())), 1.5, theme::c(0x2e68ff));
     }
+    // A tip while it works, a new one every 8 seconds.
+    let tip = TIPS[(secs / 8.0) as usize % TIPS.len()];
+    p.text(
+        pos2(mid.x, body.bottom() - 48.0),
+        Align2::CENTER_CENTER,
+        format!("{}  {}", crate::i18n::tr("Tip:"), crate::i18n::tr(tip)),
+        theme::body(13.0),
+        theme::c(0x8e8e93),
+    );
     let t = secs as u64;
     if t >= 5 {
         p.text(mid + vec2(0.0, 122.0), Align2::CENTER_CENTER, format!("{}:{:02}", t / 60, t % 60), theme::body(12.0), theme::c(0x6e6e73));
@@ -183,6 +192,16 @@ pub(super) fn card(ws: &mut Workspace, ui: &mut Ui, full: Rect) {
         ws.cancel_import();
     }
 }
+
+/// Shown one at a time while a file comes in.
+const TIPS: &[&str] = &[
+    "Type a number at any time to set what you're pulling to that value.",
+    "Press Space to start a sketch, and ⌘F to search every command.",
+    "Hover a History step to see what it made.",
+    "Pull an edge's arrow away from the body to round it; push it in to bevel it.",
+    "Drag across curves with Trim to cut away every piece you cross.",
+    "Right-click a curve ▸ Find Open Ends shows why a profile won't close.",
+];
 
 /// A count with thousands separated by commas.
 fn group(n: u64) -> String {

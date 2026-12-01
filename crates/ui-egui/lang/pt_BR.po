@@ -341,7 +341,6 @@ msgstr "Adicionando {}"
 msgid "Adding…"
 msgstr "Adicionando…"
 
-#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Adjust section with arrows"
 msgstr "Ajuste o corte com as setas"
 
@@ -1986,6 +1985,10 @@ msgstr "Ângulo de saída"
 msgid "Draft angles"
 msgstr "Ângulos de saída"
 
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Drag across curves with Trim to cut away every piece you cross."
+msgstr "Arraste sobre as curvas com Aparar para cortar cada trecho que cruzar."
+
 #: crates/ui-egui/src/tutorials.rs
 msgid "Drag an arrow to slide the cup"
 msgstr "Arraste uma seta para deslizar o copo"
@@ -2827,6 +2830,10 @@ msgstr "Horizontal/Vertical"
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Hotkeys"
 msgstr "Atalhos"
+
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Hover a History step to see what it made."
+msgstr "Passe o ponteiro sobre uma etapa do Histórico para ver o que ela criou."
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "How close our Rust kernel is to Open CASCADE"
@@ -4874,6 +4881,10 @@ msgstr "Pressione E para extrudar"
 msgid "Press F to round the selected edges"
 msgstr "Pressione F para arredondar as arestas escolhidas"
 
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Press Space to start a sketch, and ⌘F to search every command."
+msgstr "Pressione Espaço para começar um esboço e ⌘F para buscar qualquer comando."
+
 #: crates/ui-egui/src/tutorials.rs
 msgid "Press the button here, or tap the value to enter one"
 msgstr "Pressione este botão, ou toque no valor para digitar um"
@@ -4986,6 +4997,10 @@ msgstr "Puxe uma seta para repetir nessa direção. Clique em Quantidade para o 
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pull an arrow to repeat around the dot. Drag the dot, or click an edge, to go around something else"
 msgstr "Puxe uma seta para repetir em torno do ponto. Arraste o ponto, ou clique em uma aresta, para repetir em torno de outra coisa"
+
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Pull an edge's arrow away from the body to round it; push it in to bevel it."
+msgstr "Puxe a seta de uma aresta para fora do corpo para arredondá-la; empurre-a para dentro para chanfrá-la."
 
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pull the arrow or type a distance. Return applies"
@@ -5338,6 +5353,10 @@ msgstr "Clique com o botão direito no modelo para mover o ponto de foco."
 msgid "Right-click"
 msgstr "Clique direito"
 
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Right-click a curve ▸ Find Open Ends shows why a profile won't close."
+msgstr "Clique com o botão direito numa curva ▸ Encontrar extremidades abertas mostra por que um perfil não fecha."
+
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Rolling Ball"
 msgstr "Esfera rolante"
@@ -5634,6 +5653,10 @@ msgstr "Somente seção"
 #: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Section View"
 msgstr "Vista em corte"
+
+#: crates/ui-egui/src/workspace/panels/popups.rs
+msgid "Section View ON"
+msgstr "Vista em corte ATIVADA"
 
 #: crates/engine/src/cmd/edit.rs
 #: crates/ui-egui/src/workspace/start_tool.rs
@@ -7239,6 +7262,10 @@ msgstr "Colorido"
 msgid "Tip"
 msgstr "Dica"
 
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Tip:"
+msgstr "Dica:"
+
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Tip: 0° gives an orthographic view"
 msgstr "Dica: 0° dá uma vista ortográfica"
@@ -7478,6 +7505,10 @@ msgstr "Rolagem com dois dedos"
 #: crates/ui-egui/src/workspace/badges.rs
 msgid "Type"
 msgstr "Tipo"
+
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Type a number at any time to set what you're pulling to that value."
+msgstr "Digite um número a qualquer momento para dar esse valor ao que você está puxando."
 
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Type an angle (Tab, then a height for a helix), or click a line or edge to spin around it. Return applies"

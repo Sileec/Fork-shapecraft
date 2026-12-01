@@ -4,7 +4,7 @@ use egui::{Color32, Pos2, Rect, Stroke, StrokeKind, Ui, pos2, vec2};
 use glam::{DVec2, DVec3};
 use shapecraft_doc::{Pick, SketchEntity, SketchPlane, format_length};
 
-use super::handles::SECTION_FLIP;
+use super::handles::{SECTION_FLIP, SECTION_PILL, SECTION_TURN};
 use super::paint::{
     DASHED_RADIUS, DIAMETER, PILL_INK, RADIAL, axis_pill, axis_pill_ex, copy_pill, dashed_radius, diameter_dim, double_arrow, face_arrow,
     lead_drop, leader_dim, link_pill, padlock, pill, radius_dim, screen_dim, sketch_dimension, target_badge, value_box, value_field,
@@ -644,62 +644,59 @@ impl Workspace {
                 }
             }
         }
-        // Section View's handles show while it's being edited (s16-021/022): the arrow, its value, and a round flip
-        // button beyond them.
+        // Section View's handles while it's being edited, as observed: a short blue arrow out of the cut, its value in
+        // a pill along it, a round flip button beyond, and two small double arrows in the plane that tilt it.
         if let Some(sec) = self.section.filter(|s| s.editing)
-            && let Some((s0, sdir, _)) = self.handle_frame(sec.origin(), sec.normal)
+            && let Some((s0, sdir, ppm)) = self.handle_frame(sec.origin(), sec.normal)
         {
-            let col = theme::c(0xf2c94c);
-            let tip = s0 + sdir * 46.0;
-            painter.line_segment([s0, tip], Stroke::new(3.0, col));
+            let blue = theme::c(0x3d6dff);
+            let tip = s0 + sdir * 34.0;
             let perp = vec2(-sdir.y, sdir.x);
-            painter.add(egui::Shape::convex_polygon(vec![tip + sdir * 12.0, tip + perp * 7.0, tip - perp * 7.0], col, Stroke::NONE));
-            painter.circle_filled(s0, 4.0, col);
+            let neck = tip - sdir * 11.0;
+            painter.line_segment([s0 + sdir * 6.0, neck], Stroke::new(4.0, blue));
+            painter.add(egui::Shape::convex_polygon(vec![tip, neck + perp * 7.5, neck - perp * 7.5], blue, Stroke::NONE));
             if let Some(t) = typed.filter(|_| self.section_typing()) {
-                value_field(&painter, s0 + sdir * 80.0 - vec2(13.0, 0.0), t);
+                value_field(&painter, s0 + sdir * SECTION_PILL - vec2(13.0, 0.0), t);
             } else if sec.dragging.is_some() {
                 value_box(&painter, tip + sdir * 24.0 + perp * 30.0, &format_length(sec.offset, units), None);
             } else {
-                // A white pill with the offset (s16-021).
-                let g = painter.layout_no_wrap(format_length(sec.offset, units), theme::strong(11.0), PILL_INK);
-                let pill = Rect::from_center_size(s0 + sdir * 80.0, g.size() + vec2(12.0, 6.0));
-                painter.rect_filled(pill, radius(8), Color32::WHITE);
-                painter.rect_stroke(pill, radius(8), Stroke::new(1.5, Tokens::accent()), StrokeKind::Outside);
-                painter.galley(pill.center() - g.size() / 2.0, g, PILL_INK);
+                axis_pill(&painter, s0 + sdir * SECTION_PILL, sdir, &format_length(sec.offset, units), true);
             }
-            // The two rotate handles: white discs with a curved arrow, out along the plane.
-            if let Some((_, _, ppm)) = self.handle_frame(sec.origin(), sec.normal) {
-                let reach = 90.0 / ppm.max(1e-9);
-                let (u, v) = sec.axes();
-                for a in [u, v] {
-                    if let Some(h) = self.to_screen(sec.origin() + a * reach) {
-                        painter.circle_filled(h, 9.0, Color32::WHITE);
-                        painter.circle_stroke(h, 9.0, Stroke::new(1.0, theme::c(0x3a3a3c)));
-                        let arc: Vec<Pos2> = (0..=12)
-                            .map(|i| {
-                                let t = std::f32::consts::PI * (0.15 + 1.2 * i as f32 / 12.0);
-                                h + vec2(t.cos(), -t.sin()) * 4.5
-                            })
-                            .collect();
-                        let end = arc[12];
-                        painter.add(egui::Shape::line(arc, Stroke::new(1.4, PILL_INK)));
-                        painter.add(egui::Shape::convex_polygon(
-                            vec![end + vec2(-2.5, -1.0), end + vec2(2.5, -1.0), end + vec2(0.0, 2.8)],
-                            PILL_INK,
-                            Stroke::NONE,
-                        ));
-                    }
+            // The tilt handles: white double arrows pointing the way they're pulled (out of the plane).
+            let reach = SECTION_TURN / ppm.max(1e-9);
+            let (u, v) = sec.axes();
+            for a in [u, v] {
+                let (Some(h), Some(hn)) =
+                    (self.to_screen(sec.origin() + a * reach), self.to_screen(sec.origin() + a * reach + sec.normal * reach))
+                else {
+                    continue;
+                };
+                // Drawn leaning in towards the middle, the two making a V (as observed); pulled along the normal.
+                let up = if (hn - h).y > 0.0 { -(hn - h) } else { hn - h }.normalized();
+                let d = (up + vec2(if s0.x > h.x { 0.75 } else { -0.75 }, 0.0)).normalized();
+                let n = vec2(-d.y, d.x);
+                painter.line_segment([h - d * 22.0, h + d * 22.0], Stroke::new(1.2, Color32::from_white_alpha(60)));
+                let rim = theme::c(0x3a3a3c);
+                for end in [d, -d] {
+                    let tip = h + end * 11.0;
+                    let back = tip - end * 6.0;
+                    painter.line_segment([h, back], Stroke::new(3.2, rim));
+                    painter.line_segment([h, back], Stroke::new(1.8, Color32::WHITE));
+                    painter.add(egui::Shape::convex_polygon(
+                        vec![tip, back + n * 4.0, back - n * 4.0],
+                        Color32::WHITE,
+                        Stroke::new(0.8, rim),
+                    ));
                 }
             }
             let flip = s0 + sdir * SECTION_FLIP;
-            painter.circle_filled(flip, 8.0, Color32::WHITE);
-            painter.circle_stroke(flip, 8.0, Stroke::new(1.0, theme::c(0x3a3a3c)));
+            painter.circle_filled(flip, 9.0, Color32::WHITE);
             for k in [-1.0f32, 1.0] {
                 let a = flip + vec2(2.5 * k, 3.5 * k);
-                painter.line_segment([a, flip + vec2(2.5 * k, -3.5 * k)], Stroke::new(1.3, PILL_INK));
+                painter.line_segment([a, flip + vec2(2.5 * k, -3.5 * k)], Stroke::new(1.4, blue));
                 painter.add(egui::Shape::convex_polygon(
                     vec![flip + vec2(2.5 * k, -5.0 * k), flip + vec2(2.5 * k - 2.2, -2.5 * k), flip + vec2(2.5 * k + 2.2, -2.5 * k)],
-                    PILL_INK,
+                    blue,
                     Stroke::NONE,
                 ));
             }

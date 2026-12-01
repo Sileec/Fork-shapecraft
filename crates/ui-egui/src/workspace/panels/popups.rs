@@ -12,7 +12,7 @@ use super::right_popover::right_popover;
 use crate::icons::{self, Icon};
 use crate::theme::{self, Tokens, radius};
 use crate::workspace::Workspace;
-use crate::workspace::toolbar::{self, Action, ToolDef, UiAction};
+use crate::workspace::toolbar::{self, Action, ToolDef};
 use crate::workspace::tools::Tool;
 
 /// A quick measurement's chip under the view: where it is, its label for the view, and the two ends of a distance.
@@ -26,7 +26,17 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
     let predicted = match (&ws.tool, ws.session.selection_kind()) {
         _ if ws.creating_drawing => Some(("Create Drawing", "Select the bodies to include in the drawing, then Next")),
         _ if ws.section_pick.is_some() => Some(("Pick a plane or a flat face to cut along", "")),
-        (Tool::Idle, _) if ws.section.is_some_and(|s| s.editing) => Some(("Adjust section with arrows", "")),
+        // Editing a section: plain words over the view, no banner (as observed).
+        (Tool::Idle, _) if ws.section.is_some_and(|s| s.editing) => {
+            p.text(
+                pos2(vp.center().x, ws.banner_y() + 10.0),
+                Align2::CENTER_CENTER,
+                crate::i18n::tr_s("Section View ON"),
+                theme::body(12.5),
+                Tokens::text_strong(),
+            );
+            None
+        }
         (Tool::Idle, _) if ws.measuring => Some(match ws.variant("Measure mode") {
             1 => ("Point-to-Point Distance", "Pick two points to measure the distance between them"),
             2 => ("3-Point Angle", "Pick an end, the corner, then the other end"),
@@ -347,7 +357,9 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
             .as_ref()
             .and_then(|v| v["distance"].as_object())
             .and_then(|d| Some((d.get("mm")?.as_f64()?, point(d.get("from")?)?, point(d.get("to")?)?)))
-            .filter(|_| ws.session.selection.len() == 2);
+            .filter(|_| ws.session.selection.len() == 2)
+            // Touching picks (two faces meeting at an edge) have no distance to show (as observed).
+            .filter(|(mm, ..)| *mm > 1e-6);
         let mins: Vec<(&'static str, f64)> = span
             .map(|(mm, a, b)| {
                 let d = b - a;
@@ -377,15 +389,14 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
         let height_w = hg.as_ref().map_or(0.0, |h| h.size().x + 24.0 + 6.0);
         let length_w = lg.as_ref().map_or(0.0, |l| l.size().x + 24.0 + 6.0);
         let any = ag.is_some() || lg.is_some() || !min_g.is_empty();
-        let extra = length_w + angle_w + height_w + mins_w + if any { 22.0 } else { 0.0 };
+        let extra = length_w + angle_w + height_w + mins_w;
         let h = if any { 26.0 } else { 22.0 };
         let r = Rect::from_center_size(
             pos2(vp.center().x, crate::tablet::above_home_strip(ui.ctx(), vp.bottom()) - 28.0),
             vec2(g.size().x + 16.0 + extra, h),
         );
-        p.rect_filled(r, radius(6), Tokens::pill());
+        // Plain words and values over the view, no pill or chips (as observed); a value lights up under the pointer.
         p.text(pos2(r.left() + 8.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::tr_s(text), theme::body(11.0), Tokens::text());
-        let measured = any;
         // Each value's chip: hovering it shows its label in the view, a click pins it there (as observed).
         let mut targets: Vec<QuickTarget> = Vec::new();
         let angle_at = first_center;
@@ -411,7 +422,6 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
         let mut mx = r.left() + g.size().x + 14.0 + angle_w + length_w + height_w;
         for (k, mg) in min_g.into_iter().enumerate() {
             let chip = Rect::from_min_size(pos2(mx, r.top() + 4.0), vec2(mg.size().x + 16.0, 18.0));
-            p.rect_filled(chip, radius(9), theme::c(0x48484b));
             mx += chip.width() + 6.0;
             p.galley(pos2(chip.left() + 8.0, chip.center().y - mg.size().y / 2.0), mg, Tokens::text_strong());
             if let (Some((_, a, b)), Some((key, v))) = (span, mins.get(k)) {
@@ -430,19 +440,18 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
         }
         if let Some(ag) = ag {
             let chip = Rect::from_min_size(pos2(r.left() + g.size().x + 14.0, r.top() + 4.0), vec2(ag.size().x + 24.0, 18.0));
-            p.rect_filled(chip, radius(9), theme::c(0x48484b));
-            // An angle mark: two strokes from a corner with a small arc between them.
-            let v = pos2(chip.left() + 5.0, chip.center().y + 4.0);
+            // The angle mark, as observed: a corner of two strokes closed by a quarter arc.
+            let v = pos2(chip.left() + 6.0, chip.center().y + 4.5);
             let ink = Stroke::new(1.1, Tokens::text());
-            p.line_segment([v, v + vec2(11.0, 0.0)], ink);
-            p.line_segment([v, v + vec2(6.0, -9.0)], ink);
-            let arc: Vec<Pos2> = (0..=6).map(|k| v + egui::Vec2::angled(-(k as f32) * 0.164) * 6.5).collect();
+            p.line_segment([v, v + vec2(9.0, 0.0)], ink);
+            p.line_segment([v, v + vec2(0.0, -9.0)], ink);
+            let arc: Vec<Pos2> =
+                (0..=8).map(|k| v + egui::Vec2::angled(-std::f32::consts::FRAC_PI_2 * (1.0 - k as f32 / 8.0)) * 9.0).collect();
             p.add(Shape::line(arc, ink));
             p.galley(pos2(chip.left() + 19.0, chip.center().y - ag.size().y / 2.0), ag, Tokens::text_strong());
         }
         if let Some(lg) = lg {
             let chip = Rect::from_min_size(pos2(r.left() + g.size().x + 14.0 + angle_w, r.top() + 4.0), vec2(lg.size().x + 24.0, 18.0));
-            p.rect_filled(chip, radius(9), theme::c(0x48484b));
             if round {
                 // A diameter mark: a circle struck through corner to corner.
                 let c = pos2(chip.left() + 10.0, chip.center().y);
@@ -461,7 +470,6 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
                     pos2(r.left() + g.size().x + 14.0 + angle_w + lw + 24.0 + 6.0, r.top() + 4.0),
                     vec2(hg.size().x + 24.0, 18.0),
                 );
-                p.rect_filled(chip, radius(9), theme::c(0x48484b));
                 // A height mark: a short upright line with an arrowhead at each end.
                 let (x, y) = (chip.left() + 10.0, chip.center().y);
                 let ink = Stroke::new(1.1, Tokens::text());
@@ -492,14 +500,6 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
             if resp.clicked() && !ws.pinned.contains(&m) {
                 ws.pinned.push(m);
                 ws.view_opts.pinned = true;
-            }
-        }
-        if measured {
-            let knob = pos2(r.right() - 12.0, r.center().y);
-            p.circle_stroke(knob, 6.5, Stroke::new(1.0, Tokens::text_dim()));
-            p.text(knob + vec2(-0.5, -0.5), Align2::CENTER_CENTER, "‹", theme::body(11.0), Tokens::text());
-            if ui.interact(Rect::from_center_size(knob, vec2(16.0, 16.0)), ui.scope_id().with("pill-measure"), Sense::click()).clicked() {
-                ws.ui_action(UiAction::Measure);
             }
         }
     }

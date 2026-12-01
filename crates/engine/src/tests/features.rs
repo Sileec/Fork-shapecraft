@@ -133,6 +133,22 @@ fn extrude_with_draft() {
     assert!(s.execute("extrude", &json!({"distance": 3, "draft": 90})).is_err());
 }
 
+/// Walls leaning out (a negative draft) keep sharp corners, as walls leaning in do (#115): six flat faces, a frustum.
+#[test]
+fn an_outward_draft_keeps_sharp_corners() {
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("rectangle", &json!({"center": [0, 0], "size": [20, 20]})).unwrap();
+    let sk = s.active_sketch.unwrap();
+    s.execute("extrude", &json!({"sketch": sk.0, "region": 0, "distance": 10, "draft": -15})).unwrap();
+    let v = s.execute("inspect", &json!({})).unwrap().value;
+    let body = &v["bodies"][0];
+    assert_eq!(body["face_count"], json!(6), "{body}");
+    let top = 20.0 + 2.0 * 10.0 * 15f64.to_radians().tan();
+    let frustum = 10.0 / 3.0 * (400.0 + top * top + 20.0 * top);
+    assert!((volume(&mut s) - frustum).abs() < 1e-3 * frustum, "{} vs {frustum}", volume(&mut s));
+}
+
 #[test]
 fn a_cut_runs_along_its_sketch_planes_normal() {
     use shapecraft_kernel::SubShape;

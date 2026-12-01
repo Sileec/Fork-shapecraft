@@ -590,6 +590,14 @@ impl Workspace {
     }
 
     pub(in crate::workspace) fn apply_extrude(&mut self, t: &ExtrudeTool) {
+        // A History step opened on the canvas: the pull changes that step's distance.
+        if let Some((i, _)) = t.step {
+            if t.distance.abs() > 1e-9 {
+                let _ = self.run("edit_step", json!({ "step": i, "params": { "distance": t.distance } }));
+            }
+            self.tool = Tool::Extrude(ExtrudeTool { dragging: None, drafting: None, ..t.clone() });
+            return;
+        }
         if t.distance.abs() < 1e-9 && !self.is_live() {
             return;
         }

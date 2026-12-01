@@ -3454,6 +3454,44 @@ int sk_prism_draft(const SkShape* face, double dx, double dy, double dz, double 
     if (!plane_of(f, o, n)) return fail("only flat faces can be extruded");
     // LocOpe measures the height along the leaning wall; scale it so the cap lands at `height`.
     if (std::abs(gp_Vec(n).Dot(dir)) < height * (1.0 - 1e-6)) return fail("a drafted extrude goes straight out of the face");
+    // Walls leaning out: LocOpe rounds the corners where they part, so a one-loop profile goes as a ruled loft to its
+    // outline grown with sharp corners instead (corners stay sharp, as with walls leaning in).
+    if (angle < 0.0) {
+      int loops = 0;
+      for (TopExp_Explorer w(f, TopAbs_WIRE); w.More(); w.Next()) ++loops;
+      TopoDS_Wire outer = BRepTools::OuterWire(f);
+      if (loops == 1 && !outer.IsNull()) {
+        double grow = height * std::tan(-angle);
+        auto area = [](const TopoDS_Wire& w) {
+          BRepBuilderAPI_MakeFace mf(w, Standard_True);
+          if (!mf.IsDone()) return -1.0;
+          GProp_GProps g;
+          BRepGProp::SurfaceProperties(mf.Face(), g);
+          return std::abs(g.Mass());
+        };
+        double before = area(outer);
+        for (double d : {grow, -grow}) {
+          BRepOffsetAPI_MakeOffset mk(f, GeomAbs_Intersection);
+          mk.Perform(d);
+          if (!mk.IsDone() || mk.Shape().IsNull()) continue;
+          TopExp_Explorer we(mk.Shape(), TopAbs_WIRE);
+          if (!we.More()) continue;
+          TopoDS_Wire top = TopoDS::Wire(we.Current());
+          if (area(top) <= before) continue;
+          gp_Trsf t;
+          t.SetTranslation(dir);
+          TopoDS_Wire moved = TopoDS::Wire(BRepBuilderAPI_Transform(top, t, Standard_True).Shape());
+          BRepOffsetAPI_ThruSections loft(Standard_True, Standard_True);
+          loft.AddWire(outer);
+          loft.AddWire(moved);
+          loft.Build();
+          if (!loft.IsDone()) break;
+          TopoDS_Shape r = loft.Shape();
+          if (!r.IsNull() && BRepCheck_Analyzer(r).IsValid() && volume_of(r) > 0.0) return put(out, r);
+          break;
+        }
+      }
+    }
     LocOpe_DPrism dp(f, height / std::cos(angle), angle);
     TopoDS_Shape r = dp.Shape();
     if (r.IsNull()) return fail("draft extrude failed");

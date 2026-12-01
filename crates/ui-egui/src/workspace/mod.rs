@@ -724,6 +724,15 @@ impl Workspace {
     /// Done on a live result: the tool ends and, outside sketches, nothing stays picked (Offset Face, Fillet, Move on
     /// a face or a body, Extrude alike).
     pub(crate) fn finish_live(&mut self) {
+        // A History step opened on the canvas: Done keeps its edits and closes it.
+        if let tools::Tool::Extrude(t) = &self.tool
+            && t.step.is_some()
+        {
+            self.numeric = None;
+            self.tool = tools::Tool::Idle;
+            self.history.open = None;
+            return;
+        }
         let live = self.is_live();
         // Sketch curves moved with the gizmo let go too.
         let sketch_move = matches!(&self.tool, tools::Tool::Move(t) if t.items.is_empty() && t.faces.is_none() && t.edge.is_none());

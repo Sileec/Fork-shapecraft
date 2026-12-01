@@ -368,7 +368,15 @@ impl Workspace {
                     && let Ok(n) = self.session.kernel.face_count(&b.shape)
                     && n > 0
                 {
-                    self.session.selection = (0..n).map(|face| Pick::Face { body, face }).collect();
+                    // The arrow goes on the flat face that faces the camera most (as observed), so it's in view.
+                    let toward = self.camera.back();
+                    let facing = (0..n)
+                        .filter_map(|f| self.session.kernel.face_plane(&b.shape, f).ok().flatten().map(|p| (f, p.normal.dot(toward))))
+                        .max_by(|a, b| a.1.total_cmp(&b.1))
+                        .map(|(f, _)| f);
+                    let mut faces: Vec<u32> = (0..n).filter(|f| Some(*f) != facing).collect();
+                    faces.extend(facing);
+                    self.session.selection = faces.into_iter().map(|face| Pick::Face { body, face }).collect();
                     true
                 } else {
                     false

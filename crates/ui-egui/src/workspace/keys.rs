@@ -252,6 +252,18 @@ impl Workspace {
             }
             Key::Tab if typing || matches!(self.tool, Tool::Pattern(_) | Tool::CircularPattern(_)) => self.next_numeric_field(),
             Key::Backspace | Key::Delete if matches!(&self.tool, Tool::Spline { points, .. } if !points.is_empty()) => self.escape(),
+            // A History step opened (its card up, nothing picked): Backspace suppresses it, as observed (#118).
+            Key::Backspace | Key::Delete
+                if !cmd
+                    && matches!(self.tool, Tool::Idle)
+                    && self.session.selection.is_empty()
+                    && self.selected_constraint.is_none()
+                    && self.history.open.is_some_and(|i| self.session.all_steps().get(i).is_some_and(|h| !h.suppressed)) =>
+            {
+                if let Some(i) = self.history.open.take() {
+                    let _ = self.run("suppress_step", json!({ "step": i }));
+                }
+            }
             Key::Backspace | Key::Delete => self.delete_selection(),
             Key::Z if cmd && m.shift => self.act(Action::Command("redo"), "Redo"),
             Key::Z if cmd => self.act(Action::Command("undo"), "Undo"),
@@ -505,6 +517,25 @@ mod tests {
         ws.key(egui::Key::Space, egui::Modifiers::NONE);
         assert_eq!(format!("{:?}", ws.tool), tool, "L and Space went into the value, not to Line or Sketch");
         assert!((ws.eval_typed(ws.numeric.as_deref().unwrap()).unwrap() - (100.0 + 457.2)).abs() < 1e-9);
+    }
+
+    /// #118: Backspace with a History step opened suppresses that step (as the reference does); again does nothing.
+    #[test]
+    fn backspace_suppresses_the_opened_step() {
+        let mut ws = workspace();
+        ws.session.execute("sketch", &serde_json::json!({"plane": "xy"})).unwrap();
+        ws.session.execute("rectangle", &serde_json::json!({"corner": [0, 0], "opposite": [20, 20]})).unwrap();
+        let sk = ws.session.active_sketch.unwrap().0;
+        ws.session.execute("extrude", &serde_json::json!({"sketch": sk, "region": 0, "distance": 10, "result": "new"})).unwrap();
+        let body = ws.session.doc.bodies[0].id.0;
+        ws.session.execute("fillet", &serde_json::json!({"body": body, "edges": [0], "radius": 2})).unwrap();
+        ws.session.selection.clear();
+        let step = ws.session.all_steps().len() - 1;
+        ws.open_history_step(step);
+        ws.key(egui::Key::Backspace, egui::Modifiers::NONE);
+        assert!(ws.session.all_steps()[step].suppressed);
+        assert_eq!(ws.history.open, None);
+        assert_eq!(ws.session.doc.bodies.len(), 1, "the body stays");
     }
 
     #[test]

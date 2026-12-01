@@ -9,7 +9,10 @@ use crate::workspace::Workspace;
 use crate::workspace::tools::{Handle, Tool};
 
 /// How far along Section View's arrow its flip button sits, in points.
-pub(super) const SECTION_FLIP: f32 = 112.0;
+pub(super) const SECTION_FLIP: f32 = 92.0;
+/// Where Section View's value pill sits along its arrow, and how far out in the plane its tilt handles are (px).
+pub(super) const SECTION_PILL: f32 = 58.0;
+pub(super) const SECTION_TURN: f64 = 48.0;
 
 impl Workspace {
     /// Screen position and direction (unit, in points) of a tool's arrow handle, and points per mm.
@@ -180,8 +183,8 @@ impl Workspace {
         {
             s.dragging = Some((p, s.offset));
         }
-        // The rotate handles (s16-021): ~90 px out along the plane, each tilting the cut about the other's line.
-        let reach = 90.0 / px_per_mm.max(1e-9);
+        // The tilt handles: out along the plane, each tilting the cut about the other's line.
+        let reach = SECTION_TURN / px_per_mm.max(1e-9);
         let (u, v) = sec.axes();
         if resp.drag_started_by(egui::PointerButton::Primary)
             && let Some(p) = pointer
@@ -202,7 +205,7 @@ impl Workspace {
                 return true;
             };
             let dir = (hn - h).normalized();
-            let angle = ((p - p0).dot(dir) as f64 / 90.0).atan();
+            let angle = ((p - p0).dot(dir) as f64 / SECTION_TURN).atan();
             if let Some(s) = &mut self.section {
                 s.normal = (glam::DQuat::from_axis_angle(about.normalize(), -angle * if k == 0 { 1.0 } else { -1.0 }) * n0).normalize();
                 if resp.drag_stopped() {

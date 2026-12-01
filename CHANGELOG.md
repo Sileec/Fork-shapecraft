@@ -2,9 +2,9 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
-## 0.13.12-alpha
-**Fillet and Chamfer grow by ⇧-click, Coincident and Midpoint on points, Midplane from the menu, a Chamfer card, and
-History hover that shows what a step changed.**
+## 0.13.13-alpha
+**History steps open on the canvas, Fillet and Chamfer grow by ⇧-click, Coincident and Midpoint on points, a Chamfer
+card, History hover that shows what a step changed, and a Section View that looks the part.**
 ### New
 - **Add edges to a fillet or chamfer while you pull it.** ⇧-click another edge of the body and it joins the same step
   (⇧-click one of its edges to take it out); the arrow moves to the edge you added. The picked edges stay drawn blue
@@ -17,17 +17,29 @@ History hover that shows what a step changed.**
 - **Plane and axis points snap to real points.** Plane Through 3 Points, Axis Through 2 Points and the "at Point" planes
   take a body corner, an edge's middle, a round edge's center or a sketch point when the pointer is near one, marked
   with a ringed dot. (jon-daemon)
+- **An Extrude step opened from History comes up on the canvas**, its arrow on the profile as when you made it: pull it
+  or type a value to change the step, Done keeps it, Cancel (or Escape) takes it back. (jon-daemon)
+- **Backspace suppresses the History step you've opened.**
+- **One chip per edge or profile** on a step's card, each with its own × to take that one out. (jon-daemon)
+- **Extrude's card shows To Object**: what it reaches, Select... or Edit... to pick another, × to let it go. (jon-daemon)
+- **Tips while a file imports.**
 ### Changed
 - **Pull an edge's arrow away from the body to round it, push it in to bevel it**, the other way round from before.
   Once made, the step stays a fillet or a chamfer.
 - **Hovering a History step that took material away** (a fillet, a chamfer, a cut) tints only the faces it made, and
   shows what it took as a dark ghost; other steps' results are tinted a clearer green. (jon-daemon)
+- **Section View's handles**: a short blue arrow with its value along it, the flip button beyond, and two small double
+  arrows that tilt the cut; "Section View ON" stands over the view while you edit it.
+- **The bar under the view** is plain words and values over the view; two faces at a right angle read "◺ 90°" and
+  touching picks no longer list a 0 mm distance.
+- **Offset Face on a whole body** puts its arrow on the face turned towards you.
 ### Fixed
 - **Construct ▸ Plane ▸ Midplane with nothing picked** waits for two faces or planes instead of starting Extrude on the
   first face. (jon-daemon)
 - **Tab while dragging a selection box** changes its filter instead of moving the keyboard to a search field.
   (jon-daemon)
 - **Extrude ▸ Through All** draws its preview all the way through the model, not at the old distance. (jon-daemon)
+- **A negative draft angle** (walls leaning out) keeps the corners sharp instead of rounding them. (jon-daemon)
 
 ## 0.13.11-alpha
 **Search and filters in Items and History, Recently Deleted, quick measurements, trim by dragging, Find Open Ends, Shell

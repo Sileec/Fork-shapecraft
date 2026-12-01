@@ -340,7 +340,6 @@ msgstr ""
 msgid "Adding…"
 msgstr ""
 
-#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Adjust section with arrows"
 msgstr ""
 
@@ -1985,6 +1984,10 @@ msgstr ""
 msgid "Draft angles"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Drag across curves with Trim to cut away every piece you cross."
+msgstr ""
+
 #: crates/ui-egui/src/tutorials.rs
 msgid "Drag an arrow to slide the cup"
 msgstr ""
@@ -2825,6 +2828,10 @@ msgstr ""
 #: crates/ui-egui/src/settings.rs
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Hotkeys"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Hover a History step to see what it made."
 msgstr ""
 
 #: crates/ui-egui/src/workspace/prefs.rs
@@ -4873,6 +4880,10 @@ msgstr ""
 msgid "Press F to round the selected edges"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Press Space to start a sketch, and ⌘F to search every command."
+msgstr ""
+
 #: crates/ui-egui/src/tutorials.rs
 msgid "Press the button here, or tap the value to enter one"
 msgstr ""
@@ -4984,6 +4995,10 @@ msgstr ""
 
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pull an arrow to repeat around the dot. Drag the dot, or click an edge, to go around something else"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Pull an edge's arrow away from the body to round it; push it in to bevel it."
 msgstr ""
 
 #: crates/ui-egui/src/workspace/tools/mod.rs
@@ -5337,6 +5352,10 @@ msgstr ""
 msgid "Right-click"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Right-click a curve ▸ Find Open Ends shows why a profile won't close."
+msgstr ""
+
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Rolling Ball"
 msgstr ""
@@ -5632,6 +5651,10 @@ msgstr ""
 #: crates/ui-egui/src/workspace/panels/context_menu.rs
 #: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Section View"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/panels/popups.rs
+msgid "Section View ON"
 msgstr ""
 
 #: crates/engine/src/cmd/edit.rs
@@ -7238,6 +7261,10 @@ msgstr ""
 msgid "Tip"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Tip:"
+msgstr ""
+
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Tip: 0° gives an orthographic view"
 msgstr ""
@@ -7476,6 +7503,10 @@ msgstr ""
 #: crates/engine/src/formats/threemf.rs
 #: crates/ui-egui/src/workspace/badges.rs
 msgid "Type"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/importing.rs
+msgid "Type a number at any time to set what you're pulling to that value."
 msgstr ""
 
 #: crates/ui-egui/src/workspace/tools/mod.rs

@@ -31,6 +31,8 @@ pub struct CardUi {
     drag: Option<(egui::Pos2, egui::Vec2)>,
     /// The tool the card last saw, so Show on Tool Start opens it once per tool.
     seen_tool: Option<&'static str>,
+    /// The opened step (and model) the canvas tool was last set up for, so letting it go doesn't bring it back.
+    step_tool_for: Option<(usize, u64)>,
 }
 
 /// Measured on s16-005 (full-size points).
@@ -486,7 +488,8 @@ fn tool_extrude(ws: &Workspace, t: &ExtrudeTool) -> Extrude {
         side,
         typed: ws.numeric.as_deref().and_then(|t| ws.eval_typed(t)),
         exprs: [None, None],
-        to_picks: None,
+        // To Object names what it reaches, and Edit... picks another (#115).
+        to_picks: (t.to.is_some() || t.picking == Some("to")).then_some(usize::from(t.to.is_some())),
         start_picks: None,
     }
 }
@@ -604,9 +607,11 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
         edge_end(ws, false);
     }
     step_picks::tend(ws);
+    step_tool(ws);
     // Show on Tool Start: a card tool that has just started opens its card once.
     // (A tool a pick started counts: the reference lights it as running, s29-010.)
     let tool_name = match &ws.tool {
+        Tool::Extrude(t) if t.step.is_some() => None,
         Tool::Extrude(_) => Some("extrude"),
         Tool::Fillet(t) if !t.chamfer => Some("fillet"),
         Tool::Fillet(_) => Some("chamfer"),
@@ -623,6 +628,10 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
         }
     }
     let source = match &ws.tool {
+        Tool::Extrude(t) if t.step.is_some() => match t.step {
+            Some((i, _)) if ws.show_history && ws.settings.card_on_history_edit && step_rows(ws, i).is_some() => Source::Step(i),
+            _ => return,
+        },
         Tool::Extrude(t) if ws.options_menu.is_some() => Source::Tool(Box::new(t.clone())),
         Tool::Fillet(t) if ws.options_menu.is_some() => Source::Fillet(Box::new(t.clone())),
         Tool::Thread(t) if ws.options_menu.is_some() => Source::Thread(Box::new(t.clone())),
@@ -707,6 +716,10 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
     let mut slot_drop: Option<(usize, Slot, usize)> = None;
     // A pick let go of in the running tool's card: which row, which pick.
     let mut drop_pick: Option<(usize, usize)> = None;
+    // The running Extrude's To Object: pick it again (true) or let it go (false).
+    let mut tool_to: Option<bool> = None;
+    // A fillet's edge or an extrude's profile let go of by its own ×: the row, which one.
+    let mut own_drop: Option<(&'static str, usize)> = None;
     egui::Area::new(ui.scope_id().with("step-card")).fixed_pos(card.min).order(egui::Order::Foreground).show(ui.ctx(), |ui| {
         let (rect, _) = ui.allocate_exact_size(card.size(), Sense::click());
         let p = ui.painter().clone();
@@ -805,7 +818,7 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
                             Align2::RIGHT_CENTER,
                             tr(if editing {
                                 "Done"
-                            } else if slot.is_some() && *count == 0 {
+                            } else if (slot.is_some() || matches!(source, Source::Tool(_))) && *count == 0 {
                                 "Select..."
                             } else {
                                 "Edit..."
@@ -817,6 +830,7 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
                     if editable && ui.interact(link, ui.scope_id().with(("profile-edit", n)), Sense::click()).clicked() {
                         match (&source, *label) {
                             _ if slot.is_some() => slot_click = slot,
+                            (Source::Tool(_), "To Object") => tool_to = Some(true),
                             (Source::Step(i), "Profile") => profile_click = Some(*i),
                             (Source::Step(i), "Subtract From") => cut_click = Some(*i),
                             (_, "Subtract From") => pick_hint = Some("The cut goes into the body the profile rests on"),
@@ -841,13 +855,15 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
                         (None, true) => ws.profile_edit.as_ref().map_or(*count, |(_, _, r)| r.len()),
                         (None, false) => *count,
                     };
-                    if count == 0 && (slot.is_some() || matches!(source, Source::Feature(_))) {
+                    if count == 0 && (slot.is_some() || matches!(source, Source::Feature(_) | Source::Tool(_))) {
                         p.text(pos2(lx, y + 48.0), Align2::LEFT_CENTER, tr(nothing_picked(label)), theme::body(11.5), Tokens::text_dim());
                         y += h;
                         continue;
                     }
-                    // One chip for each pick while a few fit, else one for all of them.
-                    let each = (slot.is_some() || matches!(source, Source::Feature(_))) && count <= 4;
+                    // One chip for each pick while a few fit, else one for all of them. A fillet's edges and an extrude's
+                    // profiles too, each with its own × (as observed).
+                    let own = !editing && matches!((&source, *label), (Source::Step(_), "Edge" | "Profile") | (Source::Fillet(_), "Edge"));
+                    let each = (slot.is_some() || matches!(source, Source::Feature(_)) || own) && count <= 4;
                     let picking = slot_editing || matches!(source, Source::Feature(_));
                     let row_of = rows.iter().take(n).filter(|r| matches!(r, Row::Picks(..))).count();
                     let mut cx = lx;
@@ -877,6 +893,8 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
                                 (Some(i), _) => cut_clear = Some(i),
                                 (None, Some((i, slot))) => slot_drop = Some((i, slot, which)),
                                 _ if matches!(source, Source::Feature(_)) => drop_pick = Some((row_of, which)),
+                                _ if matches!(source, Source::Tool(_)) && *label == "To Object" => tool_to = Some(false),
+                                _ if own && which != usize::MAX => own_drop = Some((*label, which)),
                                 _ => {}
                             }
                         }
@@ -1120,6 +1138,15 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
     }
     if let Some((i, slot, k)) = slot_drop {
         step_picks::drop_one(ws, i, slot, k);
+    }
+    if let Some((label, k)) = own_drop {
+        drop_own(ws, &source, label, k);
+    }
+    if let (Some(again), Tool::Extrude(t)) = (tool_to, &mut ws.tool) {
+        t.picking = Some("to");
+        if !again {
+            t.to = None;
+        }
     }
     if let Some((row, k)) = drop_pick {
         let drop = |list: &mut Vec<shapecraft_doc::Pick>| {
@@ -1500,6 +1527,109 @@ pub(super) fn edge_end(ws: &mut Workspace, apply: bool) {
     }
 }
 
+/// An Extrude step opened from History comes up on the canvas as the tool, its arrow on the profile (as observed): a
+/// pull or a typed value changes the step, Done keeps that, Cancel takes it back. Steps made from a face, or reaching
+/// Through All or To an Object, keep to the card.
+fn step_tool(ws: &mut Workspace) {
+    if let Tool::Extrude(t) = &ws.tool
+        && let Some((i, _)) = t.step
+        && ws.history.open != Some(i)
+    {
+        ws.tool = Tool::Idle;
+        return;
+    }
+    let Some(i) = ws.history.open else {
+        ws.card.step_tool_for = None;
+        return;
+    };
+    let busy = !matches!(ws.tool, Tool::Idle)
+        || ws.edge_edit.is_some()
+        || ws.profile_edit.is_some()
+        || ws.cut_edit.is_some()
+        || ws.pick_edit.is_some()
+        || ws.drawings.is_some()
+        || ws.visualizing
+        || ws.session.active_sketch.is_some();
+    if busy || ws.card.step_tool_for == Some((i, ws.session.revision)) {
+        return;
+    }
+    ws.card.step_tool_for = Some((i, ws.session.revision));
+    let all = ws.session.all_steps();
+    let Some(h) = all.get(i) else { return };
+    if h.suppressed || h.error.is_some() || h.kind != "extrude" {
+        return;
+    }
+    let Some(e) = h.entries.first() else { return };
+    let get = |k: &str| e.params.get(k);
+    if get("extent").and_then(Value::as_str).is_some_and(|x| x != "distance") || get("start_plane").is_some() {
+        return;
+    }
+    let Some(sketch) = get("sketch").and_then(Value::as_u64).map(shapecraft_doc::ItemId) else { return };
+    let region = match get("regions").and_then(Value::as_array) {
+        Some(l) => l.first().and_then(Value::as_u64),
+        None => get("region").and_then(Value::as_u64),
+    };
+    let (Some(region), Some(distance)) = (region, get("distance").and_then(Value::as_f64)) else { return };
+    let picks = std::mem::replace(&mut ws.session.selection, vec![shapecraft_doc::Pick::Region { sketch, region: region as u32 }]);
+    let made = super::tools::ExtrudeTool::from_selection(&ws.session, None);
+    ws.session.selection = picks;
+    let Some(mut t) = made else { return };
+    t.distance = distance;
+    t.symmetric = get("sides").and_then(Value::as_str) == Some("symmetric");
+    t.start_offset = get("start_offset").and_then(Value::as_f64);
+    t.step = Some((i, ws.session.undo_depth()));
+    ws.predicted = false;
+    ws.tool = Tool::Extrude(t);
+}
+
+/// Lets go of one of a fillet's edges or an extrude's profiles (its chip's ×): the step is built again without it, or
+/// the running fillet pulled again. The last one stays (a step needs one).
+fn drop_own(ws: &mut Workspace, source: &Source, label: &str, k: usize) {
+    match (source, label) {
+        (Source::Fillet(_), _) => {
+            let Tool::Fillet(t) = &ws.tool else { return };
+            let mut t = t.clone();
+            if t.edges.len() < 2 || k >= t.edges.len() {
+                return;
+            }
+            if ws.is_live() {
+                ws.session.drop_last_step();
+                ws.live_step = None;
+            }
+            t.edges.remove(k);
+            t.lines = t.edge_lines(&ws.session);
+            ws.tool = Tool::Fillet(t.clone());
+            ws.apply_fillet(&t);
+        }
+        (Source::Step(i), "Edge") => {
+            let all = ws.session.all_steps();
+            let Some(e) = all.get(*i).and_then(|h| h.entries.first()) else { return };
+            let (Some(body), Some(list)) = (e.params.get("body").cloned(), e.params.get("edges").and_then(Value::as_array)) else { return };
+            let mut edges = list.clone();
+            if edges.len() < 2 || k >= edges.len() {
+                return;
+            }
+            edges.remove(k);
+            let _ = ws.run("edit_step", json!({ "step": i, "params": { "body": body, "edges": edges } }));
+        }
+        (Source::Step(i), "Profile") => {
+            let all = ws.session.all_steps();
+            let Some(e) = all.get(*i).and_then(|h| h.entries.first()) else { return };
+            let Some(sketch) = e.params.get("sketch").cloned() else { return };
+            let mut regions: Vec<Value> = match e.params.get("regions").and_then(Value::as_array) {
+                Some(l) => l.clone(),
+                None => e.params.get("region").cloned().into_iter().collect(),
+            };
+            if regions.len() < 2 || k >= regions.len() {
+                return;
+            }
+            regions.remove(k);
+            let _ = ws.run("edit_step", json!({ "step": i, "params": { "sketch": sketch, "region": regions[0], "regions": regions } }));
+        }
+        _ => {}
+    }
+}
+
 fn profile_edit(ws: &mut Workspace, step: usize) {
     if let Some((s, sketch, regions)) = ws.profile_edit.take() {
         if s == step && !regions.is_empty() {
@@ -1565,6 +1695,38 @@ mod cut_tests {
         assert_eq!(ws.session.undo_depth(), depth + 1, "one step");
         let _ = ws.run("undo", json!({}));
         assert_eq!(faces(&ws), filleted);
+    }
+
+    /// #115: an Extrude step opened from History comes up as the tool on the canvas; a pull edits the step, Cancel
+    /// takes the edit back, Done keeps it.
+    #[test]
+    fn an_opened_extrude_step_is_pulled_on_the_canvas() {
+        let mut s = shapecraft_engine::Session::new(Arc::new(shapecraft_kernel_occt::OcctKernel::new()), "Step on canvas");
+        s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+        s.execute("rectangle", &json!({"corner": [0, 0], "opposite": [20, 20]})).unwrap();
+        s.execute("extrude", &json!({"sketch": s.active_sketch.unwrap().0, "region": 0, "distance": 10, "result": "new"})).unwrap();
+        s.selection.clear();
+        let step = s.all_steps().len() - 1;
+        let mut ws = Workspace::new(s, crate::settings::Settings::default());
+        let top = |ws: &Workspace| ws.session.doc.bodies[0].mesh.positions.iter().map(|p| p[2]).fold(f32::MIN, f32::max);
+        for keep in [false, true] {
+            ws.open_history_step(step);
+            step_tool(&mut ws);
+            let Tool::Extrude(t) = &ws.tool else { panic!("no tool: {:?}", ws.tool) };
+            assert_eq!(t.step.map(|s| s.0), Some(step));
+            assert!((t.distance - 10.0).abs() < 1e-9);
+            let t = ExtrudeTool { distance: 15.0, ..t.clone() };
+            ws.apply_extrude(&t);
+            assert!((top(&ws) - 15.0).abs() < 1e-4, "pulled to 15: {}", top(&ws));
+            if keep {
+                ws.finish_live();
+                assert!((top(&ws) - 15.0).abs() < 1e-4);
+            } else {
+                ws.ui_action(crate::workspace::toolbar::UiAction::ToolCancel);
+                assert!((top(&ws) - 10.0).abs() < 1e-4, "Cancel takes it back: {}", top(&ws));
+            }
+            assert!(matches!(ws.tool, Tool::Idle) && ws.history.open.is_none());
+        }
     }
 
     /// A cut step's Subtract From lists the bodies it cut; × starts over from none, Done refuses an empty list and
