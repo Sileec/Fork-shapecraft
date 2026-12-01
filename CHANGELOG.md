@@ -2,10 +2,19 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
-## 0.13.10-alpha
-**Search and filters in Items and History, Recently Deleted, trim by dragging, Find Open Ends, Shell corner types, named
-saved views, and a clean Quit on newer macOS.**
+## 0.13.11-alpha
+**Search and filters in Items and History, Recently Deleted, quick measurements, trim by dragging, Find Open Ends, Shell
+corner types, named saved views, and a clean Quit on newer macOS.**
 ### New
+- **Quick measurements.** With two faces or edges picked, the bar under the view also shows the shortest distance between
+  them and its X, Y and Z parts. Hover any value there to see its label in the view; click it to pin it.
+- **Extend reaches further.** It also stops where another line or arc would go on if it were longer, at the sketch's X
+  and Y axes, and at a line further along the same line (the two stay separate).
+- **SVG import reads `<use>` and `<text>`.** Shapes, groups and symbols placed with `<use>` come in wherever they're used,
+  and text comes in as sketch text in its font and size.
+- **A dimension's own precision.** Double-click a dimension on a drawing: its card now has Precision, which overrides
+  the drawing's for that dimension alone.
+- **Notes on drawings move and change.** Drag a picked note to move it; double-click it to change its words.
 - **Recently Deleted.** Deleted projects and folders now show under Recently Deleted in the home screen's sidebar, each
   saying how many days it has left. Right-click ▸ Restore puts it back; after 30 days it goes for good.
 - **History filters.** The filter button beside Search Steps narrows History to the steps that use variables, the steps
@@ -35,7 +44,12 @@ saved views, and a clean Quit on newer macOS.**
 - **The arrow keys walk the Items list** once you've clicked a row: ↑/↓ go to the row above or below and pick it, → opens a
   folder and ← closes it (or goes up to its folder), Return or F2 renames the row.
 ### Changed
-- **Plane - Midplane waits for Done.** The plane is made at once and shown; Done keeps it and Cancel takes it back.
+- **Plane - Midplane waits for Done.** The plane is made at once and shown, its button lit; Done keeps it and Cancel
+  takes it back.
+- **Move reads along the arrow.** Pulling a Move arrow out shows a positive distance whichever way its axis runs, and a
+  typed distance goes the way the arrow points.
+- **Extrude's dashed line ends in an arrow tip** by the handle.
+- **Placing a Section View doesn't light up what's under the pointer.**
 - **Return on the home screen renames the picked project**, as in a Finder window; double-click, ⌘↓ or ⌘O opens it.
 - **A control spline's polygon hides while Trim or Extend runs**, so only the curves you can cut show.
 - **A History step's right-click opens its menu**, and with a breakpoint already in the list its first entry is Move
@@ -49,6 +63,7 @@ saved views, and a clean Quit on newer macOS.**
   "ShapeCraft quit unexpectedly". Thanks [@medeirosblanco-bot](https://github.com/medeirosblanco-bot) (#113).
 - **.shapr files with History groups open right.** Steps inside a group were skipped, so a body a grouped step had used
   up (the tool body of a Union) came back as an extra body.
+- **A radius can't be set on a straight line** (scripts and the command line could, and the sketch then misbehaved).
 
 ## 0.13.7-alpha
 **Sketch points drag, a face's edges close sketch profiles, folders from a selection, and the Mac starts again after an

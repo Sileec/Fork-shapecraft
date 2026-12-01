@@ -8309,3 +8309,7 @@ msgstr "Au survol, sur tous les boutons"
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "The plane halfway between the two. Done keeps it; Cancel takes it back."
 msgstr "Le plan à mi-chemin entre les deux. Terminé le garde ; Annuler le retire."
+
+#: crates/ui-egui/src/workspace/annotate.rs
+msgid "Precision"
+msgstr "Précision"

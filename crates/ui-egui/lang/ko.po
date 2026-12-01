@@ -8309,3 +8309,7 @@ msgstr "가리킬 때, 모든 버튼"
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "The plane halfway between the two. Done keeps it; Cancel takes it back."
 msgstr "두 면의 중간 평면입니다. 완료하면 유지되고, 취소하면 되돌립니다."
+
+#: crates/ui-egui/src/workspace/annotate.rs
+msgid "Precision"
+msgstr "정밀도"

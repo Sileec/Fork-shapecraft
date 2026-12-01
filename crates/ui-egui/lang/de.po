@@ -8309,3 +8309,7 @@ msgstr "Beim Darüberfahren, an allen Tasten"
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "The plane halfway between the two. Done keeps it; Cancel takes it back."
 msgstr "Die Ebene genau dazwischen. Fertig behält sie, Abbrechen nimmt sie zurück."
+
+#: crates/ui-egui/src/workspace/annotate.rs
+msgid "Precision"
+msgstr "Genauigkeit"

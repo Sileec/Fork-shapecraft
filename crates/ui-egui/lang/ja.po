@@ -8309,3 +8309,7 @@ msgstr "ホバー時、すべてのボタン"
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "The plane halfway between the two. Done keeps it; Cancel takes it back."
 msgstr "2つの中間の平面です。「完了」で確定、「キャンセル」で取り消します。"
+
+#: crates/ui-egui/src/workspace/annotate.rs
+msgid "Precision"
+msgstr "精度"

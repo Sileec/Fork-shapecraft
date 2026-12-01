@@ -8309,3 +8309,7 @@ msgstr "Ao passar o cursor, em todos os botões"
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "The plane halfway between the two. Done keeps it; Cancel takes it back."
 msgstr "O plano no meio do caminho entre os dois. Concluído o mantém; Cancelar o desfaz."
+
+#: crates/ui-egui/src/workspace/annotate.rs
+msgid "Precision"
+msgstr "Precisão"

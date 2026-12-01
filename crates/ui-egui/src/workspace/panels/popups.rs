@@ -15,6 +15,9 @@ use crate::workspace::Workspace;
 use crate::workspace::toolbar::{self, Action, ToolDef, UiAction};
 use crate::workspace::tools::Tool;
 
+/// A quick measurement's chip under the view: where it is, its label for the view, and the two ends of a distance.
+type QuickTarget = (Rect, crate::workspace::measure::Measured, Option<(glam::DVec3, glam::DVec3)>);
+
 pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
     let vp = ws.viewport_rect;
     let p = ui.painter().clone();
@@ -384,7 +387,7 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
         p.text(pos2(r.left() + 8.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::tr_s(text), theme::body(11.0), Tokens::text());
         let measured = any;
         // Each value's chip: hovering it shows its label in the view, a click pins it there (as observed).
-        let mut targets: Vec<(Rect, crate::workspace::measure::Measured, Option<(glam::DVec3, glam::DVec3)>)> = Vec::new();
+        let mut targets: Vec<QuickTarget> = Vec::new();
         let angle_at = first_center;
         if let (Some(ag), Some(d), Some(at)) = (&ag, ws.picked_angle(), angle_at) {
             let chip = Rect::from_min_size(pos2(r.left() + g.size().x + 14.0, r.top() + 4.0), vec2(ag.size().x + 24.0, 18.0));

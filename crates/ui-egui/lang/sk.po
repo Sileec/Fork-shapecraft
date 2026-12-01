@@ -8309,3 +8309,7 @@ msgstr "Pri prejdení myšou, na všetkých tlačidlách"
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "The plane halfway between the two. Done keeps it; Cancel takes it back."
 msgstr "Rovina presne medzi nimi. Hotovo ju ponechá, Zrušiť ju vráti späť."
+
+#: crates/ui-egui/src/workspace/annotate.rs
+msgid "Precision"
+msgstr "Presnosť"

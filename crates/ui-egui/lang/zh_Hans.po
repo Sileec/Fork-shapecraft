@@ -8309,3 +8309,7 @@ msgstr "悬停时，所有按钮"
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "The plane halfway between the two. Done keeps it; Cancel takes it back."
 msgstr "位于两者正中的平面。“完成”保留它，“取消”撤回。"
+
+#: crates/ui-egui/src/workspace/annotate.rs
+msgid "Precision"
+msgstr "精度"

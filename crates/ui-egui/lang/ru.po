@@ -8309,3 +8309,7 @@ msgstr "При наведении, на всех кнопках"
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "The plane halfway between the two. Done keeps it; Cancel takes it back."
 msgstr "Плоскость посередине между ними. «Готово» оставляет её, «Отмена» убирает."
+
+#: crates/ui-egui/src/workspace/annotate.rs
+msgid "Precision"
+msgstr "Точность"
