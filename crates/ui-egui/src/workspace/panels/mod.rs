@@ -39,14 +39,15 @@ pub(super) fn search_field(ui: &mut Ui, r: Rect, text: &mut String, hint: &str, 
     let p = ui.painter().clone();
     let field_id = ui.scope_id().with(("search-field", id));
     let focused = ui.memory(|m| m.has_focus(field_id));
-    p.rect_filled(r, radius(5), crate::theme::c(0x1e1d1e));
-    let edge = if focused { Tokens::accent() } else { crate::theme::c(0x4a494a) };
+    // Measured (26.220, p0-h2): #343334 inside a #403f40 edge, a #666566 hint.
+    p.rect_filled(r, radius(5), crate::theme::c(0x343334));
+    let edge = if focused { Tokens::accent() } else { crate::theme::c(0x403f40) };
     p.rect_stroke(r, radius(5), Stroke::new(1.0, edge), StrokeKind::Inside);
     crate::icons::paint(
         &p,
-        Rect::from_center_size(pos2(r.left() + 12.0, r.center().y), vec2(11.0, 11.0)),
+        Rect::from_center_size(pos2(r.left() + 13.0, r.center().y), vec2(12.5, 12.5)),
         crate::icons::Icon::Search,
-        Tokens::text_dim(),
+        crate::theme::c(0x8a898a),
     );
     let clear = Rect::from_center_size(pos2(r.right() - 10.0, r.center().y), vec2(14.0, 14.0));
     let edit_r = Rect::from_min_max(
@@ -59,22 +60,34 @@ pub(super) fn search_field(ui: &mut Ui, r: Rect, text: &mut String, hint: &str, 
             .id(field_id)
             .frame(egui::Frame::NONE)
             .margin(vec2(2.0, 1.0))
-            .font(crate::theme::body(12.0))
+            .font(crate::theme::body(13.0))
             .text_color(Tokens::text_strong())
-            .hint_text(egui::RichText::new(crate::i18n::tr(hint)).color(Tokens::text_faint())),
+            .align(egui::Align2::LEFT_CENTER),
     );
+    // The hint, painted here: the text field's style would recolour its own.
+    if text.is_empty() {
+        p.text(
+            pos2(edit_r.left() + 2.0, r.center().y),
+            egui::Align2::LEFT_CENTER,
+            crate::i18n::tr(hint),
+            crate::theme::body(13.0),
+            crate::theme::c(0x666566),
+        );
+    }
     if !text.is_empty() {
         let hit = ui.interact(clear, ui.scope_id().with(("search-clear", id)), Sense::click());
         p.circle_filled(clear.center(), 6.0, if hit.hovered() { Tokens::text() } else { Tokens::text_dim() });
         let k = 2.2;
         for d in [vec2(k, k), vec2(k, -k)] {
-            p.line_segment([clear.center() - d, clear.center() + d], Stroke::new(1.3, crate::theme::c(0x1e1d1e)));
+            p.line_segment([clear.center() - d, clear.center() + d], Stroke::new(1.3, crate::theme::c(0x343334)));
         }
         if hit.clicked() {
             text.clear();
         }
     }
-    if resp.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+    // Escape in the field (egui lets the field go on it) empties it and goes no further: it doesn't also leave the
+    // sketch or drop the selection.
+    if (resp.has_focus() || resp.lost_focus()) && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
         text.clear();
         resp.surrender_focus();
     }

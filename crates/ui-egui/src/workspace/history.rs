@@ -324,7 +324,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         merge_popover(ws, ui, pos2(chevron.x, r.top() + 31.0));
     }
     // 26.220 (p0-step): "Search Steps" under the header with the filter icon at its right, and a rule below.
-    let field = Rect::from_min_max(pos2(r.left() + 10.0, r.top() + 41.0), pos2(r.right() - 44.0, r.top() + 60.0));
+    let field = Rect::from_min_max(pos2(r.left() + 10.0, r.top() + 41.0), pos2(r.right() - 53.0, r.top() + 60.0));
     super::panels::sidebar_search(ui, field, &mut ws.history.search, "Search Steps", "history");
     icons::paint(&p, Rect::from_center_size(pos2(r.right() - 27.0, field.center().y), vec2(14.0, 14.0)), Icon::Filter, Tokens::text_dim());
     p.line_segment([pos2(r.left() + 1.0, r.top() + 69.5), pos2(r.right() - 1.0, r.top() + 69.5)], Stroke::new(1.0, Tokens::divider()));

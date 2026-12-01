@@ -86,11 +86,12 @@ impl Workspace {
             return;
         }
         let p = ui.painter().with_clip_rect(self.view_rect);
-        let red = Color32::from_rgb(0xff, 0x3b, 0x30);
+        // Measured (26.220, p0-sk7): a #FA6C7F dot of radius 3 in a thin dark ring, on a see-through disc of the same
+        // pink out to radius 9.
         for q in ends.iter().filter_map(|w| self.to_screen(*w)) {
-            p.circle_filled(q, 13.0, Color32::from_rgba_unmultiplied(0xff, 0x3b, 0x30, 40));
-            p.circle_filled(q, 8.5, Color32::from_rgba_unmultiplied(0xff, 0x3b, 0x30, 70));
-            p.circle_filled(q, 4.5, red);
+            p.circle_filled(q, 9.0, Color32::from_rgba_unmultiplied(0xfa, 0x6c, 0x7f, 115));
+            p.circle_filled(q, 4.2, Color32::from_rgb(0x33, 0x25, 0x27));
+            p.circle_filled(q, 3.2, Color32::from_rgb(0xfa, 0x6c, 0x7f));
         }
     }
 

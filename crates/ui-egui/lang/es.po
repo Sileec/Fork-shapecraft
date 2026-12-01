@@ -8197,3 +8197,43 @@ msgstr "Líneas y puntos:"
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Draw thicker"
 msgstr "Dibujar más gruesos"
+
+#: crates/ui-egui/src/menubar.rs
+msgid "Show Hidden Sketches"
+msgstr "Mostrar bocetos ocultos"
+
+#: crates/ui-egui/src/menubar.rs
+msgid "Invert Sketch Visibility"
+msgstr "Invertir visibilidad de los bocetos"
+
+#: crates/ui-egui/src/workspace/panels/items.rs
+msgid "Search Items"
+msgstr "Buscar elementos"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Search Steps"
+msgstr "Buscar pasos"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "No matching steps"
+msgstr "Ningún paso coincide"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Move Breakpoint Here"
+msgstr "Mover punto de interrupción aquí"
+
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "Find Open Ends"
+msgstr "Buscar extremos abiertos"
+
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "No open ends"
+msgstr "No hay extremos abiertos"
+
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "1 open end"
+msgstr "1 extremo abierto"
+
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "{#} open ends"
+msgstr "{#} extremos abiertos"

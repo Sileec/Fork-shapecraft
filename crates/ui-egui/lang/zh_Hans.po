@@ -8197,3 +8197,43 @@ msgstr "线条和点："
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Draw thicker"
 msgstr "绘制得更粗"
+
+#: crates/ui-egui/src/menubar.rs
+msgid "Show Hidden Sketches"
+msgstr "显示隐藏的草图"
+
+#: crates/ui-egui/src/menubar.rs
+msgid "Invert Sketch Visibility"
+msgstr "反转草图可见性"
+
+#: crates/ui-egui/src/workspace/panels/items.rs
+msgid "Search Items"
+msgstr "搜索条目"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Search Steps"
+msgstr "搜索步骤"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "No matching steps"
+msgstr "没有匹配的步骤"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Move Breakpoint Here"
+msgstr "将断点移到此处"
+
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "Find Open Ends"
+msgstr "查找开放端点"
+
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "No open ends"
+msgstr "没有开放端点"
+
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "1 open end"
+msgstr "1 个开放端点"
+
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "{#} open ends"
+msgstr "{#} 个开放端点"

@@ -8197,3 +8197,43 @@ msgstr "Линии и точки:"
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Draw thicker"
 msgstr "Рисовать толще"
+
+#: crates/ui-egui/src/menubar.rs
+msgid "Show Hidden Sketches"
+msgstr "Показать скрытые эскизы"
+
+#: crates/ui-egui/src/menubar.rs
+msgid "Invert Sketch Visibility"
+msgstr "Обратить видимость эскизов"
+
+#: crates/ui-egui/src/workspace/panels/items.rs
+msgid "Search Items"
+msgstr "Поиск элементов"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Search Steps"
+msgstr "Поиск шагов"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "No matching steps"
+msgstr "Нет подходящих шагов"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Move Breakpoint Here"
+msgstr "Переместить точку останова сюда"
+
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "Find Open Ends"
+msgstr "Найти открытые концы"
+
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "No open ends"
+msgstr "Открытых концов нет"
+
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "1 open end"
+msgstr "1 открытый конец"
+
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "{#} open ends"
+msgstr "Открытых концов: {#}"

@@ -58,7 +58,7 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
         );
         // 26.220 (p0-h2): a "Search Items" field 10 px in, and the filter as a round icon button at its right; a rule
         // under them.
-        let field = Rect::from_min_max(pos2(r.left() + 10.0, r.top() + 36.0), pos2(r.right() - 44.0, r.top() + 55.0));
+        let field = Rect::from_min_max(pos2(r.left() + 10.0, r.top() + 36.0), pos2(r.right() - 53.0, r.top() + 55.0));
         super::sidebar_search(ui, field, &mut ws.items_search, "Search Items", "items");
         let filter = Rect::from_center_size(pos2(r.right() - 27.0, field.center().y), vec2(22.0, 22.0));
         let filter_resp = ui.interact(filter, ui.scope_id().with("items-filter"), Sense::click());
@@ -1186,6 +1186,25 @@ mod rename_tests {
         assert_eq!(ws.items_cursor, Some(first));
         press(&ctx, &mut ws, Key::ArrowDown, Modifiers::NONE);
         assert_eq!(ws.items_cursor, Some(first), "it's the only row");
+    }
+
+    /// Typing in "Search Items" filters; Escape there empties the field and goes no further (the open sketch stays).
+    #[test]
+    fn escape_in_the_search_field_only_clears_it() {
+        let (ctx, mut ws, _) = setup();
+        ws.session.execute("sketch", &json!({"plane": "xy"})).unwrap();
+        ws.session.execute("line", &json!({"a": [-30, -30], "b": [-10, -30]})).unwrap();
+        frame(&ctx, &mut ws, Vec::new());
+        let open = ws.session.active_sketch;
+        assert!(open.is_some());
+        let field = pos2(Tokens::GAP + 90.0, ws.left_top - 1.0 + 45.5);
+        click(&ctx, &mut ws, field, PointerButton::Primary);
+        frame(&ctx, &mut ws, vec![Event::Text("body".into())]);
+        frame(&ctx, &mut ws, Vec::new());
+        assert_eq!(ws.items_search, "body");
+        press(&ctx, &mut ws, Key::Escape, Modifiers::NONE);
+        assert_eq!(ws.items_search, "");
+        assert_eq!(ws.session.active_sketch, open, "the sketch stays open");
     }
 
     /// F2 renames what's picked; with nothing picked it renames nothing, the project least of all.

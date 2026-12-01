@@ -8196,3 +8196,43 @@ msgstr ""
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Draw thicker"
 msgstr ""
+
+#: crates/ui-egui/src/menubar.rs
+msgid "Show Hidden Sketches"
+msgstr ""
+
+#: crates/ui-egui/src/menubar.rs
+msgid "Invert Sketch Visibility"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/panels/items.rs
+msgid "Search Items"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Search Steps"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "No matching steps"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Move Breakpoint Here"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "Find Open Ends"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "No open ends"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "1 open end"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/panels/context_menu.rs
+msgid "{#} open ends"
+msgstr ""
