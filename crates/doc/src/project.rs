@@ -1042,7 +1042,60 @@ pub fn trash(dir: &Path, root: &Path) -> Result<PathBuf, ProjectError> {
     let name = dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let to = unique_dir(&bin, &name);
     replace(dir, &to)?;
+    // When it went in, for the 30 days it's kept (a move leaves the folder's own dates as they were).
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let _ = fs::write(to.join(DELETED_MARK), now.to_string());
     Ok(to)
+}
+
+/// The file in a deleted project or folder saying when it was deleted (seconds since 1970).
+const DELETED_MARK: &str = ".deleted";
+
+/// How long Recently Deleted keeps things.
+pub const TRASH_DAYS: u64 = 30;
+
+/// The projects and folders in the root's Recently Deleted, the latest deleted first.
+pub fn trashed(root: &Path) -> (Vec<ProjectSummary>, Vec<PathBuf>) {
+    let bin = root.join(TRASH_DIR);
+    let mut projects = list(&bin);
+    projects.sort_by_key(|p| std::cmp::Reverse(deleted_at(&p.dir)));
+    let mut folders = folders(&bin);
+    folders.sort_by_key(|d| std::cmp::Reverse(deleted_at(d)));
+    (projects, folders)
+}
+
+/// When a project or folder went into Recently Deleted (its marker, else its own last change).
+pub fn deleted_at(dir: &Path) -> std::time::SystemTime {
+    let marked = fs::read_to_string(dir.join(DELETED_MARK))
+        .ok()
+        .and_then(|t| t.trim().parse::<u64>().ok())
+        .map(|s| std::time::UNIX_EPOCH + std::time::Duration::from_secs(s));
+    marked.or_else(|| fs::metadata(dir).and_then(|m| m.modified()).ok()).unwrap_or(std::time::UNIX_EPOCH)
+}
+
+/// Whole days left before a deleted item is removed for good (0 = goes at the next tidy-up).
+pub fn days_left(dir: &Path, now: std::time::SystemTime) -> u64 {
+    let gone = now.duration_since(deleted_at(dir)).map_or(0, |d| d.as_secs());
+    (TRASH_DAYS * 86_400).saturating_sub(gone).div_ceil(86_400)
+}
+
+/// Puts a deleted project or folder back in the projects folder (under a new name if that one is taken).
+pub fn untrash(item: &Path, root: &Path) -> Result<PathBuf, ProjectError> {
+    if !item.starts_with(root.join(TRASH_DIR)) {
+        return Err(ProjectError::Invalid("only items in Recently Deleted can be restored".into()));
+    }
+    let name = item.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let to = unique_dir(root, &name);
+    replace(item, &to)?;
+    let _ = fs::remove_file(to.join(DELETED_MARK));
+    Ok(to)
+}
+
+/// Removes for good what has been in Recently Deleted longer than it's kept. Returns how many went.
+pub fn purge_trash(root: &Path, now: std::time::SystemTime) -> usize {
+    let (projects, folders) = trashed(root);
+    let old = projects.into_iter().map(|p| p.dir).chain(folders).filter(|d| days_left(d, now) == 0);
+    old.filter(|d| fs::remove_dir_all(d).is_ok()).count()
 }
 
 fn no_views(v: &[Option<crate::SavedView>; 8]) -> bool {
@@ -1072,6 +1125,36 @@ fn read_mesh_file(dir: &Path, name: &str) -> Option<Facets> {
 mod file_ops_tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
+
+    #[test]
+    fn recently_deleted_lists_restores_and_purges() {
+        let root = std::env::temp_dir().join(format!("sc-trash-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        for name in ["Bracket", "Hook"] {
+            fs::create_dir_all(root.join(name)).unwrap();
+            fs::write(root.join(name).join("project.json"), "{}").unwrap();
+        }
+        let gone = trash(&root.join("Bracket"), &root).unwrap();
+        let now = std::time::SystemTime::now();
+        assert_eq!(days_left(&gone, now), TRASH_DAYS);
+        let (projects, _) = trashed(&root);
+        assert_eq!(projects.len(), 1);
+        // A new Bracket took the name meanwhile: the restored one sits beside it.
+        fs::create_dir_all(root.join("Bracket")).unwrap();
+        fs::write(root.join("Bracket").join("project.json"), "{}").unwrap();
+        let back = untrash(&gone, &root).unwrap();
+        assert!(back.join("project.json").exists() && back != root.join("Bracket"));
+        assert!(!back.join(DELETED_MARK).exists());
+        // Past its 30 days it goes for good; a fresh one stays.
+        let old = trash(&root.join("Hook"), &root).unwrap();
+        let later = now + std::time::Duration::from_secs(TRASH_DAYS * 86_400 + 60);
+        trash(&back, &root).unwrap();
+        fs::write(old.join(DELETED_MARK), "0").unwrap();
+        assert_eq!(purge_trash(&root, later.min(now + std::time::Duration::from_secs(60))), 1);
+        assert!(!old.exists());
+        assert_eq!(trashed(&root).0.len(), 1);
+        let _ = fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn new_folder_names_and_new_folder_with_selection() {

@@ -18,6 +18,8 @@ pub enum Section {
     Tutorials,
     Recents,
     All,
+    /// Deleted projects and folders, kept 30 days.
+    Trash,
     /// A phone's page for one of the computer's menus (File, Help): what the menu bar holds elsewhere, as rows.
     Menu(&'static str),
 }
@@ -273,6 +275,13 @@ impl Landing {
             self.folder = self.root.clone();
         }
         let browsing = self.section == Section::All && self.search.is_empty();
+        if self.section == Section::Trash && self.search.is_empty() {
+            // What's past its 30 days goes first.
+            project::purge_trash(&self.root, SystemTime::now());
+            (self.projects, self.folders) = project::trashed(&self.root);
+            self.scanned = Some(now);
+            return;
+        }
         self.projects = if browsing { project::list(&self.folder) } else { project::list_all(&self.root) };
         self.folders = if browsing { project::folders(&self.folder) } else { Vec::new() };
         if self.sort == Sort::Name {
@@ -590,12 +599,13 @@ impl Landing {
                 (215.0, Icon::Tutorials, "Tutorials", Section::Tutorials, "tutorials"),
                 (266.0, Icon::Recents, "Recents", Section::Recents, "recents"),
                 (294.0, Icon::Projects, local, Section::All, "all"),
+                (322.0, Icon::Delete, "Recently Deleted", Section::Trash, "trash"),
             ];
             // The backups, first first, each opening its ShapeCraft Backups folder (every computer's copies).
             let mut open_place = None;
             if !self.places.is_empty() {
                 p.text(
-                    pos2(side.left() + 16.0, side.top() + 337.0),
+                    pos2(side.left() + 16.0, side.top() + 365.0),
                     Align2::LEFT_CENTER,
                     crate::i18n::tr("Backups"),
                     theme::strong(10.5),
@@ -605,7 +615,7 @@ impl Landing {
             for (k, place) in self.places.iter().enumerate() {
                 let on = self.section == Section::All && !searching && here.as_ref() == Some(&place.dir);
                 let icon = if place.cloud { Icon::Cloud } else { Icon::Folder };
-                if row(ui, side.top() + 360.0 + 28.0 * k as f32, icon, &place.label, on, &format!("place-{k}")) {
+                if row(ui, side.top() + 388.0 + 28.0 * k as f32, icon, &place.label, on, &format!("place-{k}")) {
                     open_place = Some(place.dir.clone());
                 }
             }
@@ -663,6 +673,7 @@ impl Landing {
             (true, Section::GetStarted) => crate::i18n::tr_s("Get Started"),
             (true, Section::Tutorials) => crate::i18n::tr_s("Tutorials"),
             (true, Section::Recents) => crate::i18n::tr_s("Recents"),
+            (true, Section::Trash) => crate::i18n::tr_s("Recently Deleted"),
             (true, Section::All) if self.folder == self.root => crate::i18n::tr_s(local),
             (true, Section::All) if let Some(p) = self.places.iter().find(|p| p.dir == self.folder) => {
                 format!("{} {}", p.label, crate::i18n::tr("Backup"))
@@ -880,7 +891,8 @@ impl Landing {
         }
         // Folders come first when browsing, as tiles of their own.
         // (With the tree showing, the folders are there rather than among the cards.)
-        let mut tiles: Vec<Tile> = self.folders.iter().filter(|_| !tree_on).cloned().map(Tile::Folder).collect();
+        let trash = self.section == Section::Trash && self.search.is_empty();
+        let mut tiles: Vec<Tile> = self.folders.iter().filter(|_| !tree_on || trash).cloned().map(Tile::Folder).collect();
         tiles.extend(list.iter().map(|p| Tile::Project(p.dir.clone())));
         // Waiting for the projects folder, or not allowed in: say so rather than look empty or stuck.
         let waiting = match &self.access {
@@ -922,6 +934,18 @@ impl Landing {
                 c + vec2(0.0, 20.0),
                 Align2::CENTER_CENTER,
                 crate::i18n::tr("Check the spelling or try a new search."),
+                theme::body(11.0),
+                Tokens::text_dim(),
+            );
+        } else if tiles.is_empty() && trash {
+            // As the reference shows it: a bin in the middle of the page, a bold line and the 30 days under it.
+            let c = content.center() - vec2(0.0, 10.0);
+            icons::paint(&p, Rect::from_center_size(c - vec2(0.0, 42.0), vec2(38.0, 38.0)), Icon::Delete, Tokens::text_dim());
+            p.text(c, Align2::CENTER_CENTER, crate::i18n::tr("No recently deleted projects"), theme::strong(12.0), Tokens::text());
+            p.text(
+                c + vec2(0.0, 20.0),
+                Align2::CENTER_CENTER,
+                crate::i18n::tr("Deleted projects stay here for 30 days."),
                 theme::body(11.0),
                 Tokens::text_dim(),
             );
@@ -989,7 +1013,8 @@ impl Landing {
                     let name = dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
                     // Projects and folders inside, as the reference counts them ("1 item", "0 items"; s40-034).
                     let n = project::list(dir).len() + project::folders(dir).len();
-                    (dir.clone(), name, format!("{n} item{}", if n == 1 { "" } else { "s" }))
+                    let meta = if trash { deletes_in(dir) } else { format!("{n} item{}", if n == 1 { "" } else { "s" }) };
+                    (dir.clone(), name, meta)
                 }
                 Tile::Project(dir) => {
                     let Some(proj) = list.iter().find(|p| &p.dir == dir) else { continue };
@@ -1002,7 +1027,8 @@ impl Landing {
                         (None, n) if n > 0 => format!("{} Versions", n + 1),
                         (None, _) => "Local".to_string(),
                     };
-                    (dir.clone(), proj.name.clone(), format!("{} · {place}", short_date(proj.modified)))
+                    let meta = if trash { deletes_in(dir) } else { format!("{} · {place}", short_date(proj.modified)) };
+                    (dir.clone(), proj.name.clone(), meta)
                 }
             };
             let editing = self.renaming.as_ref().is_some_and(|(d, ..)| *d == dir);
@@ -1054,7 +1080,7 @@ impl Landing {
             if resp.secondary_clicked() {
                 self.menu = resp.interact_pointer_pos().map(|pos| (t.clone(), pos, now));
                 self.sort_menu = None;
-            } else if (resp.double_clicked() || resp.clicked() && crate::tablet::touch_ui()) && !editing {
+            } else if (resp.double_clicked() || resp.clicked() && crate::tablet::touch_ui()) && !editing && !trash {
                 // On a touch screen one tap opens it, as on iPad (Select picks cards there).
                 match t {
                     Tile::Folder(d) => self.go_to(d.clone()),
@@ -1088,7 +1114,10 @@ impl Landing {
                 self.command(HomeCmd::Rename, now);
             } else if esc {
                 self.selected = None;
-            } else if enter && let Some(d) = self.selected.clone() {
+            } else if enter
+                && self.section != Section::Trash
+                && let Some(d) = self.selected.clone()
+            {
                 if self.folders.contains(&d) {
                     self.go_to(d);
                 } else {
@@ -1425,11 +1454,12 @@ impl Landing {
                 let root = self.root.clone();
                 self.go_to(root);
             }
+            "recently_deleted" => self.visit(Section::Trash, self.folder.clone()),
             "whats_new" => {
                 self.section = Section::Recents;
                 self.whats_new_open = Some(0);
             }
-            _ => return Err("'section' is get_started, tutorials, recents, all or whats_new".into()),
+            _ => return Err("'section' is get_started, tutorials, recents, all, recently_deleted or whats_new".into()),
         }
         self.rescan();
         Ok(())
@@ -1653,6 +1683,14 @@ fn glass(p: &egui::Painter, r: Rect) {
     p.rect_filled(r, round, fill);
     let rim = if light { Color32::from_black_alpha(20) } else { Color32::from_white_alpha(26) };
     p.rect_stroke(r, round, Stroke::new(1.0, rim), StrokeKind::Inside);
+}
+
+/// Under a deleted card: how long until it goes for good.
+fn deletes_in(dir: &Path) -> String {
+    match project::days_left(dir, SystemTime::now()) {
+        0 | 1 => crate::i18n::tr_s("Deletes in 1 day"),
+        n => crate::i18n::tr_s(format!("Deletes in {n} days")),
+    }
 }
 
 fn short_date(t: SystemTime) -> String {
@@ -2001,7 +2039,8 @@ impl Landing {
     fn nav(&mut self, ui: &mut Ui, now: f64) -> Option<LandingAction> {
         let (at, opened) = self.nav_menu?;
         let mut action = None;
-        let mut entries: Vec<String> = ["Get Started", "Tutorials", "Recents", "All Projects"].map(String::from).to_vec();
+        let mut entries: Vec<String> =
+            ["Get Started", "Tutorials", "Recents", "All Projects", "Recently Deleted"].map(String::from).to_vec();
         entries.extend(self.places.iter().map(|p| format!("{} Backup", p.label)));
         entries.push("Show Projects Folder".into());
         // The computer's menu bar, as pages (the rest of it is on this screen already: Go is Back, Forward and the
@@ -2024,16 +2063,17 @@ impl Landing {
                     let root = self.root.clone();
                     self.go_to(root);
                 }
-                k if k < 4 + places => {
-                    let dir = self.places[k - 4].dir.clone();
+                4 => self.visit(Section::Trash, self.folder.clone()),
+                k if k < 5 + places => {
+                    let dir = self.places[k - 5].dir.clone();
                     if dir.is_dir() {
                         self.go_to(dir);
                     } else {
                         self.toast = Some(("Nothing's backed up there yet (or it can't be reached now)".into(), now + 4.0));
                     }
                 }
-                k if k == 4 + places => self.toast = Some((format!("Your projects are kept in {}", shorten_home(&self.root)), now + 4.0)),
-                k if k <= 4 + places + pages => self.visit(Section::Menu(PHONE_MENUS[k - 5 - places]), self.folder.clone()),
+                k if k == 5 + places => self.toast = Some((format!("Your projects are kept in {}", shorten_home(&self.root)), now + 4.0)),
+                k if k <= 5 + places + pages => self.visit(Section::Menu(PHONE_MENUS[k - 6 - places]), self.folder.clone()),
                 _ => action = Some(LandingAction::Menu(crate::menubar::MenuAction::Ui(crate::workspace::toolbar::UiAction::Preferences))),
             }
         }
@@ -2083,8 +2123,11 @@ impl Landing {
         if let Some((tile, at, opened)) = self.menu.clone() {
             let (Tile::Project(dir) | Tile::Folder(dir)) = &tile;
             let backed_up = self.backup_of(dir).is_some();
+            let trashed = dir.starts_with(self.root.join(project::TRASH_DIR));
             let split = !backed_up && self.projects.iter().any(|p| &p.dir == dir && p.versions > 0);
             let entries: &[&str] = match (&tile, backed_up) {
+                // Deleted: only brought back (as the reference offers it).
+                _ if trashed => &["Restore"],
                 (Tile::Project(_), false) if split => {
                     &["Open", "Rename", "Duplicate", "Show Versions", "Split Off Other Version", "Delete"]
                 }
@@ -2100,6 +2143,14 @@ impl Landing {
                     Tile::Project(d) => action = self.open_tile(d.clone(), now),
                     Tile::Folder(d) => self.go_to(d.clone()),
                 },
+                Some("Restore") if trashed => {
+                    let r = project::untrash(dir, &self.root);
+                    if let Some(to) = self.report(now, r) {
+                        let name = to.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                        self.toast = Some((format!("Restored {name}"), now + 4.0));
+                        self.rescan();
+                    }
+                }
                 Some("Restore") => {
                     self.restore(dir, now);
                 }
@@ -2139,7 +2190,7 @@ impl Landing {
                 Some("Delete") => {
                     let r = project::trash(dir, &self.root);
                     if self.report(now, r).is_some() {
-                        self.toast = Some((format!("Moved to {} in your projects folder", project::TRASH_DIR), now + 4.0));
+                        self.toast = Some(("Moved to Recently Deleted. It stays there for 30 days".to_string(), now + 4.0));
                     }
                 }
                 _ => {}
