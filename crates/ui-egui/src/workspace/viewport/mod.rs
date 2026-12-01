@@ -229,7 +229,9 @@ impl Workspace {
             } else {
                 &self.session.selection
             },
-            hover: if live || self.offsetting_region() || self.growing_face().is_some() {
+            // (While a Section View is being placed the model under the pointer doesn't light up, as observed.)
+            hover: if live || self.offsetting_region() || self.growing_face().is_some() || self.section.as_ref().is_some_and(|s| s.editing)
+            {
                 None
             } else {
                 self.menu_hover.or(self.hover).or(self.items_hover)
