@@ -292,6 +292,7 @@ pub(in crate::workspace) fn is_active(ws: &Workspace, def: &ToolDef) -> bool {
         | (Action::Tool(K::PlaneEdge), Tool::EdgePlane(crate::workspace::tools::EdgePlaneTool { through: true, .. }))
         | (Action::Tool(K::PlaneCurve), Tool::EdgePlane(crate::workspace::tools::EdgePlaneTool { through: false, .. }))
         | (Action::Tool(K::Plane3), Tool::Plane3 { .. })
+        | (Action::Ui(crate::workspace::toolbar::UiAction::Midplane), Tool::Midplane)
         | (Action::Tool(K::Revolve), Tool::Revolve(_)) => true,
         // Waiting for a plane, the tool that will start on it is shown on (Line unless another was picked).
         (Action::Tool(kind), Tool::PickPlane { .. }) => ws.pending_tool == Some(kind),

@@ -996,7 +996,7 @@ pub fn group_full(
         };
         if let Some((fill, _)) = tint {
             ui.painter().rect_filled(inner, radius(7), if hovered { fill.gamma_multiply(1.25) } else { fill });
-        } else if is_active && matches!(def.action, Action::Tool(_)) {
+        } else if is_active && matches!(def.action, Action::Tool(_) | Action::Ui(UiAction::Midplane)) {
             // The running tool's button is white with a dark icon (26.200, s11-007); toggles stay grey.
             ui.painter().rect_filled(inner, radius(7), Color32::WHITE);
         } else if is_active {
@@ -1008,7 +1008,7 @@ pub fn group_full(
             Tokens::text_ghost()
         } else if let Some((_, ink)) = tint {
             ink
-        } else if is_active && matches!(def.action, Action::Tool(_)) {
+        } else if is_active && matches!(def.action, Action::Tool(_) | Action::Ui(UiAction::Midplane)) {
             // Dark on the white cell in both themes (the Light theme's button colour is near white).
             if theme::is_light() { super::viewport::PILL_INK } else { Tokens::button() }
         } else if def.action == Action::Soon {
