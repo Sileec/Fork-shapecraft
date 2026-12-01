@@ -2,6 +2,29 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
+## 0.13.8-alpha
+**Search in Items and History, trim by dragging, Find Open Ends, named saved views, and the arrow keys in Items.**
+### New
+- **Search Items and Search Steps.** A search field heads the Items list and the History list; type part of a name and
+  only what matches stays listed (Items lists matches out of their folders). The Items filter is now the round button
+  beside it. Escape in the field empties it.
+- **Trim by dragging.** With Trim running, drag across curves and every piece the pointer crosses is cut away, in one
+  undo step. A click still trims one piece.
+- **Find Open Ends.** Right-click a curve of the open sketch ▸ Find Open Ends marks every end that touches nothing with a
+  red dot, so you can see why a profile won't close.
+- **Horizontal/Vertical on two points.** Pick two sketch points (no lines) and Horizontal/Vertical (⇧V) lines them up:
+  level when they sit side by side, one above the other when they're stacked. The first point stays put.
+- **Saved views: Update, Rename, Delete.** Right-click a saved view in View ▸ Saved Views; a renamed view keeps its name
+  with the project.
+- **Item ▸ Show Hidden Sketches and Invert Sketch Visibility**, beside the pair for bodies.
+- **The arrow keys walk the Items list** once you've clicked a row: ↑/↓ go to the row above or below and pick it, → opens a
+  folder and ← closes it (or goes up to its folder), Return or F2 renames the row.
+### Changed
+- **A History step's right-click opens its menu**, and with a breakpoint already in the list its first entry is Move
+  Breakpoint Here.
+- **A slot's radius follows the pointer's distance from the nearest arc center** while you draw it, so pulling past an
+  end works too; beside the slot it's the same as before.
+
 ## 0.13.7-alpha
 **Sketch points drag, a face's edges close sketch profiles, folders from a selection, and the Mac starts again after an
 early quit.**
