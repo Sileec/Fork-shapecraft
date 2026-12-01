@@ -217,6 +217,8 @@ struct Tag<'a> {
     attrs: Vec<(&'a str, String)>,
     closing: bool,
     self_closing: bool,
+    /// The text after the tag, up to the next one (what a `<text>` or `<tspan>` says).
+    after: &'a str,
 }
 
 fn tags(text: &str) -> Vec<Tag<'_>> {
@@ -264,9 +266,16 @@ fn tags(text: &str) -> Vec<Tag<'_>> {
             attrs.push((key.rsplit(':').next().unwrap_or(key), after[1..1 + close].to_string()));
             a = &after[close + 2..];
         }
-        out.push(Tag { name, attrs, closing, self_closing });
+        let after = &rest[..rest.find('<').unwrap_or(rest.len())];
+        out.push(Tag { name, attrs, closing, self_closing, after });
     }
     out
+}
+
+/// A text's characters with the five XML entities read back and the spacing collapsed.
+fn text_content(raw: &str) -> String {
+    let t = raw.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&");
+    t.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 fn numbers(s: &str) -> Vec<f64> {
@@ -585,7 +594,6 @@ impl SvgOut {
 pub fn read_svg(text: &str) -> Result<Vec<SketchEntity>, String> {
     let all = tags(text);
     let root = all.iter().find(|t| t.name == "svg" && !t.closing).ok_or("not an SVG file")?;
-    let attr = |t: &Tag, k: &str| t.attrs.iter().find(|a| a.0 == k).map(|a| a.1.clone());
     // User units → mm from width/height against the viewBox; plain numbers are CSS pixels (96 per inch).
     let view = attr(root, "viewBox").map(|v| numbers(&v)).filter(|v| v.len() == 4 && v[2] > 0.0 && v[3] > 0.0);
     let width = attr(root, "width").and_then(|w| length_mm(&w));
@@ -622,7 +630,154 @@ pub fn read_svg(text: &str) -> Result<Vec<SketchEntity>, String> {
             stack.push(m);
             continue;
         }
+        if t.name == "use" {
+            let x = attr(t, "x").and_then(|v| numbers(&v).first().copied()).unwrap_or(0.0);
+            let y = attr(t, "y").and_then(|v| numbers(&v).first().copied()).unwrap_or(0.0);
+            if let Some(id) = attr(t, "href").and_then(|h| h.strip_prefix('#').map(str::to_string)) {
+                s.instance(&all, &id, m * DAffine2::from_translation(DVec2::new(x, y)), 0)?;
+            }
+            continue;
+        }
+        if t.name == "text" && !t.self_closing {
+            s.m = m;
+            s.text(&all, t)?;
+            continue;
+        }
         s.m = m;
+        s.shape(t)?;
+    }
+    if s.out.0.is_empty() {
+        return Err("the SVG file has no shapes to import".into());
+    }
+    Ok(s.out.0)
+}
+
+fn attr(t: &Tag, k: &str) -> Option<String> {
+    t.attrs.iter().find(|a| a.0 == k).map(|a| a.1.clone())
+}
+
+impl SvgOut {
+    /// A `<use>`: the element with that id (a shape, or a group or symbol with everything in it), placed by `m`. Uses
+    /// inside it are followed a few levels deep (a file that uses itself stops there).
+    fn instance(&mut self, all: &[Tag], id: &str, m: DAffine2, depth: usize) -> Result<(), String> {
+        if depth > 8 {
+            return Ok(());
+        }
+        let Some(start) = all.iter().position(|t| !t.closing && attr(t, "id").as_deref() == Some(id)) else { return Ok(()) };
+        let head = &all[start];
+        let container = matches!(head.name, "g" | "symbol" | "svg" | "a") && !head.self_closing;
+        if !container {
+            let at = m * attr(head, "transform").map_or(DAffine2::IDENTITY, |v| transform(&v));
+            return self.one(all, head, at, depth);
+        }
+        let mut stack = vec![m * attr(head, "transform").filter(|_| head.name != "symbol").map_or(DAffine2::IDENTITY, |v| transform(&v))];
+        let mut skip = 0usize;
+        for t in &all[start + 1..] {
+            let top = stack.last().copied().unwrap_or(m);
+            if t.closing {
+                if matches!(t.name, "defs" | "clipPath" | "mask" | "pattern" | "marker" | "text") && skip > 0 {
+                    skip -= 1;
+                } else if matches!(t.name, "g" | "a" | "svg" | "symbol") {
+                    stack.pop();
+                    if stack.is_empty() {
+                        break;
+                    }
+                }
+                continue;
+            }
+            if skip > 0 {
+                if !t.self_closing && matches!(t.name, "defs" | "clipPath" | "mask" | "pattern" | "marker" | "text") {
+                    skip += 1;
+                }
+                continue;
+            }
+            if matches!(t.name, "defs" | "clipPath" | "mask" | "pattern" | "marker") && !t.self_closing {
+                skip += 1;
+                continue;
+            }
+            let at = top * attr(t, "transform").map_or(DAffine2::IDENTITY, |v| transform(&v));
+            if matches!(t.name, "g" | "a" | "svg" | "symbol") && !t.self_closing {
+                stack.push(at);
+                continue;
+            }
+            self.one(all, t, at, depth)?;
+            if t.name == "text" && !t.self_closing {
+                // Its tspans and words were read with it.
+                skip += 1;
+            }
+        }
+        Ok(())
+    }
+
+    /// One element inside a `<use>`: a shape, a text, or a further use.
+    fn one(&mut self, all: &[Tag], t: &Tag, at: DAffine2, depth: usize) -> Result<(), String> {
+        match t.name {
+            "use" => {
+                let x = attr(t, "x").and_then(|v| numbers(&v).first().copied()).unwrap_or(0.0);
+                let y = attr(t, "y").and_then(|v| numbers(&v).first().copied()).unwrap_or(0.0);
+                match attr(t, "href").and_then(|h| h.strip_prefix('#').map(str::to_string)) {
+                    Some(id) => self.instance(all, &id, at * DAffine2::from_translation(DVec2::new(x, y)), depth + 1),
+                    None => Ok(()),
+                }
+            }
+            "text" if !t.self_closing => {
+                self.m = at;
+                self.text(all, t)
+            }
+            _ => {
+                self.m = at;
+                self.shape(t)
+            }
+        }
+    }
+
+    /// A `<text>` (its `<tspan>`s run together) as a sketch text: placed at its x, y in the transformed space, its
+    /// font size in millimetres, turned with the transform. Letters squashed by an uneven scale keep the average size.
+    fn text(&mut self, all: &[Tag], t: &Tag) -> Result<(), String> {
+        let Some(start) = all.iter().position(|x| std::ptr::eq(x, t)) else { return Ok(()) };
+        let mut words = String::from(t.after);
+        let mut depth = 0usize;
+        for x in &all[start + 1..] {
+            if x.closing && x.name == "text" && depth == 0 {
+                break;
+            }
+            if x.closing {
+                depth = depth.saturating_sub(1);
+            } else if !x.self_closing {
+                depth += 1;
+            }
+            words.push_str(x.after);
+        }
+        let words = text_content(&words);
+        if words.is_empty() {
+            return Ok(());
+        }
+        let num = |k: &str| attr(t, k).and_then(|v| numbers(&v).first().copied()).unwrap_or(0.0);
+        let style = attr(t, "style").unwrap_or_default();
+        let from_style = |k: &str| {
+            style.split(';').find_map(|kv| {
+                let (key, v) = kv.split_once(':')?;
+                (key.trim() == k).then(|| v.trim().to_string())
+            })
+        };
+        let size = attr(t, "font-size").or_else(|| from_style("font-size")).and_then(|v| numbers(&v).first().copied()).unwrap_or(16.0);
+        let family = attr(t, "font-family")
+            .or_else(|| from_style("font-family"))
+            .and_then(|f| f.split(',').next().map(|f| f.trim().trim_matches(['\'', '"']).to_string()))
+            .filter(|f| !f.is_empty() && !matches!(f.as_str(), "sans-serif" | "serif" | "monospace"));
+        let (x, y) = (self.m.matrix2.x_axis, self.m.matrix2.y_axis);
+        let scale = ((x.length() + y.length()) / 2.0).max(1e-12);
+        let origin = self.p(DVec2::new(num("x"), num("y")));
+        let height = size * scale;
+        if !(origin.is_finite() && height.is_finite() && height > 1e-6 && height < 1e6) {
+            return Ok(());
+        }
+        self.out.push(SketchEntity::Text { origin, text: words, size: height, angle: x.y.atan2(x.x), font: family })
+    }
+
+    /// One plain shape (path, line, polyline, polygon, rect, circle, ellipse) through the current transform.
+    fn shape(&mut self, t: &Tag) -> Result<(), String> {
+        let s = self;
         let n = |k: &str| attr(t, k).and_then(|v| numbers(&v).first().copied()).unwrap_or(0.0);
         let points = || {
             attr(t, "points")
@@ -676,11 +831,8 @@ pub fn read_svg(text: &str) -> Result<Vec<SketchEntity>, String> {
             }
             _ => {}
         }
+        Ok(())
     }
-    if s.out.0.is_empty() {
-        return Err("the SVG file has no shapes to import".into());
-    }
-    Ok(s.out.0)
 }
 
 #[cfg(test)]
@@ -700,6 +852,27 @@ mod tests {
         let SketchEntity::Arc { mid, .. } = e[2] else { panic!("bulge arc") };
         assert!((mid - DVec2::new(1.0, -1.0)).length() < 1e-9);
         assert!(matches!(e[3], SketchEntity::Circle { radius, .. } if (radius - 2.0).abs() < 1e-9));
+    }
+
+    #[test]
+    fn svg_uses_symbols_and_texts() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100mm" height="100mm" viewBox="0 0 100 100">
+            <defs><symbol id="sq"><rect x="0" y="0" width="10" height="10"/></symbol><circle id="dot" r="2"/></defs>
+            <use href="#sq" x="20" y="30"/><use xlink:href="#sq" x="50" y="30"/><use href="#dot" x="5" y="5"/>
+            <text x="10" y="90" font-size="8" font-family="Helvetica, sans-serif">Hi <tspan>there</tspan> &amp; you</text></svg>"##;
+        let e = read_svg(svg).unwrap();
+        let lines = e.iter().filter(|e| matches!(e, SketchEntity::Line { .. })).count();
+        assert_eq!(lines, 8, "two squares from one symbol");
+        // The second square sits 30 mm right of the first; y is up, so SVG y 30..40 is -30..-40.
+        assert!(e.iter().any(|e| matches!(e, SketchEntity::Line { a, .. } if a.distance(DVec2::new(50.0, -30.0)) < 1e-9)));
+        assert!(e.iter().any(|e| matches!(e, SketchEntity::Line { a, .. } if a.distance(DVec2::new(20.0, -30.0)) < 1e-9)));
+        let Some(SketchEntity::Text { origin, text, size, font, .. }) = e.iter().find(|e| matches!(e, SketchEntity::Text { .. })) else {
+            panic!("no text: {e:?}")
+        };
+        assert_eq!(text, "Hi there & you");
+        assert!(origin.distance(DVec2::new(10.0, -90.0)) < 1e-9 && (size - 8.0).abs() < 1e-9);
+        assert_eq!(font.as_deref(), Some("Helvetica"));
+        assert!(e.len() > 9, "the dot's circle came in too");
     }
 
     #[test]
