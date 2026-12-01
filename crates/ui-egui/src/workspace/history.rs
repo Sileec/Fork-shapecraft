@@ -38,6 +38,75 @@ pub struct HistoryUi {
     bp_drag: bool,
     /// The Import step whose Shapr3D steps are listed out.
     shapr_open: Option<usize>,
+    /// The filter picked from the filter button's menu (Related to Selection also comes on by itself with a selection).
+    pub filter: Option<StepFilter>,
+    /// The filter button's menu is open here.
+    filter_menu: Option<egui::Pos2>,
+}
+
+/// What History can be narrowed to (the filter button's "Filter by:" menu, as observed).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StepFilter {
+    /// Steps whose values follow a variable.
+    Variables,
+    /// Steps that made or changed the isolated bodies.
+    Isolated,
+    /// Steps that made or changed what's selected.
+    Related,
+}
+
+impl StepFilter {
+    fn label(self) -> &'static str {
+        match self {
+            StepFilter::Variables => "Variables",
+            StepFilter::Isolated => "Isolated Items",
+            StepFilter::Related => "Related to Selection",
+        }
+    }
+}
+
+/// Whether any value a step was given follows one of the variables.
+fn uses_variables(step: &HistoryStep, vars: &[shapecraft_doc::Variable]) -> bool {
+    fn walk(v: &serde_json::Value, vars: &[shapecraft_doc::Variable]) -> bool {
+        match v {
+            serde_json::Value::String(t) => shapecraft_doc::expr::uses_variables(t, vars),
+            serde_json::Value::Array(a) => a.iter().any(|x| walk(x, vars)),
+            serde_json::Value::Object(o) => o.values().any(|x| walk(x, vars)),
+            _ => false,
+        }
+    }
+    !vars.is_empty() && step.entries.iter().any(|e| walk(&e.params, vars))
+}
+
+/// The filter in force and which steps it keeps (`None` while that's still being worked out: everything is listed).
+/// A filter picked from the menu stays until cleared; without one, a selection narrows the list to its steps.
+fn step_filter(ws: &mut Workspace, busy: bool, ctx: &egui::Context) -> Option<(StepFilter, Option<Vec<bool>>)> {
+    match ws.history.filter {
+        Some(StepFilter::Variables) => {
+            let vars = ws.session.doc.variables.clone();
+            let keep = ws.session.doc.history.iter().chain(&ws.session.doc.future).map(|h| uses_variables(h, &vars)).collect();
+            Some((StepFilter::Variables, Some(keep)))
+        }
+        Some(StepFilter::Isolated) => {
+            let bodies = ws.isolated.clone().unwrap_or_default();
+            if bodies.is_empty() {
+                return Some((StepFilter::Isolated, Some(vec![false; ws.session.doc.history.len()])));
+            }
+            if !touches_found(ws, ctx) {
+                return Some((StepFilter::Isolated, None));
+            }
+            let keep = match &ws.history.touches {
+                Some((_, Touches::Found(Some(touches)))) => Some(ws.session.related_among(touches, &bodies, &[])),
+                _ => None,
+            };
+            Some((StepFilter::Isolated, keep))
+        }
+        Some(StepFilter::Related) => {
+            let keep = related_filter(ws, busy, ctx).unwrap_or_else(|| vec![false; ws.session.doc.history.len()]);
+            Some((StepFilter::Related, Some(keep)))
+        }
+        None => related_filter(ws, busy, ctx).map(|keep| (StepFilter::Related, Some(keep))),
+    }
 }
 
 enum Touches {
@@ -162,6 +231,12 @@ fn related_filter(ws: &mut Workspace, busy: bool, ctx: &egui::Context) -> Option
         ws.history.related = Some((rev, ws.session.selection.clone(), rel));
     }
     ws.history.related.as_ref().and_then(|(_, _, r)| r.clone()).filter(|r| r.iter().any(|x| *x))
+}
+
+/// Clear on the filter's row: a picked filter goes, and so does the one a selection brought (for that selection).
+fn clear_filter(ws: &mut Workspace) {
+    ws.history.filter = None;
+    ws.history.cleared = Some(ws.session.selection.clone());
 }
 
 const ROW_H: f32 = 34.0;
@@ -326,7 +401,46 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     // "Search Steps" under the header with the filter icon at its right, and a rule below.
     let field = Rect::from_min_max(pos2(r.left() + 10.0, r.top() + 41.0), pos2(r.right() - 53.0, r.top() + 60.0));
     super::panels::sidebar_search(ui, field, &mut ws.history.search, "Search Steps", "history");
-    icons::paint(&p, Rect::from_center_size(pos2(r.right() - 27.0, field.center().y), vec2(14.0, 14.0)), Icon::Filter, Tokens::text_dim());
+    // The filter button: a light disc while a filter is on (as observed); its menu picks one.
+    let fb = Rect::from_center_size(pos2(r.right() - 27.0, field.center().y), vec2(18.0, 18.0));
+    let fresp = ui.interact(fb.expand(3.0), ui.scope_id().with("history-filter"), Sense::click());
+    let filtered =
+        ws.history.filter.is_some() || (!ws.session.selection.is_empty() && ws.history.cleared.as_ref() != Some(&ws.session.selection));
+    if filtered {
+        p.circle_filled(fb.center(), 7.5, theme::c(0xdedede));
+        for (dy, half) in [(-2.4, 3.6), (0.0, 2.5), (2.4, 1.3)] {
+            p.line_segment([fb.center() + vec2(-half, dy), fb.center() + vec2(half, dy)], Stroke::new(1.2, theme::c(0x2b2a2b)));
+        }
+    } else {
+        icons::paint(&p, fb.shrink(2.0), Icon::Filter, if fresp.hovered() { Tokens::text() } else { Tokens::text_dim() });
+    }
+    if fresp.clicked() {
+        ws.history.filter_menu = if ws.history.filter_menu.is_some() { None } else { Some(pos2(fb.left() - 6.0, fb.bottom() + 6.0)) };
+        ws.popup_opened_at = ws.now;
+    }
+    if let Some(at) = ws.history.filter_menu {
+        let rows = [
+            ("Filter by:", None, false),
+            ("Variables", None, !ws.session.doc.variables.is_empty()),
+            ("Isolated Items", None, ws.isolated.as_ref().is_some_and(|b| !b.is_empty())),
+            ("Related to Selection", None, !ws.session.selection.is_empty()),
+        ];
+        let (picked, rect) = super::popover::native_menu_with(ui, "history-filter-menu", at, 170.0, ui.ctx().content_rect(), &rows);
+        let outside =
+            !ws.just_opened() && ui.input(|i| i.pointer.any_click() && i.pointer.interact_pos().is_some_and(|q| !rect.contains(q)));
+        if picked.is_some() || outside || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            ws.history.filter_menu = None;
+        }
+        ws.history.filter = match picked {
+            Some(1) => Some(StepFilter::Variables),
+            Some(2) => Some(StepFilter::Isolated),
+            Some(3) => {
+                ws.history.cleared = None;
+                Some(StepFilter::Related)
+            }
+            _ => ws.history.filter,
+        };
+    }
     p.line_segment([pos2(r.left() + 1.0, r.top() + 69.5), pos2(r.right() - 1.0, r.top() + 69.5)], Stroke::new(1.0, Tokens::divider()));
     let search = ws.history.search.trim().to_string();
     // Steps set aside while a sketch is edited in the past come after a marker, greyed out; steps held back by a
@@ -388,8 +502,9 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     let mut y = r.top() + 90.0 - ROW_H / 2.0;
     let left = r.left() + 9.0;
     let right = r.right() - 9.0;
-    let filter = related_filter(ws, busy, ui.ctx());
-    if filter.is_some() {
+    let shown = step_filter(ws, busy, ui.ctx());
+    let filter = shown.as_ref().and_then(|(_, keep)| keep.clone());
+    if let Some((kind, _)) = shown {
         // The filter's row: dark blue, a blue filter badge, the title, and Clear on the right.
         let bar = Rect::from_min_size(pos2(left, r.top() + 73.0), vec2(right - left, 26.0));
         p.rect_filled(bar, radius(6), theme::c(0x2e3957));
@@ -403,19 +518,41 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         for (dy, half) in [(-2.2, 3.4), (0.0, 2.4), (2.2, 1.3)] {
             p.line_segment([dot + vec2(-half, dy), dot + vec2(half, dy)], Stroke::new(1.0, ink));
         }
-        p.text(
-            pos2(bar.left() + 25.0, bar.center().y),
-            Align2::LEFT_CENTER,
-            crate::i18n::tr("Related to Selection"),
-            theme::strong(12.5),
-            ink,
-        );
+        p.text(pos2(bar.left() + 25.0, bar.center().y), Align2::LEFT_CENTER, crate::i18n::tr(kind.label()), theme::strong(12.5), ink);
         let clear =
             p.text(pos2(bar.right() - 6.0, bar.center().y), Align2::RIGHT_CENTER, crate::i18n::tr("Clear"), theme::body(12.5), link);
         if !busy && ui.interact(clear.expand(4.0), ui.scope_id().with("history-clear"), Sense::click()).clicked() {
-            ws.history.cleared = Some(ws.session.selection.clone());
+            clear_filter(ws);
         }
         y += 40.0;
+        // Nothing left to list: say so in the middle, with a way out (as observed).
+        let none = filter.as_ref().is_some_and(|f| steps.iter().all(|(i, h)| h.kind == BREAKPOINT || !f.get(*i).copied().unwrap_or(false)));
+        if none && (ws.history.filter.is_some() || kind != StepFilter::Related) {
+            let c = pos2(r.center().x, r.center().y - 12.0);
+            p.circle_filled(c, 34.0, theme::c(0x5f5e5f));
+            for (dy, half) in [(-10.0, 22.0), (0.0, 15.5), (10.0, 10.5)] {
+                p.line_segment([c + vec2(-half, dy), c + vec2(half, dy)], Stroke::new(3.6, theme::c(0x292829)));
+            }
+            for (k, line) in ["No history step matches", "your filter"].into_iter().enumerate() {
+                p.text(
+                    c + vec2(0.0, 64.0 + 16.0 * k as f32),
+                    Align2::CENTER_CENTER,
+                    crate::i18n::tr(line),
+                    theme::strong(12.5),
+                    Tokens::text_strong(),
+                );
+            }
+            let label = crate::i18n::tr("Clear Filter");
+            let w = p.layout_no_wrap(label.to_string(), theme::body(12.5), Color32::WHITE).size().x + 16.0;
+            let button = Rect::from_center_size(c + vec2(0.0, 114.0), vec2(w, 19.0));
+            let resp = ui.interact(button, ui.scope_id().with("history-clear-filter"), Sense::click());
+            p.rect_filled(button, radius(5), if resp.hovered() { theme::c(0x939293) } else { theme::c(0x858485) });
+            p.text(button.center(), Align2::CENTER_CENTER, label, theme::body(12.5), Color32::WHITE);
+            if resp.clicked() {
+                clear_filter(ws);
+            }
+            return;
+        }
     }
     let mut hidden = 0usize;
     // A run of steps the filter hides shows as its count, small and dim, where it was.

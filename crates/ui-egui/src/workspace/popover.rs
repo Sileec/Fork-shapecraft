@@ -527,6 +527,20 @@ pub fn native_menu(
     bounds: Rect,
     rows: &[(&str, Option<crate::icons::Icon>)],
 ) -> (Option<usize>, Rect) {
+    let rows: Vec<_> = rows.iter().map(|&(l, i)| (l, i, true)).collect();
+    native_menu_with(ui, id, top_left, width, bounds, &rows)
+}
+
+/// [`native_menu`] with rows that can be greyed out (a heading such as "Filter by:", or a choice that doesn't apply now):
+/// those don't light up and can't be clicked.
+pub fn native_menu_with(
+    ui: &mut Ui,
+    id: &str,
+    top_left: Pos2,
+    width: f32,
+    bounds: Rect,
+    rows: &[(&str, Option<crate::icons::Icon>, bool)],
+) -> (Option<usize>, Rect) {
     const ROW: f32 = 24.0;
     const SEP: f32 = 11.0;
     let height: f32 = rows.iter().map(|r| if r.0.is_empty() { SEP } else { ROW }).sum::<f32>() + 10.0;
@@ -551,7 +565,7 @@ pub fn native_menu(
             StrokeKind::Inside,
         );
         let mut y = rect.top() + 5.0;
-        for (i, (label, icon)) in rows.iter().enumerate() {
+        for (i, &(label, icon, enabled)) in rows.iter().enumerate() {
             if label.is_empty() {
                 p.line_segment(
                     [pos2(rect.left() + 15.0, y + SEP / 2.0), pos2(rect.right() - 15.0, y + SEP / 2.0)],
@@ -561,18 +575,25 @@ pub fn native_menu(
                 continue;
             }
             let row = Rect::from_min_size(pos2(rect.left() + 5.0, y), vec2(width - 9.0, ROW));
-            let resp = ui.interact(row, ui.scope_id().with((id, i)), Sense::click());
-            if resp.hovered() {
+            let resp = ui.interact(row, ui.scope_id().with((id, i)), if enabled { Sense::click() } else { Sense::hover() });
+            let lit = enabled && resp.hovered();
+            if lit {
                 p.rect_filled(row, radius(5), theme::c(0x213cb0));
             }
-            let col = if resp.hovered() { Color32::WHITE } else { Tokens::text() };
+            let col = if lit {
+                Color32::WHITE
+            } else if enabled {
+                Tokens::text()
+            } else {
+                Tokens::text_faint()
+            };
             let mut x = rect.left() + 15.0;
             if let Some(icon) = icon {
-                crate::icons::paint(p, Rect::from_center_size(pos2(x + 5.0, row.center().y), vec2(13.0, 13.0)), *icon, col);
+                crate::icons::paint(p, Rect::from_center_size(pos2(x + 5.0, row.center().y), vec2(13.0, 13.0)), icon, col);
                 x += 18.0;
             }
-            p.text(pos2(x, row.center().y), Align2::LEFT_CENTER, crate::i18n::tr_s(*label), theme::body(13.5), col);
-            if resp.clicked() {
+            p.text(pos2(x, row.center().y), Align2::LEFT_CENTER, crate::i18n::tr_s(label), theme::body(13.5), col);
+            if enabled && resp.clicked() {
                 clicked = Some(i);
             }
             y += ROW;
