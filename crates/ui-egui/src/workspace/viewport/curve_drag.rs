@@ -235,6 +235,52 @@ impl Workspace {
     }
 }
 
+impl Workspace {
+    /// Continuous trimming (26.220): with Trim running, a drag cuts away every piece of curve the pointer crosses,
+    /// as a click would one by one; the whole drag is one undo step. Returns whether the drag was this one's.
+    pub(super) fn trim_drags(&mut self, ui: &Ui, resp: &egui::Response) -> bool {
+        if !matches!(self.tool, Tool::Trim { .. }) || self.session.active_sketch.is_none() {
+            self.trim_drag = None;
+            return false;
+        }
+        if self.trim_drag.is_none()
+            && resp.drag_started_by(egui::PointerButton::Primary)
+            && let Some(origin) = ui.input(|i| i.pointer.press_origin())
+        {
+            self.trim_drag = Some((origin, 0));
+        }
+        let Some((last, mut cut)) = self.trim_drag else { return false };
+        let now = ui.input(|i| i.pointer.interact_pos()).unwrap_or(last);
+        // Every few points along the way from last frame's spot, so a fast swipe doesn't skip a curve.
+        let steps = ((now - last).length() / 3.0).ceil().max(1.0) as usize;
+        let mut reached = last;
+        for k in 0..=steps {
+            let q = last + (now - last) * (k as f32 / steps as f32);
+            let Some((Pick::SketchEntity { sketch, entity }, hit)) = self.pick_at(q) else { continue };
+            if Some(sketch) != self.session.active_sketch {
+                continue;
+            }
+            let Some(at) = self.sketch_plane().map(|pl| pl.to_local(hit)) else { continue };
+            if self.run("trim", json!({ "entity": entity, "at": [at.x, at.y] })).is_some() {
+                if cut > 0 {
+                    self.session.join_last_step();
+                }
+                cut += 1;
+                // The curves are numbered anew after a cut and picks catch up next frame: go on from here then.
+                reached = q;
+                break;
+            }
+            reached = q;
+        }
+        self.tool = Tool::Trim { target: None };
+        // Once the button is up and the whole way has been walked, the drag is over.
+        let down = ui.input(|i| i.pointer.primary_down());
+        self.trim_drag = if !down && reached == now && !resp.dragged() { None } else { Some((reached, cut)) };
+        let _ = resp.drag_stopped();
+        true
+    }
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
@@ -431,6 +477,9 @@ mod tests {
             let (mut ws, ctx) = sketch_with(&[json!(["line", {"a": [2, 1], "b": [10, 1]}]), json!(["line", {"a": [20, 6], "b": [30, 6]}])]);
             let (from, to) = (screen(&ws, DVec2::new(10.0, 1.0)), screen(&ws, DVec2::new(20.15, 6.1)));
             drag(&ctx, &mut ws, from, to);
+            for _ in 0..4 {
+                frame(&ctx, &mut ws, vec![Event::PointerMoved(to)]);
+            }
             let es = ws.session.active_sketch().unwrap().entities.clone();
             assert!(matches!(es[0], SketchEntity::Line { b, .. } if b.distance(DVec2::new(20.0, 6.0)) < 1e-9), "{es:?}");
             // A small nudge isn't swallowed by the point's own old position.
@@ -476,6 +525,36 @@ mod tests {
             frame(&ctx, &mut ws, vec![button(rest + egui::vec2(12.0, 0.0), true)]);
             assert!(ws.cursor.is_some(), "a press aims at once");
             frame(&ctx, &mut ws, vec![button(rest + egui::vec2(12.0, 0.0), false)]);
+        }
+
+        /// 26.220 continuous trimming: with Trim running, a drag across two lines cuts the crossed piece of each, in
+        /// one undo step.
+        #[test]
+        fn a_trim_drag_cuts_every_piece_it_crosses() {
+            let (mut ws, ctx) = sketch_with(&[
+                json!(["line", {"a": [-30, 0], "b": [30, 0]}]),
+                json!(["line", {"a": [-15, -15], "b": [-15, 15]}]),
+                json!(["line", {"a": [15, -15], "b": [15, 15]}]),
+            ]);
+            ws.settings.animate_camera = false;
+            ws.standard_view(shapecraft_render::StandardView::Top);
+            ws.start_tool(crate::workspace::toolbar::ToolKind::Trim);
+            for _ in 0..3 {
+                frame(&ctx, &mut ws, Vec::new());
+            }
+            let depth = ws.session.undo_depth();
+            let (from, to) = (screen(&ws, DVec2::new(-25.0, 8.0)), screen(&ws, DVec2::new(25.0, 8.0)));
+            drag(&ctx, &mut ws, from, to);
+            for _ in 0..4 {
+                frame(&ctx, &mut ws, vec![Event::PointerMoved(to)]);
+            }
+            let es = ws.session.active_sketch().unwrap().entities.clone();
+            let tops =
+                es.iter().filter(|e| matches!(e, SketchEntity::Line { a, b } if (a.x - b.x).abs() < 1e-9 && a.y.max(b.y) > 3.0)).count();
+            assert_eq!(tops, 0, "both upper pieces are gone: {es:?}");
+            assert_eq!(es.len(), 3, "{es:?}");
+            assert!(matches!(ws.tool, crate::workspace::tools::Tool::Trim { .. }), "Trim keeps running");
+            assert_eq!(ws.session.undo_depth(), depth + 1, "one undo step");
         }
 
         /// #87: a drag that starts on nothing still draws the selection box.
