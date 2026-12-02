@@ -1854,6 +1854,10 @@ pub struct ThreadTool {
     pub size_scroll: f32,
     /// The typed value is the length (its ↕ was clicked), not the diameter.
     pub typing_length: bool,
+    /// Manufacturing ▸ Machining (else 3D Printing): a tolerance class instead of Extra Clearance.
+    pub machining: bool,
+    /// The machining class picked (`None`: the profile's medium fit).
+    pub class: Option<String>,
 }
 
 impl ThreadTool {
@@ -1890,6 +1894,8 @@ impl ThreadTool {
             size_menu: false,
             size_scroll: -1.0,
             typing_length: false,
+            machining: false,
+            class: None,
         })
     }
 
@@ -1902,8 +1908,12 @@ impl ThreadTool {
             "pitch": self.pitch,
             "hand": if self.left { "left" } else { "right" },
             "extent": if self.custom { "custom" } else { "full" },
-            "clearance": self.clearance,
+            "clearance": if self.machining { 0.0 } else { self.clearance },
+            "manufacturing": if self.machining { "machining" } else { "printing" },
         });
+        if let Some(c) = self.class.as_ref().filter(|_| self.machining) {
+            p["class"] = json!(c);
+        }
         if self.custom {
             p["length"] = json!(self.length);
             p["flip"] = json!(self.flip);

@@ -220,11 +220,8 @@ enum Row {
     List(&'static str, &'static str, String, Vec<(String, String)>),
 }
 
-const STANDARDS: &[(&str, &str, bool)] = &[("ISO", "iso", true), ("ANSI", "ansi", true), ("ACME", "acme", true)];
 const HANDS: &[(&str, &str, bool)] = &[("Right Hand", "right", true), ("Left Hand", "left", true)];
 const EXTENT_KINDS: &[&str] = &["full", "custom"];
-/// Print Fit presets: radial clearance (mm) a printed thread gets on each part.
-pub(super) const FITS: &[(&str, f64)] = &[("Off", 0.0), ("Snug", 0.1), ("Normal", 0.2), ("Loose", 0.3)];
 
 /// A thread's settings, whichever way they're held.
 struct Thread {
@@ -237,11 +234,12 @@ struct Thread {
     pitch: f64,
     left: bool,
     clearance: f64,
+    machining: bool,
+    class: Option<String>,
+    internal: bool,
 }
 
-fn fit_name(clearance: f64) -> &'static str {
-    FITS.iter().find(|f| (f.1 - clearance).abs() < 1e-6).map_or("Custom", |f| f.0)
-}
+const MANUFACTURING: &[(&str, &str, bool)] = &[("3D Printing", "printing", true), ("Machining", "machining", true)];
 
 fn thread_rows(t: &Thread) -> Vec<Row> {
     let mut rows = vec![
@@ -259,7 +257,15 @@ fn thread_rows(t: &Thread) -> Vec<Row> {
         rows.push(Row::Number("Length", "length", FieldKind::Length, t.length, None));
         rows.push(Row::Switch("Flip Start Side", "flip", t.flip));
     }
-    rows.push(Row::Choice("Standard", "standard", t.standard.label(), STANDARDS));
+    // 26.220: Manufacturing decides the profiles on offer and the fit (Extra Clearance or a Class).
+    rows.push(Row::Choice("Manufacturing", "manufacturing", if t.machining { "Machining" } else { "3D Printing" }, MANUFACTURING));
+    let profiles: &[Standard] = if t.machining { &Standard::MACHINING } else { &Standard::ALL };
+    rows.push(Row::List(
+        "Profile",
+        "standard",
+        t.standard.label().to_string(),
+        profiles.iter().map(|s| (s.label().to_string(), s.key().to_string())).collect(),
+    ));
     let sizes = t.standard.sizes();
     let pitches = sizes.iter().find(|s| s.name == t.size).map(|s| s.pitches.clone()).unwrap_or_else(|| vec![t.pitch]);
     rows.push(Row::List("Size", "size", t.size.clone(), sizes.into_iter().map(|s| (s.name.clone(), s.name)).collect()));
@@ -270,15 +276,12 @@ fn thread_rows(t: &Thread) -> Vec<Row> {
         pitches.iter().map(|&p| (t.standard.pitch_label(p), format!("{p}"))).collect(),
     ));
     rows.push(Row::Choice("Direction", "hand", if t.left { "Left Hand" } else { "Right Hand" }, HANDS));
-    // Ours: room for a 3D-printed thread to turn (both parts get it).
-    rows.push(Row::List(
-        "Print Fit",
-        "fit",
-        fit_name(t.clearance).to_string(),
-        FITS.iter().map(|(n, c)| (if *c > 0.0 { format!("{n} ({c} mm)") } else { (*n).to_string() }, format!("{c}"))).collect(),
-    ));
-    if t.clearance > 0.0 {
-        rows.push(Row::Number("Clearance", "clearance", FieldKind::Length, t.clearance, None));
+    if t.machining {
+        let classes = t.standard.classes(t.internal);
+        let shown = t.class.clone().unwrap_or_else(|| classes[0].to_string());
+        rows.push(Row::List("Class", "class", shown, classes.iter().map(|c| (c.to_string(), c.to_string())).collect()));
+    } else {
+        rows.push(Row::Number("Extra Clearance", "clearance", FieldKind::Length, t.clearance, None));
     }
     rows
 }
@@ -294,6 +297,9 @@ fn tool_thread(t: &ThreadTool) -> Thread {
         pitch: t.pitch,
         left: t.left,
         clearance: t.clearance,
+        machining: t.machining,
+        class: t.class.clone(),
+        internal: t.face.internal,
     }
 }
 
@@ -314,6 +320,10 @@ fn step_thread(ws: &Workspace, i: usize) -> Option<Thread> {
         pitch,
         left: p.get("hand").and_then(Value::as_str) == Some("left"),
         clearance: p.get("clearance").and_then(Value::as_f64).unwrap_or(0.0),
+        machining: p.get("manufacturing").and_then(Value::as_str) == Some("machining"),
+        class: p.get("class").and_then(Value::as_str).map(str::to_string),
+        // Not kept in the step: the step's classes are offered for a bolt unless a nut's class was picked.
+        internal: p.get("class").and_then(Value::as_str).is_some_and(|c| c.ends_with(|ch: char| ch.is_ascii_uppercase())),
     })
 }
 
@@ -1454,6 +1464,15 @@ fn apply(ws: &mut Workspace, source: Source, key: &'static str, value: Value) {
                 "size" => t.set_size(value.as_str().unwrap_or_default()),
                 "pitch" => t.pitch = value.as_str().and_then(|v| v.parse().ok()).unwrap_or(t.pitch),
                 "hand" => t.left = value.as_str() == Some("left"),
+                "manufacturing" => {
+                    t.machining = value.as_str() == Some("machining");
+                    t.class = None;
+                    // The 90° profiles are for printing: machining starts on the standard they're sized like.
+                    if t.machining && t.standard.custom() {
+                        t.set_standard(if t.standard == Standard::Custom90In { Standard::Ansi } else { Standard::Iso });
+                    }
+                }
+                "class" => t.class = value.as_str().map(str::to_string),
                 "fit" | "clearance" => {
                     let c = value.as_f64().or_else(|| value.as_str().and_then(|v| v.parse().ok())).unwrap_or(t.clearance);
                     t.clearance = (c.max(0.0) * 1000.0).round() / 1000.0;

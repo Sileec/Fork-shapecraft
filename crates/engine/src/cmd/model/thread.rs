@@ -11,7 +11,7 @@ use shapecraft_doc::{ItemId, Pick};
 use shapecraft_kernel::{Axis, BoolOp, PlanarCurve, PlaneFrame, Shape, SubShape};
 
 use super::set_body_shape;
-use crate::thread::{Profile, Standard, profile};
+use crate::thread::{Profile, Standard};
 use crate::{EngineError, Params, Result, Session};
 
 /// A cylindrical face as the Thread tool sees it.
@@ -103,6 +103,9 @@ pub struct ThreadSpec {
     pub flip: bool,
     /// Print clearance, mm all round (a bolt shrinks by it, a nut grows).
     pub clearance: f64,
+    /// Manufacturing ▸ Machining: no print clearance, a tolerance class instead (`None`: the medium fit).
+    pub machining: bool,
+    pub class: Option<String>,
 }
 
 /// The spec from the parameters; what's left out comes from the face (the nearest size, its coarsest pitch).
@@ -145,11 +148,35 @@ pub fn spec(p: &Params, face: &ThreadFace) -> Result<ThreadSpec> {
         }
         other => return Err(EngineError::BadParams(format!("extent is 'full' or 'custom', not '{other}'"))),
     };
-    let clearance = p.f64_or("clearance", 0.0)?;
+    let machining = match p.opt_str("manufacturing").unwrap_or("printing") {
+        "printing" | "3d_printing" => false,
+        "machining" => true,
+        other => return Err(EngineError::BadParams(format!("manufacturing is 'printing' or 'machining', not '{other}'"))),
+    };
+    if machining && standard.custom() {
+        return Err(EngineError::BadParams("the 90° profiles are for 3D printing".into()));
+    }
+    let clearance = if machining { 0.0 } else { p.f64_or("clearance", 0.0)? };
     if !(clearance.is_finite() && (0.0..=5.0).contains(&clearance)) {
         return Err(EngineError::BadParams("the print clearance must be between 0 and 5 mm".into()));
     }
-    Ok(ThreadSpec { standard, size: size.name.clone(), major: size.major, pitch, left, length, flip: p.bool_or("flip", false), clearance })
+    let class = match p.opt_str("class").filter(|_| machining) {
+        Some(c) if standard.classes(face.internal).contains(&c) => Some(c.to_string()),
+        Some(c) => return Err(EngineError::BadParams(format!("{} has no class '{c}' here", standard.label()))),
+        None => None,
+    };
+    Ok(ThreadSpec {
+        standard,
+        size: size.name.clone(),
+        major: size.major,
+        pitch,
+        left,
+        length,
+        flip: p.bool_or("flip", false),
+        clearance,
+        machining,
+        class,
+    })
 }
 
 impl ThreadSpec {
@@ -165,7 +192,7 @@ impl ThreadSpec {
     }
 
     pub fn profile(&self, face: &ThreadFace) -> Profile {
-        profile(self.standard, self.major, self.pitch, face.internal, self.clearance)
+        crate::thread::profile_class(self.standard, self.major, self.pitch, face.internal, self.clearance, self.class.as_deref())
     }
 }
 

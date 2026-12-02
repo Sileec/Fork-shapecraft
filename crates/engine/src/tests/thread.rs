@@ -222,3 +222,36 @@ fn everyday_sizes_are_whole() {
 fn d_of(size: &str) -> f64 {
     crate::thread::Standard::Iso.size(size).unwrap().major
 }
+
+#[test]
+fn printing_90_degree_profile_and_machining_classes() {
+    use crate::thread::{Standard, profile, profile_class};
+    // A 90° bolt: flanks at 45°, shallower teeth than ISO's 60°.
+    let iso = profile(Standard::Iso, 10.0, 1.5, false, 0.0);
+    let p90 = profile(Standard::Custom90Mm, 10.0, 1.5, false, 0.0);
+    assert!((p90.half_angle.to_degrees() - 45.0).abs() < 1e-9);
+    assert!(p90.major - p90.minor < iso.major - iso.minor, "{p90:?} {iso:?}");
+    // Classes: a 4h bolt sits closer to the nominal size than the default 6g, an 8g one further off.
+    let c4h = profile_class(Standard::Iso, 10.0, 1.5, false, 0.0, Some("4h"));
+    let c8g = profile_class(Standard::Iso, 10.0, 1.5, false, 0.0, Some("8g"));
+    assert!(c4h.pitch_radius > iso.pitch_radius && c8g.pitch_radius < iso.pitch_radius);
+    assert_eq!(
+        profile_class(Standard::Ansi, 10.0, 1.5, false, 0.0, Some("2A")),
+        profile_class(Standard::Ansi, 10.0, 1.5, false, 0.0, Some("6g"))
+    );
+    // Through the command: a printed 90° thread, a machined class, and what's refused.
+    let mut s = session();
+    let bolt = cylinder(&mut s, 0.0, 0.0, 10.0, 20.0);
+    let bf = round_faces(&s, bolt)[0].0;
+    s.execute("thread", &json!({"body": bolt.0, "faces": [bf], "standard": "custom90_mm", "size": "M10", "clearance": 0.2})).unwrap();
+    s.execute("undo", &json!({})).unwrap();
+    let bf = round_faces(&s, bolt)[0].0;
+    s.execute("thread", &json!({"body": bolt.0, "faces": [bf], "size": "M10", "manufacturing": "machining", "class": "4h"})).unwrap();
+    s.execute("undo", &json!({})).unwrap();
+    let bf = round_faces(&s, bolt)[0].0;
+    assert!(s.execute("thread", &json!({"body": bolt.0, "faces": [bf], "standard": "custom90_mm", "manufacturing": "machining"})).is_err());
+    assert!(
+        s.execute("thread", &json!({"body": bolt.0, "faces": [bf], "manufacturing": "machining", "class": "6H"})).is_err(),
+        "a nut's class on a bolt"
+    );
+}

@@ -15,16 +15,40 @@ pub enum Standard {
     Iso,
     Ansi,
     Acme,
+    /// 3D printing's 90° profiles (26.220: "Custom: 90°, mm" on the metric sizes, "Custom: 90°, in" on the inch
+    /// ones): flanks at 45°, which print without supports.
+    Custom90Mm,
+    Custom90In,
 }
 
 impl Standard {
-    pub const ALL: [Standard; 3] = [Standard::Iso, Standard::Ansi, Standard::Acme];
+    pub const ALL: [Standard; 5] = [Standard::Iso, Standard::Ansi, Standard::Acme, Standard::Custom90Mm, Standard::Custom90In];
+    /// The profiles Machining offers (3D Printing has all of them).
+    pub const MACHINING: [Standard; 3] = [Standard::Iso, Standard::Ansi, Standard::Acme];
+
+    /// One of the 90° printing profiles.
+    pub fn custom(self) -> bool {
+        matches!(self, Standard::Custom90Mm | Standard::Custom90In)
+    }
+
+    /// The tolerance classes a machined thread of this profile comes in, external then internal; the first of each is
+    /// the default (the medium fit everything here is modelled at).
+    pub fn classes(self, internal: bool) -> &'static [&'static str] {
+        match (self, internal) {
+            (Standard::Iso | Standard::Custom90Mm, false) => &["6g", "4h", "6h", "8g"],
+            (Standard::Iso | Standard::Custom90Mm, true) => &["6H", "4H", "5H", "7H"],
+            (_, false) => &["2A", "1A", "3A"],
+            (_, true) => &["2B", "1B", "3B"],
+        }
+    }
 
     pub fn key(self) -> &'static str {
         match self {
             Standard::Iso => "iso",
             Standard::Ansi => "ansi",
             Standard::Acme => "acme",
+            Standard::Custom90Mm => "custom90_mm",
+            Standard::Custom90In => "custom90_in",
         }
     }
 
@@ -33,6 +57,8 @@ impl Standard {
             Standard::Iso => "ISO",
             Standard::Ansi => "ANSI",
             Standard::Acme => "ACME",
+            Standard::Custom90Mm => "Custom: 90°, mm",
+            Standard::Custom90In => "Custom: 90°, in",
         }
     }
 
@@ -42,19 +68,22 @@ impl Standard {
 
     /// Pitches are given as threads per inch (ANSI, ACME) instead of millimetres (ISO).
     pub fn per_inch(self) -> bool {
-        self != Standard::Iso
+        !matches!(self, Standard::Iso | Standard::Custom90Mm)
     }
 
     /// Half the angle between a thread's flanks, radians.
     pub fn half_angle(self) -> f64 {
         match self {
             Standard::Acme => 14.5_f64.to_radians(),
+            Standard::Custom90Mm | Standard::Custom90In => 45.0_f64.to_radians(),
             _ => 30.0_f64.to_radians(),
         }
     }
 
     pub fn sizes(self) -> Vec<Size> {
         match self {
+            Standard::Custom90Mm => Standard::Iso.sizes(),
+            Standard::Custom90In => Standard::Ansi.sizes(),
             Standard::Iso => ISO.iter().map(|&(d, pitches)| Size { name: iso_name(d), major: d, pitches: pitches.to_vec() }).collect(),
             Standard::Ansi => {
                 let mut v: Vec<Size> = UN_NUMBERED
@@ -161,12 +190,47 @@ impl Profile {
 /// The radii of a thread of nominal major diameter `d` and pitch `p` (mm): external (a bolt) or internal (a nut),
 /// at the middle of the 6g / 6H tolerance, with `clearance` (mm, radial) taken off a bolt or added to a nut.
 pub fn profile(standard: Standard, d: f64, p: f64, internal: bool, clearance: f64) -> Profile {
+    profile_class(standard, d, p, internal, clearance, None)
+}
+
+/// [`profile`] for a machining tolerance `class` (ISO 965: grade 4-8 with deviation g/h, G/H; Unified 1A-3A, 1B-3B
+/// read as their ISO counterparts: 1A ≈ 8g, 2A ≈ 6g, 3A ≈ 4h, 1B ≈ 7H, 2B ≈ 6H, 3B ≈ 5H). `None` or an unknown class is
+/// the medium fit (6g / 6H).
+pub fn profile_class(standard: Standard, d: f64, p: f64, internal: bool, clearance: f64, class: Option<&str>) -> Profile {
+    let class = class.map(|c| match c {
+        "1A" => "8g",
+        "2A" => "6g",
+        "3A" => "4h",
+        "1B" => "7H",
+        "2B" => "6H",
+        "3B" => "5H",
+        other => other,
+    });
+    // Grade factors of ISO 965-1 (grade 6 = 1) and whether the class has the fundamental deviation (g, G).
+    let grade = class.and_then(|c| c.chars().next()).and_then(|g| g.to_digit(10)).map_or(1.0, |g| match g {
+        3 => 0.5,
+        4 => 0.63,
+        5 => 0.8,
+        7 => 1.25,
+        8 => 1.6,
+        9 => 2.0,
+        _ => 1.0,
+    });
+    let deviation = class.and_then(|c| c.chars().nth(1)).is_none_or(|l| l.eq_ignore_ascii_case(&'g'));
     let half_angle = standard.half_angle();
-    // ISO 965-1 grade 6 tolerances (µm → mm).
-    let td = (180.0 * p.powf(2.0 / 3.0) - 3.15 / p.sqrt()) / 1000.0;
-    let td2 = 90.0 * p.powf(0.4) * d.max(1.0).powf(0.1) / 1000.0;
-    let td1 = if p < 1.0 { 433.0 * p - 190.0 * p.powf(1.22) } else { 230.0 * p.powf(0.7) } / 1000.0;
+    // ISO 965-1 grade 6 tolerances (µm → mm), scaled to the class's grade.
+    let td = (180.0 * p.powf(2.0 / 3.0) - 3.15 / p.sqrt()) / 1000.0 * grade;
+    let td2 = 90.0 * p.powf(0.4) * d.max(1.0).powf(0.1) / 1000.0 * grade;
+    let td1 = if p < 1.0 { 433.0 * p - 190.0 * p.powf(1.22) } else { 230.0 * p.powf(0.7) } / 1000.0 * grade;
+    let es = if deviation { (15.0 + 11.0 * p) / 1000.0 } else { 0.0 };
+    // A nut's deviation: only G classes have one (H, the usual, and the default, none).
+    let ei = if class.is_some_and(|c| c.chars().nth(1) == Some('G')) { (15.0 + 11.0 * p) / 1000.0 } else { 0.0 };
     let (major, pitch_d, minor) = match (standard, internal) {
+        // The 90° profile, cut like ISO's (H = p/2; crest flat H/8, root H/4): basic depth 5H/8.
+        (Standard::Custom90Mm | Standard::Custom90In, false) => (d - es - td / 2.0, d - 0.375 * p - es - td2 / 2.0, d - 0.708333 * p - es),
+        (Standard::Custom90Mm | Standard::Custom90In, true) => {
+            (d + 0.0833 * p + ei, d - 0.375 * p + ei + 1.32 * td2 / 2.0, d - 0.625 * p + ei + td1 / 2.0)
+        }
         (Standard::Acme, false) => {
             // General-purpose Acme (B1.5 class 2G): a little play at the pitch line, more at the minor diameter.
             let allowance = 0.008 * (d / INCH).sqrt() * INCH;
@@ -177,11 +241,9 @@ pub fn profile(standard: Standard, d: f64, p: f64, internal: bool, clearance: f6
             let major_clear = if p >= INCH / 10.0 { 0.020 * INCH } else { 0.010 * INCH };
             (d + major_clear, d - p / 2.0 + 1.32 * td2 / 2.0, d - p + 0.05 * p)
         }
-        (_, false) => {
-            let es = (15.0 + 11.0 * p) / 1000.0;
-            (d - es - td / 2.0, d - 0.649519 * p - es - td2 / 2.0, d - 1.226869 * p - es)
-        }
-        (_, true) => (d + 0.132 * p, d - 0.649519 * p + 1.32 * td2 / 2.0, d - 1.082532 * p + td1 / 2.0),
+        (_, false) => (d - es - td / 2.0, d - 0.649519 * p - es - td2 / 2.0, d - 1.226869 * p - es),
+        // G (with a deviation) only for internal classes written with it; H (none) is the usual nut.
+        (_, true) => (d + 0.132 * p + ei, d - 0.649519 * p + ei + 1.32 * td2 / 2.0, d - 1.082532 * p + ei + td1 / 2.0),
     };
     let c = if internal { clearance } else { -clearance };
     Profile { pitch: p, half_angle, major: major / 2.0 + c, pitch_radius: pitch_d / 2.0 + c, minor: minor / 2.0 + c }
