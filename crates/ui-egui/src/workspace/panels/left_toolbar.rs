@@ -86,6 +86,11 @@ fn context_tools(ws: &Workspace) -> (Vec<ToolDef>, Option<String>) {
     if open_mesh {
         v.retain(|d| !matches!(d.label, "Union" | "Subtract" | "Intersect"));
     }
+    // Bodies that don't overlap at all: the reference leaves out Subtract and Intersect, Union stays (26.220, session
+    // 128, two apart). Judged by their boxes, so bodies that only might overlap keep both.
+    if !open_mesh && !bodies_overlap(ws) {
+        v.retain(|d| !matches!(d.label, "Subtract" | "Intersect"));
+    }
     // Faces that aren't all flat can't be extruded, lofted, revolved or swept (s24 matrix: Shell on a cylinder).
     if many && ws.session.selection_kind() == SelectionKind::Faces {
         let curved = ws.session.selection.iter().any(|p| match *p {
@@ -132,6 +137,32 @@ fn context_tools(ws: &Workspace) -> (Vec<ToolDef>, Option<String>) {
         }
     }
     (v, ws.session.selection_summary())
+}
+
+/// Whether any two of the picked bodies' boxes overlap (true with fewer than two bodies picked).
+fn bodies_overlap(ws: &Workspace) -> bool {
+    let mut ids: Vec<_> = ws.session.selection.iter().filter_map(|p| p.body()).collect();
+    ids.sort();
+    ids.dedup();
+    if ids.len() < 2 {
+        return true;
+    }
+    let boxes: Vec<([f32; 3], [f32; 3])> = ids
+        .iter()
+        .filter_map(|id| ws.session.doc.body(*id))
+        .filter_map(|b| {
+            let mut it = b.mesh.positions.iter();
+            let first = *it.next()?;
+            Some(it.fold((first, first), |(lo, hi), q| {
+                ([lo[0].min(q[0]), lo[1].min(q[1]), lo[2].min(q[2])], [hi[0].max(q[0]), hi[1].max(q[1]), hi[2].max(q[2])])
+            }))
+        })
+        .collect();
+    if boxes.len() < ids.len() {
+        return true;
+    }
+    let eps = 1e-4f32;
+    boxes.iter().enumerate().any(|(i, a)| boxes[i + 1..].iter().any(|b| (0..3).all(|k| a.0[k] < b.1[k] - eps && b.0[k] < a.1[k] - eps)))
 }
 
 /// The running tool's options, shown when its button is clicked again (behind its ≡ in 26.200): (option, on).
