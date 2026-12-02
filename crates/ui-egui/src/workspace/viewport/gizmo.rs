@@ -9,6 +9,9 @@ use super::snap::{seg_dist, to_d};
 use crate::workspace::Workspace;
 use crate::workspace::tools::{AXES, GizmoFrame, Handle, Tool};
 
+/// Below this |cos| between a handle's axis and the view, its arc or tab is edge-on (about 80° and more).
+const EDGE_ON: f64 = 0.17;
+
 impl Workspace {
     /// Screen polylines of the gizmo's handles, for drawing and hit testing. Proportions follow the
     /// reference: short arrows out from the middle, little rotation arcs between them, and a square tab per
@@ -16,13 +19,17 @@ impl Workspace {
     pub(in crate::workspace) fn gizmo_shapes(&self, pivot: DVec3, frame: GizmoFrame) -> Vec<(Handle, Vec<Pos2>)> {
         let wpp = self.camera.world_per_pixel(self.size().y);
         let axes = frame.axes.map(|ax| ax * self.toward_viewer(ax));
+        // A turning arc or plane tab whose plane is seen edge-on (its axis lies across the view, as for X and Y
+        // looking straight down from Top) folds onto the arrows: the reference leaves it out (#51).
+        let back = self.camera.back();
+        let face_on = |a: usize| frame.axes[a].normalize_or_zero().dot(back).abs() > EDGE_ON;
         let mut out = Vec::new();
         for (a, ax) in axes.iter().enumerate().filter(|(a, _)| frame.has(Handle::Arrow(*a))) {
             if let (Some(p0), Some(p1)) = (self.to_screen(pivot + *ax * wpp * 24.0), self.to_screen(pivot + *ax * wpp * 54.0)) {
                 out.push((Handle::Arrow(a), vec![p0, p1]));
             }
         }
-        for a in (0..3).filter(|a| frame.has(Handle::Ring(*a))) {
+        for a in (0..3).filter(|a| frame.has(Handle::Ring(*a)) && face_on(*a)) {
             let (u, v) = (axes[(a + 1) % 3], axes[(a + 2) % 3]);
             let r = wpp * 58.0;
             let pts: Vec<Pos2> = (0..=6)
@@ -33,7 +40,7 @@ impl Workspace {
                 .collect();
             out.push((Handle::Ring(a), pts));
         }
-        for a in (0..3).filter(|a| frame.has(Handle::Plane(*a))) {
+        for a in (0..3).filter(|a| frame.has(Handle::Plane(*a)) && face_on(*a)) {
             let (u, v) = (axes[(a + 1) % 3], axes[(a + 2) % 3]);
             let c = pivot + (u + v) * wpp * 19.0;
             let h = wpp * 7.5;

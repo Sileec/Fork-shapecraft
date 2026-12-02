@@ -483,7 +483,17 @@ pub fn residuals(es: &[SketchEntity], c: &Constraint) -> Option<Vec<f64>> {
             vec![p.x - q.x, p.y - q.y]
         }
         Constraint::Tangent { a, b, inside } => match (segment_of(es, a), curve_of(es, b)) {
-            (Some(s), Some((c, r))) => vec![line_distance(c, s).abs() - r],
+            // The line touches the circle at its own end (the one nearer the touching point), as in the reference:
+            // its length follows the circle (#120).
+            (Some(s), Some((c, r))) => {
+                // Second residual: the end is the foot of the perpendicular from the center (well conditioned,
+                // unlike "the end lies on the circle", which is flat where the line touches).
+                let d = s.1 - s.0;
+                let len = d.length().max(1e-12);
+                let t = (c - s.0).dot(d) / (len * len);
+                let end = if t < 0.5 { s.0 } else { s.1 };
+                vec![line_distance(c, s).abs() - r, (c - end).dot(d) / len]
+            }
             _ => {
                 let (c1, r1) = curve_of(es, a)?;
                 let (c2, r2) = curve_of(es, b)?;
@@ -672,6 +682,8 @@ pub fn solve(es: &[SketchEntity], cs: &[Constraint], pinned: &BTreeSet<u32>) -> 
     if error(es, cs) <= tol {
         return Some(es.to_vec());
     }
+    let joined = with_joins(es, cs, size);
+    let cs: &[Constraint] = &joined;
     let locked: BTreeSet<u32> = cs.iter().filter_map(|c| if let Constraint::Lock { entity } = c { Some(*entity) } else { None }).collect();
     // The variables: parameters of constrained elements that may move.
     let mut movable: BTreeSet<u32> = cs.iter().flat_map(|c| c.entities()).collect();
@@ -756,6 +768,61 @@ pub fn solve(es: &[SketchEntity], cs: &[Constraint], pinned: &BTreeSet<u32>) -> 
         }
     }
     (error(&cur, cs) <= size * 1e-6).then_some(cur)
+}
+
+/// The constraints plus the joins the sketch holds without saying so: ends drawn onto each other share a spot (a
+/// line chain drawn by clicks, a line snapped to an arc's end), and moving one must bring the other along, as a drag
+/// does. Only joins reachable from a constrained element are added; sketches with very many points get none.
+fn with_joins(es: &[SketchEntity], cs: &[Constraint], size: f64) -> Vec<Constraint> {
+    const MAX_POINTS: usize = 4000;
+    let mut out = cs.to_vec();
+    let pts: Vec<(u32, u32, DVec2)> = es
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| !matches!(e, SketchEntity::Text { .. }))
+        .flat_map(|(i, e)| points(e).into_iter().enumerate().map(move |(k, p)| (i as u32, k as u32, p)))
+        .collect();
+    if pts.len() > MAX_POINTS {
+        return out;
+    }
+    let eps = size * 1e-7;
+    // Pairs of points at one spot, from a sweep along x.
+    let mut order: Vec<usize> = (0..pts.len()).collect();
+    order.sort_by(|&i, &j| pts[i].2.x.total_cmp(&pts[j].2.x));
+    let mut pairs: Vec<(usize, usize)> = Vec::new();
+    for (n, &i) in order.iter().enumerate() {
+        for &j in &order[n + 1..] {
+            if pts[j].2.x - pts[i].2.x > eps {
+                break;
+            }
+            if pts[i].0 != pts[j].0 && pts[i].2.distance(pts[j].2) <= eps {
+                pairs.push((i, j));
+            }
+        }
+    }
+    // Elements reachable from the constrained ones through those joins.
+    let mut reach: BTreeSet<u32> = cs.iter().flat_map(|c| c.entities()).collect();
+    loop {
+        let before = reach.len();
+        for &(i, j) in &pairs {
+            if reach.contains(&pts[i].0) || reach.contains(&pts[j].0) {
+                reach.insert(pts[i].0);
+                reach.insert(pts[j].0);
+            }
+        }
+        if reach.len() == before {
+            break;
+        }
+    }
+    for &(i, j) in &pairs {
+        if reach.contains(&pts[i].0) {
+            out.push(Constraint::Coincident {
+                a: Element::Point { entity: pts[i].0, index: pts[i].1 },
+                b: Element::Point { entity: pts[j].0, index: pts[j].1 },
+            });
+        }
+    }
+    out
 }
 
 fn valid(e: &SketchEntity) -> bool {

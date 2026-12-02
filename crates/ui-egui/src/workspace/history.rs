@@ -259,12 +259,14 @@ fn touches_found(ws: &mut Workspace, ctx: &egui::Context) -> bool {
 
 /// Measured (s14-005): the breakpoint's grey row and the dimmed steps after it.
 fn bp_row() -> Color32 {
-    theme::c(0x3a3939)
+    theme::c(0x454548)
 }
 fn bp_grip() -> Color32 {
-    theme::c(0xa6a6a6)
+    theme::c(0xababac)
 }
-const BP_H: f32 = 28.0;
+/// 26.220 (session 128, measured at 1:1): a slim bar 14 pt tall, 10 pt in from both sides, #454548, a 12×4 grip
+/// in the icon column; it always closes the list (dragged up from there it becomes a breakpoint).
+const BP_H: f32 = 14.0;
 /// The red panel of a failing step (s14-010).
 fn error_panel() -> Color32 {
     theme::c(0x54302f)
@@ -318,8 +320,12 @@ fn clear_filter(ws: &mut Workspace) {
     ws.history.cleared = Some(ws.session.selection.clone());
 }
 
-const ROW_H: f32 = 34.0;
-const ROW_PITCH: f32 = 36.0;
+/// 26.220 rows (session 128): 24.5 pt apart, no lines between them, the icon centred 44.5 pt in (a disclosure
+/// column for groups sits left of it) and the name from 60 pt.
+const ROW_H: f32 = 22.0;
+const ROW_PITCH: f32 = 24.5;
+const ICON_X: f32 = 44.5;
+const TEXT_X: f32 = 60.0;
 const FIELD_PITCH: f32 = 32.0;
 /// The gray of the reference's pop-up buttons.
 fn pill() -> Color32 {
@@ -581,7 +587,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         return;
     }
     let units = ws.session.doc.units;
-    let mut y = r.top() + 90.0 - ROW_H / 2.0;
+    let mut y = r.top() + 81.0 - ROW_H / 2.0;
     let left = r.left() + 9.0;
     let right = r.right() - 9.0;
     let shown = step_filter(ws, busy, ui.ctx());
@@ -648,7 +654,6 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     let mut commit: Option<(usize, &'static str, serde_json::Value)> = None;
     let mut fix: Option<usize> = None;
     let mut rename: Option<(usize, String)> = None;
-    let mut drawn = 0usize;
     for (i, step) in &steps {
         let i = *i;
         if filter.as_ref().is_some_and(|f| !f.get(i).copied().unwrap_or(false)) {
@@ -661,10 +666,9 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         }
         let future = i >= past;
         if step.kind == BREAKPOINT {
-            let row = Rect::from_min_size(pos2(left, y + 2.0), vec2(right - left, BP_H));
-            breakpoint_row(ws, ui, &p, row, i);
-            drawn = 0;
-            y += BP_H + 6.0;
+            let row = Rect::from_min_size(pos2(r.left() + 10.0, y + (ROW_H - BP_H) / 2.0), vec2(r.width() - 20.0, BP_H));
+            breakpoint_row(ws, ui, &p, row, Some(i));
+            y += ROW_PITCH;
             continue;
         }
         gaps.push((y - 1.0, plain(i)));
@@ -682,14 +686,6 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
             egui::Id::unique(("history-step", &step.label, &step.kind, step.sketch, nth))
         };
         let (row_top, row_from) = (y, crate::motion::row_begin(ui));
-        // A thin line between rows (measured: #3e3d3e, 16 px in from the left, 14 from the right).
-        if drawn > 0 {
-            p.line_segment(
-                [pos2(r.left() + 16.0, row.top() - 1.5), pos2(r.right() - 14.0, row.top() - 1.5)],
-                Stroke::new(1.0, theme::c(0x3e3d3e)),
-            );
-        }
-        drawn += 1;
         let open = ws.history.open == Some(i) && !future;
         let lit = sketching.is_some() && step.kind == "sketch" && step.sketch == sketching;
         let dim = future || step.suppressed || busy || sketching.is_some();
@@ -738,7 +734,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         }
         icons::paint(
             &p,
-            Rect::from_center_size(pos2(r.left() + 27.5, row.center().y), vec2(19.0, 19.0)),
+            Rect::from_center_size(pos2(r.left() + ICON_X, row.center().y), vec2(15.0, 15.0)),
             icon_for(step),
             if dim { Tokens::text_faint() } else { Tokens::text() },
         );
@@ -746,7 +742,8 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         if renaming {
             // Renamed in place (s14-012): a text field with the name selected; Return keeps it, Escape doesn't.
             if let Some((_, text, focus)) = &mut ws.history.renaming {
-                let field = Rect::from_min_max(pos2(r.left() + 42.0, row.center().y - 11.0), pos2(r.right() - 34.0, row.center().y + 11.0));
+                let field =
+                    Rect::from_min_max(pos2(r.left() + TEXT_X - 5.0, row.center().y - 11.0), pos2(r.right() - 34.0, row.center().y + 11.0));
                 let id = ui.scope_id().with(("history-rename", i));
                 let resp = ui.put(field, egui::TextEdit::singleline(text).id(id).font(theme::strong(13.0)).margin(vec2(6.0, 2.0)));
                 p.rect_stroke(field.expand(1.5), radius(6), Stroke::new(2.0, Tokens::accent()), StrokeKind::Outside);
@@ -770,7 +767,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
             }
         } else {
             // Room for the error badge and the row's ⋯ button; longer names end in "…".
-            let x = r.left() + 47.0;
+            let x = r.left() + TEXT_X;
             let room = row.right() - 40.0 - if step.error.is_some() { 22.0 } else { 0.0 } - x;
             let shown = theme::elide(&p, &step.label, theme::strong(13.0), room);
             let name = p.text(pos2(x, row.center().y), Align2::LEFT_CENTER, shown, theme::strong(13.0), text_color);
@@ -992,6 +989,11 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         let _ = crate::motion::row_end(ui, "history", row_key, row_top, row_from);
     }
     gaps.push((y - 1.0, plain(all_count)));
+    // The bar that closes the list (26.220): there even with nothing in History, dragged up it becomes a breakpoint.
+    if !steps.iter().any(|(_, h)| h.kind == BREAKPOINT) && y <= r.bottom() - ROW_H && !ws.history.bp_drag {
+        let row = Rect::from_min_size(pos2(r.left() + 10.0, y + (ROW_H - BP_H) / 2.0), vec2(r.width() - 20.0, BP_H));
+        breakpoint_row(ws, ui, &p, row, None);
+    }
     if ws.history.bp_drag {
         drag_breakpoint(ws, ui, &p, &gaps, left, right, plain(all_count));
     }
@@ -1000,10 +1002,9 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         let all = ws.session.all_steps();
         let suppressed = all.get(step).is_some_and(|h| h.suppressed);
         let label = all.get(step).map(|h| h.label.clone()).unwrap_or_default();
-        // With a breakpoint already in the list the first entry moves it under this step.
-        let has_bp = all.iter().any(|h| h.kind == BREAKPOINT);
+        // The bar always closes the list, so the first entry moves it under this step (26.220, session 128).
         let rows = [
-            (if has_bp { "Move Breakpoint Here" } else { "Insert Breakpoint" }, Some(Icon::Breakpoint)),
+            ("Move Breakpoint Here", Some(Icon::Breakpoint)),
             ("", None),
             (if suppressed { "Unsuppress" } else { "Suppress" }, Some(if suppressed { Icon::Unsuppress } else { Icon::Suppress })),
             ("Rename", Some(Icon::Pencil)),
@@ -1059,21 +1060,28 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     }
 }
 
-/// The breakpoint's row (s14-005): grey, a grip in the middle to drag it by, ⓧ on the right to take it away.
-fn breakpoint_row(ws: &mut Workspace, ui: &mut Ui, p: &egui::Painter, row: Rect, index: usize) {
-    p.rect_filled(row, radius(6), bp_row());
-    let c = row.center();
-    p.line_segment([c - vec2(15.0, 0.0), c + vec2(15.0, 0.0)], Stroke::new(1.5, bp_grip()));
-    let x = pos2(row.right() - 14.0, c.y);
-    p.circle_filled(x, 5.5, bp_grip());
-    for d in [vec2(2.2, 2.2), vec2(2.2, -2.2)] {
-        p.line_segment([x - d, x + d], Stroke::new(1.3, bp_row()));
-    }
+/// The breakpoint's bar: a grip in the icon column to drag it by; `None` is the bar that ends the list (no breakpoint
+/// yet). A breakpoint's bar shows ⓧ while hovered to take it away (the reference has only the drag).
+fn breakpoint_row(ws: &mut Workspace, ui: &mut Ui, p: &egui::Painter, row: Rect, index: Option<usize>) {
+    p.rect_filled(row, radius(5), bp_row());
+    let grip = Rect::from_center_size(pos2(row.left() + ICON_X - 10.0, row.center().y), vec2(12.0, 4.0));
+    p.rect_filled(grip, radius(2), bp_grip());
     let resp = ui.interact(row, ui.scope_id().with(("history-bp", index)), Sense::click_and_drag());
-    let on_x = ui.input(|i| i.pointer.interact_pos()).is_some_and(|q| q.distance(x) < 9.0);
-    if resp.clicked() && on_x {
-        let _ = ws.run("delete_step", json!({ "step": index }));
-    } else if resp.drag_started() {
+    let x = pos2(row.right() - 10.0, row.center().y);
+    let on_x = index.is_some() && ui.input(|i| i.pointer.interact_pos()).is_some_and(|q| q.distance(x) < 8.0);
+    if let Some(index) = index
+        && resp.hovered()
+    {
+        p.circle_filled(x, 5.0, bp_grip());
+        for d in [vec2(2.0, 2.0), vec2(2.0, -2.0)] {
+            p.line_segment([x - d, x + d], Stroke::new(1.2, bp_row()));
+        }
+        if resp.clicked() && on_x {
+            let _ = ws.run("delete_step", json!({ "step": index }));
+            return;
+        }
+    }
+    if resp.drag_started() {
         ws.history.bp_drag = true;
         ws.history.menu = None;
     }
@@ -1086,8 +1094,8 @@ fn drag_breakpoint(ws: &mut Workspace, ui: &mut Ui, p: &egui::Painter, gaps: &[(
     let Some(&(gy, before)) = gaps.iter().min_by(|a, b| (a.0 - at.y).abs().total_cmp(&(b.0 - at.y).abs())) else { return };
     p.line_segment([pos2(left, gy), pos2(right, gy)], Stroke::new(2.0, Tokens::accent()));
     let ghost = Rect::from_center_size(pos2((left + right) / 2.0, at.y), vec2(right - left, BP_H));
-    p.rect_filled(ghost, radius(6), bp_row().gamma_multiply(0.7));
-    p.line_segment([ghost.center() - vec2(15.0, 0.0), ghost.center() + vec2(15.0, 0.0)], Stroke::new(1.5, bp_grip()));
+    p.rect_filled(ghost, radius(5), bp_row().gamma_multiply(0.7));
+    p.rect_filled(Rect::from_center_size(pos2(ghost.left() + ICON_X - 10.0, ghost.center().y), vec2(12.0, 4.0)), radius(2), bp_grip());
     ui.ctx().request_repaint();
     if !ui.input(|i| i.pointer.primary_down()) {
         ws.history.bp_drag = false;

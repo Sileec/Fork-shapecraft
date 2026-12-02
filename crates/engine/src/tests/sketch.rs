@@ -941,3 +941,40 @@ fn coincident_and_midpoint_take_picked_points() {
     let mid = (pt(&s, 2, 0) + pt(&s, 2, 1)) / 2.0;
     assert!((pt(&s, 4, 1) - mid).length() < 1e-6, "{:?} vs {mid:?}", pt(&s, 4, 1));
 }
+
+#[test]
+fn horizontal_on_a_joined_line_keeps_its_corners() {
+    // #114: a closed chain drawn by clicks (ends share spots, no constraints); levelling one side moves its
+    // neighbours' ends with it.
+    use shapecraft_doc::SketchEntity as E;
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("line", &json!({"a": [0, 0], "b": [10, 1]})).unwrap();
+    s.execute("line", &json!({"a": [10, 1], "b": [4, 8]})).unwrap();
+    s.execute("line", &json!({"a": [4, 8], "b": [0, 0]})).unwrap();
+    s.execute("constrain", &json!({"kind": "horizontal_vertical", "entities": [0]})).unwrap();
+    let es = s.active_sketch().unwrap().entities.clone();
+    let (E::Line { a: a0, b: b0 }, E::Line { a: a1, b: b1 }, E::Line { a: a2, b: b2 }) = (&es[0], &es[1], &es[2]) else { panic!() };
+    assert!((a0.y - b0.y).abs() < 1e-6, "level: {a0} {b0}");
+    assert!(b0.distance(*a1) < 1e-6 && b1.distance(*a2) < 1e-6 && b2.distance(*a0) < 1e-6, "corners stay joined: {es:?}");
+    assert!(b1.distance(glam::DVec2::new(4.0, 8.0)) < 1e-6, "the far corner didn't need to move");
+}
+
+#[test]
+fn a_tangent_line_ends_where_it_touches_the_circle() {
+    // #120 (and the reference): the line's nearer end is the touching point, so its length follows the circle.
+    use glam::DVec2;
+    use shapecraft_doc::SketchEntity as E;
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("line", &json!({"a": [0, 5], "b": [10, 6]})).unwrap();
+    s.execute("circle", &json!({"center": [12, 0], "radius": 2})).unwrap();
+    s.execute("constrain", &json!({"kind": "tangent", "entities": [0, 1]})).unwrap();
+    let es = s.active_sketch().unwrap().entities.clone();
+    let (E::Line { a, b }, E::Circle { center, radius }) = (&es[0], &es[1]) else { panic!() };
+    assert_eq!((*a, *b), (DVec2::new(0.0, 5.0), DVec2::new(10.0, 6.0)), "the line was picked first: it holds still");
+    assert!((b.distance(*center) - radius).abs() < 1e-6, "the line ends on the circle: {b} {center} {radius}");
+    let d = *b - *a;
+    let foot = *a + d * (*center - *a).dot(d) / d.length_squared();
+    assert!(foot.distance(*b) < 1e-5, "and touches it there: {foot} {b}");
+}
