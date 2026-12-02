@@ -27,6 +27,7 @@ mod boolean;
 mod extrude;
 mod faces;
 mod fill;
+mod primitive;
 mod skin;
 mod sweep;
 mod thread;
@@ -59,6 +60,17 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             modifies: true,
             enabled: |_| true,
             run: extrude,
+        },
+        CommandSpec {
+            id: "primitive",
+            label: "Primitives",
+            menu: "Tools/Primitives",
+            shortcut: None,
+            help: "A Box, Sphere, Cone or Cylinder at a point, without a sketch",
+            params: r#"{"kind": "box"|"sphere"|"cone"|"cylinder", "at": [x,y,z] (base center; sphere: center), "normal": [x,y,z] (up, default Z), "x": [x,y,z] (box length direction), "length", "width", "height" (box; height signed, not 0), "diameter" (sphere, cylinder), "base_diameter", "top_diameter" (cone; top 0 = pointed), "height" (cylinder, cone; signed), "result": "new"|"union"|"subtract"|"intersect" (default new), "from": [body ids]}"#,
+            modifies: true,
+            enabled: |_| true,
+            run: primitive::primitive,
         },
         boolean_spec("union", "Union", "Tools/Union", "⌘U", "Merge the selected bodies into the first one", BoolOp::Union),
         boolean_spec("subtract", "Subtract", "Tools/Subtract", "⌘B", "Cut the other bodies out of the first one", BoolOp::Subtract),

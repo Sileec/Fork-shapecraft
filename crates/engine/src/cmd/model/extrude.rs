@@ -383,7 +383,7 @@ pub(super) fn place_result(
 }
 
 /// Applies `op` with `tool` to each target body; returns the first.
-fn combine(s: &mut Session, op: BoolOp, targets: &[ItemId], tool: &Shape) -> Result<ItemId> {
+pub(super) fn combine(s: &mut Session, op: BoolOp, targets: &[ItemId], tool: &Shape) -> Result<ItemId> {
     for target in targets {
         let b = s.doc.body(*target).ok_or_else(|| EngineError::BadParams("body vanished".into()))?;
         let merged = s.kernel.boolean(op, &b.shape, tool)?;

@@ -75,6 +75,7 @@ pub enum Tool {
     Extrude(ExtrudeTool),
     Fillet(FilletTool),
     Shell(ShellTool),
+    Primitive(PrimitiveTool),
     Revolve(RevolveTool),
     Move(MoveTool),
     Mirror(MirrorTool),
@@ -350,6 +351,67 @@ impl BooleanTool {
                 None => Vec::new(),
             }
         }
+    }
+}
+
+/// Tools ▸ Primitives: the shape, where it goes once a point is clicked (point and up), its sizes (mm) and Result.
+#[derive(Clone, Debug)]
+pub struct PrimitiveTool {
+    /// 0 Box, 1 Sphere, 2 Cone, 3 Cylinder.
+    pub kind: usize,
+    pub at: Option<(DVec3, DVec3)>,
+    pub length: f64,
+    pub width: f64,
+    pub height: f64,
+    pub diameter: f64,
+    pub top: f64,
+    /// "new", "union", "subtract" or "intersect" (new by default, as in the reference).
+    pub result: &'static str,
+}
+
+impl PrimitiveTool {
+    pub const KINDS: [&'static str; 4] = ["box", "sphere", "cone", "cylinder"];
+    pub const NAMES: [&'static str; 4] = ["Box", "Sphere", "Cone", "Cylinder"];
+
+    pub fn new(kind: usize) -> Self {
+        Self { kind: kind.min(3), at: None, length: 10.0, width: 10.0, height: 10.0, diameter: 10.0, top: 0.0, result: "new" }
+    }
+
+    pub fn name(&self) -> &'static str {
+        Self::NAMES[self.kind.min(3)]
+    }
+
+    /// The command that makes it, once placed.
+    pub fn request(&self) -> Option<(&'static str, serde_json::Value)> {
+        let (at, n) = self.at?;
+        let mut p = serde_json::json!({
+            "kind": Self::KINDS[self.kind.min(3)],
+            "at": [at.x, at.y, at.z],
+            "normal": [n.x, n.y, n.z],
+            "result": self.result,
+        });
+        let o = p.as_object_mut()?;
+        let mut put = |k: &str, v: f64| {
+            o.insert(k.into(), serde_json::json!(v));
+        };
+        match self.kind {
+            0 => {
+                put("length", self.length);
+                put("width", self.width);
+                put("height", self.height);
+            }
+            1 => put("diameter", self.diameter),
+            2 => {
+                put("base_diameter", self.diameter);
+                put("top_diameter", self.top);
+                put("height", self.height);
+            }
+            _ => {
+                put("diameter", self.diameter);
+                put("height", self.height);
+            }
+        }
+        Some(("primitive", p))
     }
 }
 
@@ -1433,6 +1495,7 @@ impl Tool {
 
     pub fn takes_numbers(&self) -> bool {
         match self {
+            Tool::Primitive(t) => t.at.is_some(),
             Tool::Line { last, .. } => last.is_some(),
             Tool::Rectangle { first } => first.is_some(),
             Tool::Rect3 { b, .. } => b.is_some(),
@@ -1578,6 +1641,8 @@ impl Tool {
             Tool::Boolean(t) if t.op == "subtract" => (t.title(), "Select bodies to remove from, then select bodies to subtract"),
             Tool::Boolean(t) if t.op == "intersect" => (t.title(), "Select intersecting bodies to keep what they share"),
             Tool::Boolean(t) => (t.title(), "Pick bodies that overlap to merge them into one."),
+            Tool::Primitive(t) if t.at.is_none() => (t.name(), "Click a face, the grid or the origin to place it"),
+            Tool::Primitive(_) => ("Primitives", "Change the sizes in the card or type the height. Click an empty spot or Done to finish"),
             // 26.200 keeps the pick hint while the arrows show (s24 matrix), as for a face.
             Tool::BodyEdgeOffset(_) => ("Offset Edge (O)", "Select edges or faces to create an offset sketch"),
             Tool::EdgePlane(t) if t.through => {

@@ -1328,3 +1328,70 @@ fn drafted_slot_extrudes() {
         assert!((v - flat).abs() < flat * 0.05, "draft {draft}: {v} vs {flat}");
     }
 }
+
+#[test]
+fn primitives_box_sphere_cone_cylinder() {
+    use std::f64::consts::PI;
+    let mut s = session();
+    let vol = |s: &mut crate::Session, id: u64| s.kernel.mass_props(&s.doc.body(shapecraft_doc::ItemId(id)).unwrap().shape).unwrap().volume;
+    let id = |v: &serde_json::Value| v["body"].as_u64().unwrap();
+    let b = id(&s.execute("primitive", &json!({"kind": "box", "length": 20, "width": 10, "height": -5})).unwrap().value);
+    assert!((vol(&mut s, b) - 1000.0).abs() < 1e-6);
+    let bb = s.kernel.bounds(&s.doc.body(shapecraft_doc::ItemId(b)).unwrap().shape).unwrap();
+    assert!((bb.min.z + 5.0).abs() < 1e-6 && bb.max.z.abs() < 1e-6, "a negative height goes down from the base");
+    let sp = id(&s.execute("primitive", &json!({"kind": "sphere", "at": [50, 0, 0], "diameter": 10})).unwrap().value);
+    assert!((vol(&mut s, sp) - 4.0 / 3.0 * PI * 125.0).abs() < 1e-3);
+    let cy = id(&s.execute("primitive", &json!({"kind": "cylinder", "at": [0, 50, 0], "diameter": 10, "height": 8})).unwrap().value);
+    assert!((vol(&mut s, cy) - PI * 25.0 * 8.0).abs() < 1e-3);
+    let co = id(&s
+        .execute("primitive", &json!({"kind": "cone", "at": [0, -50, 0], "base_diameter": 10, "top_diameter": 0, "height": 9}))
+        .unwrap()
+        .value);
+    assert!((vol(&mut s, co) - PI * 25.0 * 9.0 / 3.0).abs() < 1e-3);
+    let fr = id(&s
+        .execute("primitive", &json!({"kind": "cone", "at": [0, -80, 0], "base_diameter": 10, "top_diameter": 4, "height": 6}))
+        .unwrap()
+        .value);
+    assert!((vol(&mut s, fr) - PI * 6.0 / 3.0 * (25.0 + 5.0 * 2.0 + 4.0)).abs() < 1e-3);
+    // Turned: a box standing on a face that faces +X.
+    let tb = id(&s
+        .execute("primitive", &json!({"kind": "box", "at": [100, 0, 0], "normal": [1, 0, 0], "length": 4, "width": 6, "height": 10}))
+        .unwrap()
+        .value);
+    let bb = s.kernel.bounds(&s.doc.body(shapecraft_doc::ItemId(tb)).unwrap().shape).unwrap();
+    assert!((bb.max.x - 110.0).abs() < 1e-6 && (bb.min.x - 100.0).abs() < 1e-6, "{bb:?}");
+    // Subtract: a cylinder cut through the first box.
+    let n = s.doc.bodies.len();
+    s.execute("primitive", &json!({"kind": "cylinder", "at": [0, 0, -10], "diameter": 4, "height": 20, "result": "subtract"})).unwrap();
+    assert_eq!(s.doc.bodies.len(), n, "the cut makes no new body");
+    assert!((vol(&mut s, b) - (1000.0 - PI * 4.0 * 5.0)).abs() < 1e-3);
+    assert!(s.execute("primitive", &json!({"kind": "box", "height": 0})).is_err());
+    assert!(s.execute("primitive", &json!({"kind": "cone", "top_diameter": -1})).is_err());
+    assert!(s.execute("primitive", &json!({"kind": "torus"})).is_err());
+}
+
+#[test]
+fn primitive_steps_are_named_for_their_shape() {
+    let mut s = session();
+    for k in ["box", "sphere", "box"] {
+        s.execute("primitive", &json!({"kind": k, "at": [0, 0, 0]})).unwrap();
+    }
+    let labels: Vec<_> = s.doc.history.iter().map(|h| h.label.clone()).collect();
+    assert_eq!(labels, ["Box 01", "Sphere 01", "Box 02"]);
+    // They replay: suppress the first and bring it back.
+    s.execute("suppress_step", &json!({"step": 0})).unwrap();
+    assert_eq!(s.doc.bodies.len(), 2);
+    s.execute("suppress_step", &json!({"step": 0})).unwrap();
+    assert_eq!(s.doc.bodies.len(), 3);
+}
+
+#[test]
+fn a_live_primitive_amends() {
+    let mut s = session();
+    let p = |h: f64| json!({"kind": "box", "at": [0.0, 0.0, 0.0], "normal": [0.0, 0.0, 1.0], "result": "new", "length": 10.0, "width": 10.0, "height": h});
+    s.execute("primitive", &p(10.0)).unwrap();
+    s.amend("primitive", &p(20.0)).unwrap();
+    let v = s.kernel.mass_props(&s.doc.bodies[0].shape).unwrap().volume;
+    assert!((v - 2000.0).abs() < 1e-6, "{v}");
+    assert_eq!(s.doc.history.len(), 1);
+}

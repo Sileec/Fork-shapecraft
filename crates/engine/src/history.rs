@@ -263,8 +263,27 @@ impl Session {
         }
         // A copy that isn't linked keeps its own geometry: its own kind of step (26.200's "Unlinked Copy").
         let (id, feat) = if params.get("frozen").is_some() { ("unlinked_copy", feature("unlinked_copy")) } else { (id, feat) };
-        let name = feat.map_or(label, |f| f.name);
-        let n = self.doc.history.iter().filter(|h| !h.quiet && feature(&h.kind).map_or(h.kind == id, |f| f.name == name)).count() + 1;
+        // Primitives are named for their shape ("Box 01", "Sphere 01"), as in the reference.
+        let shape_name = (id == "primitive").then(|| match params.get("kind").and_then(Value::as_str) {
+            Some("sphere") => "Sphere",
+            Some("cone") => "Cone",
+            Some("cylinder") => "Cylinder",
+            _ => "Box",
+        });
+        let name = shape_name.unwrap_or_else(|| feat.map_or(label, |f| f.name));
+        let n = self
+            .doc
+            .history
+            .iter()
+            .filter(|h| {
+                !h.quiet
+                    && match shape_name {
+                        Some(sn) => h.kind == id && h.label.starts_with(sn),
+                        None => feature(&h.kind).map_or(h.kind == id, |f| f.name == name),
+                    }
+            })
+            .count()
+            + 1;
         // Imports are named after the file, as Shapr3D names them (Import "box.step").
         let file = (id == "import_file")
             .then(|| params.get("path").and_then(Value::as_str))

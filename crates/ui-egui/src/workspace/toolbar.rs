@@ -79,6 +79,8 @@ pub enum ToolKind {
     WrapEmboss,
     /// Thread: a screw thread on a cylindrical face.
     Thread,
+    /// Tools ▸ Primitives (26.220): Box, Sphere, Cone or Cylinder at a clicked point.
+    Primitive,
     Fill,
 }
 
@@ -246,6 +248,7 @@ pub fn variants(label: &str) -> (&'static [&'static str], usize) {
         "Scale" => (&["Uniform", "Non-uniform"], 1),
         "Measure mode" => (&["Object Measurements", "Point-to-Point Distance", "3-Point Angle"], 0),
         "Resolution" => (&["Actual", "Double", "Full HD", "4K", "8K"], 0),
+        "Primitives" => (&["Box", "Sphere", "Cone", "Cylinder"], 0),
         _ => (&[], 0),
     }
 }
@@ -714,6 +717,7 @@ const TOOLS: &[ToolDef] = &[
     t(Icon::ProjectEdge, "Project as Edge", "", Tool(ToolKind::ProjectEdge)),
     t(Icon::WrapEmboss, "Wrap & Emboss", "", Tool(ToolKind::WrapEmboss)),
     t(Icon::Thread, "Thread", "", Tool(ToolKind::Thread)),
+    tv(Icon::Body, "Primitives", "Box", "", Tool(ToolKind::Primitive)),
 ];
 
 pub fn flyout(cat: Category) -> &'static [ToolDef] {

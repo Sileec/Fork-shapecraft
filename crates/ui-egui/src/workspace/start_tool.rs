@@ -247,6 +247,10 @@ impl Workspace {
                     None => self.await_selection(ToolKind::Fillet, "Select edges or a body to round"),
                 }
             }
+            ToolKind::Primitive => {
+                self.session.selection.clear();
+                self.tool = Tool::Primitive(tools::PrimitiveTool::new(self.variant("Primitives")));
+            }
             ToolKind::Shell => {
                 let picked = {
                     // A body becomes all of its faces, as observed (329: "6 faces", the handle on one of them).

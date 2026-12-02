@@ -179,6 +179,7 @@ impl Workspace {
             || matches!(&self.tool, Tool::Mirror(t) if t.split)
             || matches!(&self.tool, Tool::Thread(_) | Tool::Loft(_) | Tool::Sweep(_) | Tool::Fill(_) | Tool::Shell(_))
             || super::step_card::has_options_card(self)
+            || matches!(&self.tool, Tool::Primitive(t) if t.at.is_some())
     }
 
     pub(super) fn sketch_column_no_plane(&self) -> bool {

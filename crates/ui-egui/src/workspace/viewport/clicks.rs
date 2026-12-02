@@ -670,6 +670,47 @@ impl Workspace {
             return;
         }
         match self.tool.clone() {
+            // Primitives (26.220): the first click places it, on a face (its up the face's normal there), else on the
+            // grid (world Z up, snapped to whole millimetres); a click on nothing once placed finishes it.
+            Tool::Primitive(mut t) => {
+                if t.at.is_some() {
+                    if self.pick_at(c).is_none() && self.is_live() {
+                        self.finish_live();
+                    }
+                    return;
+                }
+                let placed = match self.pick_at(c) {
+                    Some((Pick::Face { body, face }, hit)) => {
+                        let n = self
+                            .session
+                            .doc
+                            .body(body)
+                            .and_then(|b| self.session.kernel.face_plane(&b.shape, face).ok().flatten())
+                            .map(|fp| fp.normal.normalize_or_zero())
+                            .filter(|n| n.length() > 0.5)
+                            .or_else(|| self.session.doc.body(body).and_then(|b| mesh_normal_near(&b.mesh, face, hit)))
+                            .unwrap_or(glam::DVec3::Z);
+                        Some((hit, n))
+                    }
+                    _ => {
+                        let (o, d) = self.camera.ray(self.local(c), self.size());
+                        (d.z.abs() > 1e-9)
+                            .then(|| o + d * (-o.z / d.z))
+                            .filter(|p| p.is_finite())
+                            .map(|p| (glam::DVec3::new(p.x.round(), p.y.round(), 0.0), glam::DVec3::Z))
+                    }
+                };
+                if let Some(at) = placed {
+                    t.at = Some(at);
+                    if let Some((id, params)) = t.request()
+                        && self.run_live(id, params, false)
+                    {
+                        self.tool = Tool::Primitive(t);
+                        // Its card comes up with the sizes (the reference has arrows on the canvas too).
+                        self.options_menu = Some(self.viewport_rect.left_top());
+                    }
+                }
+            }
             Tool::Trim { target: Some((entity, at)) } => {
                 let _ = self.run("trim", json!({ "entity": entity, "at": [at.x, at.y] }));
                 self.tool = Tool::Trim { target: None };
@@ -1568,6 +1609,26 @@ mod stroke_tests {
 
 /// The cylindrical face of `body` (in `s`) a point lies on or near: within its run along the axis, the one whose
 /// radius is nearest (a thread moves the surface in or out by up to its depth).
+/// The render mesh's normal at the vertex of `face` nearest `at` (a curved face's outward direction there).
+fn mesh_normal_near(m: &shapecraft_kernel::Mesh, face: u32, at: glam::DVec3) -> Option<glam::DVec3> {
+    let mut best: Option<(f64, u32)> = None;
+    for (t, f) in m.triangle_faces.iter().enumerate() {
+        if *f != face {
+            continue;
+        }
+        for k in 0..3 {
+            let Some(&i) = m.indices.get(t * 3 + k) else { continue };
+            let Some(p) = m.positions.get(i as usize) else { continue };
+            let d = glam::DVec3::new(f64::from(p[0]), f64::from(p[1]), f64::from(p[2])).distance(at);
+            if best.is_none_or(|(b, _)| d < b) {
+                best = Some((d, i));
+            }
+        }
+    }
+    let n = m.normals.get(best?.1 as usize)?;
+    Some(glam::DVec3::new(f64::from(n[0]), f64::from(n[1]), f64::from(n[2])).normalize_or_zero()).filter(|n| n.length() > 0.5)
+}
+
 fn round_face_at(s: &shapecraft_engine::Session, body: shapecraft_doc::ItemId, at: glam::DVec3) -> Option<u32> {
     let b = s.doc.body(body)?;
     let n = s.kernel.face_count(&b.shape).ok()?;

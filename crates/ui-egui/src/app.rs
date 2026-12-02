@@ -1637,6 +1637,7 @@ impl ShapeCraftApp {
                     "replace_face" => K::ReplaceFace,
                     "wrap_emboss" => K::WrapEmboss,
                     "thread" => K::Thread,
+                    "primitive" => K::Primitive,
                     "project_edge" => K::ProjectEdge,
                     "scale_non_uniform" => K::ScaleNonUniform,
                     "plane_3points" => K::Plane3,

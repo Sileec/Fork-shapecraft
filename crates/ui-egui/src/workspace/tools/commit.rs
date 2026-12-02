@@ -122,6 +122,24 @@ impl Workspace {
                     self.apply_thread(t);
                 }
             }
+            Tool::Primitive(mut t) => {
+                // A typed value is the height (a sphere's diameter); Return without one finishes it.
+                match typed {
+                    Some(v) if t.kind == 1 => t.diameter = v.abs().max(0.01),
+                    Some(v) if v.abs() > 1e-9 => t.height = v,
+                    Some(_) => {}
+                    None if self.is_live() => {
+                        self.finish_live();
+                        return;
+                    }
+                    None => {}
+                }
+                if let Some((id, params)) = t.request()
+                    && self.run_live(id, params, false)
+                {
+                    self.tool = Tool::Primitive(t);
+                }
+            }
             Tool::Shell(mut t) => {
                 if let Some(v) = typed {
                     t.thickness = v;

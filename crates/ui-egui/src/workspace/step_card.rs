@@ -81,7 +81,26 @@ enum Source {
     /// A running tool whose ≡ held a short options list before 26.220 made it a card (Union, Subtract, Intersect,
     /// Move/Rotate, Mirror, Translate, Pattern - Circular): its picks and switches ([`options_card`]).
     Options,
+    /// Tools ▸ Primitives, placed: its sizes and Result.
+    Primitive(Box<super::tools::PrimitiveTool>),
     Step(usize),
+}
+
+const PRIMITIVE_RESULTS: &[(&str, &str, bool)] =
+    &[("New Body", "new", true), ("Union", "union", true), ("Subtract", "subtract", true), ("Intersect", "intersect", true)];
+
+/// The Primitives card (the article's parameter list; Base Center isn't picked again here).
+fn primitive_rows(t: &super::tools::PrimitiveTool) -> Vec<Row> {
+    let n = |label, key, v: f64| Row::Number(label, key, FieldKind::Length, v, None);
+    let mut rows = match t.kind {
+        0 => vec![n("Length", "length", t.length), n("Width", "width", t.width), n("Height", "height", t.height)],
+        1 => vec![n("Diameter", "diameter", t.diameter)],
+        2 => vec![n("Base Diameter", "diameter", t.diameter), n("Top Diameter", "top", t.top), n("Height", "height", t.height)],
+        _ => vec![n("Diameter", "diameter", t.diameter), n("Height", "height", t.height)],
+    };
+    let shown = PRIMITIVE_RESULTS.iter().find(|r| r.1 == t.result).map_or("New Body", |r| r.0);
+    rows.push(Row::Choice("Result", "result", shown, PRIMITIVE_RESULTS));
+    rows
 }
 
 const LOFT_ENDS: &[(&str, &str, bool)] = &[("None", "none", true), ("G1", "g1", true), ("G2", "g2", true)];
@@ -681,6 +700,7 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
         Tool::Shell(_) => Some("shell"),
         Tool::Mirror(t) if t.split => Some("split"),
         _ if options_card(ws).is_some() => Some("options"),
+        Tool::Primitive(t) if t.at.is_some() => Some("primitive"),
         _ => None,
     };
     if tool_name != ws.card.seen_tool {
@@ -703,6 +723,7 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
         Tool::Shell(t) if ws.options_menu.is_some() => Source::Shell(Box::new(t.clone())),
         Tool::Mirror(t) if ws.options_menu.is_some() && t.split => Source::Split { items: t.items.len(), with: t.with.len(), keep: t.keep },
         _ if ws.options_menu.is_some() && options_card(ws).is_some() => Source::Options,
+        Tool::Primitive(t) if ws.options_menu.is_some() && t.at.is_some() => Source::Primitive(Box::new(t.clone())),
         Tool::Idle if ws.show_history && ws.drawings.is_none() && !ws.visualizing && ws.settings.card_on_history_edit => {
             match ws.history.open {
                 Some(i) if step_rows(ws, i).is_some() => Source::Step(i),
@@ -747,6 +768,7 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
             Some(r) => r,
             None => return,
         },
+        Source::Primitive(t) => (t.name().to_string(), primitive_rows(t), String::new()),
         Source::Options => match options_card(ws) {
             Some((title, rows)) => (title.to_string(), rows, String::new()),
             None => return,
@@ -1280,6 +1302,27 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
 
 fn apply(ws: &mut Workspace, source: Source, key: &'static str, value: Value) {
     match source {
+        Source::Primitive(t) => {
+            let mut t = *t;
+            let v = value.as_f64().filter(|v| v.is_finite());
+            match (key, v) {
+                ("length", Some(v)) => t.length = v.abs().max(0.01),
+                ("width", Some(v)) => t.width = v.abs().max(0.01),
+                ("height", Some(v)) if v.abs() > 1e-9 => t.height = v,
+                ("diameter", Some(v)) => t.diameter = v.abs().max(0.01),
+                ("top", Some(v)) => t.top = v.max(0.0),
+                ("result", _) => {
+                    t.result = PRIMITIVE_RESULTS.iter().find(|r| Some(r.1) == value.as_str()).map_or("new", |r| r.1);
+                }
+                _ => return,
+            }
+            ws.preview = None;
+            if let Some((id, params)) = t.request()
+                && ws.run_live(id, params, false)
+            {
+                ws.tool = Tool::Primitive(t);
+            }
+        }
         Source::Options => {
             let on = value.as_bool() == Some(true);
             if let Tool::Boolean(t) = &mut ws.tool {
