@@ -2,12 +2,21 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
-## 0.13.16-alpha
-**Primitives (Box, Sphere, Cone, Cylinder), History groups, Edit ▸ Cut, Thread for 3D printing or machining, option
+## 0.13.17-alpha
+**Primitives (Box, Sphere, Cone, Cylinder), History groups, an Accent Color, Edit ▸ Cut, Thread for 3D printing or machining, option
 cards for Union, Subtract, Intersect and Move, sketch constraints that keep joined corners and put a tangent line's end
 where it touches, a tighter History list, plain tool labels, and new Preferences for a
 Figma-style hand, arrow-key nudges and ⌘⌫ on History steps.**
 ### New
+- **Primitives: a height arrow on the canvas** (a sphere's sets its diameter), and a click near the world origin puts
+  the shape on the origin.
+- **Group several History steps at once.** ⌘-click or ⇧-click steps to pick them, then right-click ▸ New Group with
+  Selection.
+- **Preferences ▸ User Interface ▸ Accent Color** (Blue, Purple, Pink, Red, Orange, Yellow, Green, Graphite) and labels
+  Only for Hovered Buttons.
+- **Preferences ▸ Graphics ▸ Tessellation Very High** for the smoothest curved faces.
+- **Single Key Action ▸ Command Search**: typing a letter on the canvas opens Search with it. **Start ShapeCraft with ▸
+  Projects** opens the Projects list instead of Recents.
 - **Tools ▸ Primitives: Box, Sphere, Cone and Cylinder** without a sketch. Click a face (the shape stands on it), the
   grid or the origin; set the sizes and Result (New Body, Union, Subtract, Intersect) in its card or type the height.
   Its History step opens the same card later.
@@ -27,6 +36,8 @@ Figma-style hand, arrow-key nudges and ⌘⌫ on History steps.**
 - **⌘⌫ (Ctrl+Backspace) deletes the History step you've opened** (Preferences ▸ General ▸ History, off by default).
   (jon-daemon, #118)
 ### Changed
+- **Preferences are grouped** as General, User Interface, Input, Graphics, Import, then ShapeCraft, Tablet,
+  Plugins, Sync and Advanced.
 - **The History filter's bar sits above the list's rule**, hidden steps show as (n) on a dotted line, and the
   breakpoint stays in view while a filter is on.
 - **Bodies that don't overlap**: the column leaves out Subtract and Intersect.

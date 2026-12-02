@@ -269,6 +269,10 @@ msgstr "O aplikácii ShapeCraft"
 msgid "Absolute"
 msgstr "Absolútne"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Accent Color:"
+msgstr "Farba zvýraznenia:"
+
 #: crates/ui-egui/src/workspace/import_prefs.rs
 msgid "Accurate Edge Computation"
 msgstr "Presný výpočet hrán"
@@ -757,6 +761,11 @@ msgstr "Čiernobiela scéna"
 #: crates/ui-egui/src/tutorials.rs
 msgid "Blend one shape into another"
 msgstr "Prechod z jedného tvaru do druhého"
+
+#: crates/ui-egui/src/settings.rs
+#: crates/ui-egui/src/theme/mod.rs
+msgid "Blue"
+msgstr "Modrá"
 
 #: crates/ui-egui/src/workspace/visual.rs
 msgid "Blur Intensity"
@@ -1377,6 +1386,11 @@ msgstr "Farebná nálada"
 #: crates/ui-egui/src/landing.rs
 msgid "Coming from another CAD"
 msgstr "Prechádzam z iného CAD"
+
+#: crates/ui-egui/src/workspace/keys.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Command Search"
+msgstr "Hľadanie príkazov"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Computers sharing a Work Folder share one backup too."
@@ -2798,9 +2812,22 @@ msgstr "Chyťte kocku a otočte pohľad"
 msgid "Gradient Mood"
 msgstr "Prechodová nálada"
 
+#: crates/report/src/draft.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Graphics"
+msgstr "Grafika"
+
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Graphics:"
 msgstr "Grafika:"
+
+#: crates/ui-egui/src/theme/mod.rs
+msgid "Graphite"
+msgstr "Grafitová"
+
+#: crates/ui-egui/src/theme/mod.rs
+msgid "Green"
+msgstr "Zelená"
 
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 #: crates/ui-egui/src/workspace/shot_dialog.rs
@@ -3099,6 +3126,11 @@ msgstr "Zahrnúť materiály vizualizácie"
 #: crates/ui-egui/src/workspace/measure.rs
 msgid "Include X, Y, Z Deltas"
 msgstr "Zahrnúť rozdiely X, Y, Z"
+
+#: crates/report/src/draft.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Input"
+msgstr "Vstup"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Input Device:"
@@ -3972,13 +4004,16 @@ msgstr "Nový priečinok s výberom"
 msgid "New Group with Selection (1 Item)"
 msgstr "Nová skupina z výberu (1 položka)"
 
+#: crates/ui-egui/src/workspace/history.rs
+msgid "New Group with Selection ({n} Items)"
+msgstr "Nová skupina z výberu ({n} položky)"
+
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "New Pairing Key"
 msgstr "Nový kľúč párovania"
 
 #: crates/engine/src/cmd/file/shapr.rs
 #: crates/ui-egui/src/menubar.rs
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "New Project"
 msgstr "Nový projekt"
 
@@ -4299,6 +4334,11 @@ msgstr "Jeden obrázok."
 msgid "One-Sided"
 msgstr "Jednostranné"
 
+#: crates/ui-egui/src/app.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Only for Hovered Buttons"
+msgstr "Len pre tlačidlo pod ukazovateľom"
+
 #: crates/ui-egui/src/plugins.rs
 msgid "Only the scene around it is made up"
 msgstr "Vymyslená je len scéna okolo"
@@ -4423,6 +4463,11 @@ msgstr "Možnosti, ktoré nájdete len v ShapeCrafte."
 #: crates/ui-egui/src/tutorials.rs
 msgid "Or drag the arrow on the dashed circle"
 msgstr "Alebo potiahnite šípku na prerušovanej kružnici"
+
+#: crates/ui-egui/src/theme/mod.rs
+#: crates/ui-egui/src/tutorials.rs
+msgid "Orange"
+msgstr "Oranžová"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Orbit"
@@ -4796,6 +4841,10 @@ msgstr "Pripnúť a stále zobrazovať"
 msgid "Pinch"
 msgstr "Roztiahnutie prstov"
 
+#: crates/ui-egui/src/theme/mod.rs
+msgid "Pink"
+msgstr "Ružová"
+
 #: crates/ui-egui/src/workspace/measure.rs
 msgid "Pinned"
 msgstr "Pripnuté"
@@ -5082,6 +5131,7 @@ msgstr "Premietnuť ako náčrt (P)"
 msgid "Projection"
 msgstr "Premietanie"
 
+#: crates/ui-egui/src/app.rs
 #: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/menubar.rs
 msgid "Projects"
@@ -5149,6 +5199,10 @@ msgstr "Vytiahnite pás nahor: stane sa súčasťou základne."
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Pure Rust: no C++ underneath to crash"
 msgstr "Čistý Rust: pod ním žiadne C++, čo by padlo"
+
+#: crates/ui-egui/src/theme/mod.rs
+msgid "Purple"
+msgstr "Fialová"
 
 #: crates/ui-egui/src/tutorials.rs
 msgid "Push a shape in and it cuts. Make a dip for the glass."
@@ -5287,6 +5341,11 @@ msgstr "Obdĺžnik"
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Rectangle (R)"
 msgstr "Obdĺžnik (R)"
+
+#: crates/ui-egui/src/theme/mod.rs
+#: crates/ui-egui/src/tutorials.rs
+msgid "Red"
+msgstr "Červená"
 
 #: crates/engine/src/cmd/edit.rs
 #: crates/ui-egui/src/menubar.rs
@@ -7830,6 +7889,10 @@ msgstr "Na súbory použite menu Súbor"
 msgid "Used Materials"
 msgstr "Použité materiály"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "User Interface"
+msgstr "Rozhranie"
+
 #: crates/doc/src/lib.rs
 msgid "Utility"
 msgstr "Pomocné"
@@ -7869,6 +7932,11 @@ msgstr "Verzia {}"
 #: crates/engine/src/drawing.rs
 msgid "Vertical"
 msgstr "Zvisle"
+
+#: crates/ui-egui/src/app.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Very High"
+msgstr "Veľmi vysoká"
 
 #: crates/engine/src/cmd/file/drawing.rs
 #: crates/engine/src/drawing.rs
@@ -8136,6 +8204,10 @@ msgstr "Prechody v tvare Y zatiaľ nie sú hotové"
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "YZ Plane"
 msgstr "Rovina YZ"
+
+#: crates/ui-egui/src/theme/mod.rs
+msgid "Yellow"
+msgstr "Žltá"
 
 #: crates/ui-egui/src/onboarding.rs
 msgid "You can change it any time in Preferences."

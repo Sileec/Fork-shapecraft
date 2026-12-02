@@ -269,6 +269,10 @@ msgstr "О программе ShapeCraft"
 msgid "Absolute"
 msgstr "Абсолютно"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Accent Color:"
+msgstr "Цвет акцента:"
+
 #: crates/ui-egui/src/workspace/import_prefs.rs
 msgid "Accurate Edge Computation"
 msgstr "Точный расчёт рёбер"
@@ -757,6 +761,11 @@ msgstr "Чёрно-белая сцена"
 #: crates/ui-egui/src/tutorials.rs
 msgid "Blend one shape into another"
 msgstr "Плавно перейти от одной формы к другой"
+
+#: crates/ui-egui/src/settings.rs
+#: crates/ui-egui/src/theme/mod.rs
+msgid "Blue"
+msgstr "Синий"
 
 #: crates/ui-egui/src/workspace/visual.rs
 msgid "Blur Intensity"
@@ -1377,6 +1386,11 @@ msgstr "Цветное настроение"
 #: crates/ui-egui/src/landing.rs
 msgid "Coming from another CAD"
 msgstr "Переход из другой CAD"
+
+#: crates/ui-egui/src/workspace/keys.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Command Search"
+msgstr "Поиск команд"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Computers sharing a Work Folder share one backup too."
@@ -2798,9 +2812,22 @@ msgstr "Возьмите куб и поверните вид"
 msgid "Gradient Mood"
 msgstr "Градиентное настроение"
 
+#: crates/report/src/draft.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Graphics"
+msgstr "Графика"
+
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Graphics:"
 msgstr "Графика:"
+
+#: crates/ui-egui/src/theme/mod.rs
+msgid "Graphite"
+msgstr "Графит"
+
+#: crates/ui-egui/src/theme/mod.rs
+msgid "Green"
+msgstr "Зелёный"
 
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 #: crates/ui-egui/src/workspace/shot_dialog.rs
@@ -3099,6 +3126,11 @@ msgstr "Включить материалы визуализации"
 #: crates/ui-egui/src/workspace/measure.rs
 msgid "Include X, Y, Z Deltas"
 msgstr "Включить смещения X, Y, Z"
+
+#: crates/report/src/draft.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Input"
+msgstr "Ввод"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Input Device:"
@@ -3972,13 +4004,16 @@ msgstr "Новая папка с выбранным"
 msgid "New Group with Selection (1 Item)"
 msgstr "Новая группа из выделения (1 элемент)"
 
+#: crates/ui-egui/src/workspace/history.rs
+msgid "New Group with Selection ({n} Items)"
+msgstr "Новая группа из выделения ({n} эл.)"
+
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "New Pairing Key"
 msgstr "Новый ключ сопряжения"
 
 #: crates/engine/src/cmd/file/shapr.rs
 #: crates/ui-egui/src/menubar.rs
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "New Project"
 msgstr "Новый проект"
 
@@ -4299,6 +4334,11 @@ msgstr "Одно изображение."
 msgid "One-Sided"
 msgstr "Односторонний"
 
+#: crates/ui-egui/src/app.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Only for Hovered Buttons"
+msgstr "Только у кнопки под указателем"
+
 #: crates/ui-egui/src/plugins.rs
 msgid "Only the scene around it is made up"
 msgstr "Выдумана только сцена вокруг"
@@ -4423,6 +4463,11 @@ msgstr "Параметры, которые есть только в ShapeCraft."
 #: crates/ui-egui/src/tutorials.rs
 msgid "Or drag the arrow on the dashed circle"
 msgstr "Или потяните стрелку на пунктирной окружности"
+
+#: crates/ui-egui/src/theme/mod.rs
+#: crates/ui-egui/src/tutorials.rs
+msgid "Orange"
+msgstr "Оранжевый"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Orbit"
@@ -4796,6 +4841,10 @@ msgstr "Закрепить и показывать всегда"
 msgid "Pinch"
 msgstr "Щипок"
 
+#: crates/ui-egui/src/theme/mod.rs
+msgid "Pink"
+msgstr "Розовый"
+
 #: crates/ui-egui/src/workspace/measure.rs
 msgid "Pinned"
 msgstr "Закреплено"
@@ -5082,6 +5131,7 @@ msgstr "Спроецировать как эскиз (P)"
 msgid "Projection"
 msgstr "Проекция"
 
+#: crates/ui-egui/src/app.rs
 #: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/menubar.rs
 msgid "Projects"
@@ -5149,6 +5199,10 @@ msgstr "Потяните полосу вверх: она станет часть
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Pure Rust: no C++ underneath to crash"
 msgstr "Чистый Rust: под ним нет C++, который может упасть"
+
+#: crates/ui-egui/src/theme/mod.rs
+msgid "Purple"
+msgstr "Фиолетовый"
 
 #: crates/ui-egui/src/tutorials.rs
 msgid "Push a shape in and it cuts. Make a dip for the glass."
@@ -5287,6 +5341,11 @@ msgstr "Прямоугольник"
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Rectangle (R)"
 msgstr "Прямоугольник (R)"
+
+#: crates/ui-egui/src/theme/mod.rs
+#: crates/ui-egui/src/tutorials.rs
+msgid "Red"
+msgstr "Красный"
 
 #: crates/engine/src/cmd/edit.rs
 #: crates/ui-egui/src/menubar.rs
@@ -7830,6 +7889,10 @@ msgstr "Файлы — в меню «Файл»"
 msgid "Used Materials"
 msgstr "Использованные материалы"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "User Interface"
+msgstr "Интерфейс"
+
 #: crates/doc/src/lib.rs
 msgid "Utility"
 msgstr "Служебные"
@@ -7869,6 +7932,11 @@ msgstr "Версия {}"
 #: crates/engine/src/drawing.rs
 msgid "Vertical"
 msgstr "Вертикально"
+
+#: crates/ui-egui/src/app.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Very High"
+msgstr "Очень высокое"
 
 #: crates/engine/src/cmd/file/drawing.rs
 #: crates/engine/src/drawing.rs
@@ -8136,6 +8204,10 @@ msgstr "Y-образных переходов пока нет"
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "YZ Plane"
 msgstr "Плоскость YZ"
+
+#: crates/ui-egui/src/theme/mod.rs
+msgid "Yellow"
+msgstr "Жёлтый"
 
 #: crates/ui-egui/src/onboarding.rs
 msgid "You can change it any time in Preferences."

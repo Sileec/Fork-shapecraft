@@ -269,6 +269,10 @@ msgstr "ShapeCraftについて"
 msgid "Absolute"
 msgstr "絶対"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Accent Color:"
+msgstr "アクセントカラー:"
+
 #: crates/ui-egui/src/workspace/import_prefs.rs
 msgid "Accurate Edge Computation"
 msgstr "正確なエッジ計算"
@@ -757,6 +761,11 @@ msgstr "白黒のステージ"
 #: crates/ui-egui/src/tutorials.rs
 msgid "Blend one shape into another"
 msgstr "ある形から別の形へなめらかにつなぐ"
+
+#: crates/ui-egui/src/settings.rs
+#: crates/ui-egui/src/theme/mod.rs
+msgid "Blue"
+msgstr "ブルー"
 
 #: crates/ui-egui/src/workspace/visual.rs
 msgid "Blur Intensity"
@@ -1377,6 +1386,11 @@ msgstr "カラフルなムード"
 #: crates/ui-egui/src/landing.rs
 msgid "Coming from another CAD"
 msgstr "他のCADから移行する方へ"
+
+#: crates/ui-egui/src/workspace/keys.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Command Search"
+msgstr "コマンド検索"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Computers sharing a Work Folder share one backup too."
@@ -2798,9 +2812,22 @@ msgstr "キューブをつかんでビューを回す"
 msgid "Gradient Mood"
 msgstr "グラデーションムード"
 
+#: crates/report/src/draft.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Graphics"
+msgstr "グラフィックス"
+
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Graphics:"
 msgstr "グラフィック："
+
+#: crates/ui-egui/src/theme/mod.rs
+msgid "Graphite"
+msgstr "グラファイト"
+
+#: crates/ui-egui/src/theme/mod.rs
+msgid "Green"
+msgstr "グリーン"
 
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 #: crates/ui-egui/src/workspace/shot_dialog.rs
@@ -3099,6 +3126,11 @@ msgstr "可視化のマテリアルを含める"
 #: crates/ui-egui/src/workspace/measure.rs
 msgid "Include X, Y, Z Deltas"
 msgstr "X、Y、Zの差を含める"
+
+#: crates/report/src/draft.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Input"
+msgstr "入力"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Input Device:"
@@ -3972,13 +4004,16 @@ msgstr "選択項目で新規フォルダ"
 msgid "New Group with Selection (1 Item)"
 msgstr "選択から新規グループ(1 項目)"
 
+#: crates/ui-egui/src/workspace/history.rs
+msgid "New Group with Selection ({n} Items)"
+msgstr "選択から新規グループ({n} 項目)"
+
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "New Pairing Key"
 msgstr "新しいペアリングキー"
 
 #: crates/engine/src/cmd/file/shapr.rs
 #: crates/ui-egui/src/menubar.rs
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "New Project"
 msgstr "新規プロジェクト"
 
@@ -4299,6 +4334,11 @@ msgstr "画像1枚。"
 msgid "One-Sided"
 msgstr "片側"
 
+#: crates/ui-egui/src/app.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Only for Hovered Buttons"
+msgstr "ポインタ下のボタンのみ"
+
 #: crates/ui-egui/src/plugins.rs
 msgid "Only the scene around it is made up"
 msgstr "作られるのはまわりのシーンだけ"
@@ -4423,6 +4463,11 @@ msgstr "ShapeCraftだけのオプション。"
 #: crates/ui-egui/src/tutorials.rs
 msgid "Or drag the arrow on the dashed circle"
 msgstr "または破線の円の矢印をドラッグ"
+
+#: crates/ui-egui/src/theme/mod.rs
+#: crates/ui-egui/src/tutorials.rs
+msgid "Orange"
+msgstr "オレンジ"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Orbit"
@@ -4796,6 +4841,10 @@ msgstr "ピン留めして常に表示"
 msgid "Pinch"
 msgstr "ピンチ"
 
+#: crates/ui-egui/src/theme/mod.rs
+msgid "Pink"
+msgstr "ピンク"
+
 #: crates/ui-egui/src/workspace/measure.rs
 msgid "Pinned"
 msgstr "ピン留め"
@@ -5082,6 +5131,7 @@ msgstr "スケッチとして投影（P）"
 msgid "Projection"
 msgstr "投影図"
 
+#: crates/ui-egui/src/app.rs
 #: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/menubar.rs
 msgid "Projects"
@@ -5149,6 +5199,10 @@ msgstr "帯を引き上げると土台の一部になります。"
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Pure Rust: no C++ underneath to crash"
 msgstr "純Rust：落ちるC++が下にない"
+
+#: crates/ui-egui/src/theme/mod.rs
+msgid "Purple"
+msgstr "パープル"
 
 #: crates/ui-egui/src/tutorials.rs
 msgid "Push a shape in and it cuts. Make a dip for the glass."
@@ -5287,6 +5341,11 @@ msgstr "長方形"
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Rectangle (R)"
 msgstr "長方形（R）"
+
+#: crates/ui-egui/src/theme/mod.rs
+#: crates/ui-egui/src/tutorials.rs
+msgid "Red"
+msgstr "レッド"
 
 #: crates/engine/src/cmd/edit.rs
 #: crates/ui-egui/src/menubar.rs
@@ -7830,6 +7889,10 @@ msgstr "ファイルにはファイルメニューを使います"
 msgid "Used Materials"
 msgstr "使用中のマテリアル"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "User Interface"
+msgstr "ユーザインターフェイス"
+
 #: crates/doc/src/lib.rs
 msgid "Utility"
 msgstr "ユーティリティ"
@@ -7869,6 +7932,11 @@ msgstr "バージョン {}"
 #: crates/engine/src/drawing.rs
 msgid "Vertical"
 msgstr "垂直"
+
+#: crates/ui-egui/src/app.rs
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Very High"
+msgstr "最高"
 
 #: crates/engine/src/cmd/file/drawing.rs
 #: crates/engine/src/drawing.rs
@@ -8136,6 +8204,10 @@ msgstr "Y字のブレンドはまだありません"
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "YZ Plane"
 msgstr "YZ平面"
+
+#: crates/ui-egui/src/theme/mod.rs
+msgid "Yellow"
+msgstr "イエロー"
 
 #: crates/ui-egui/src/onboarding.rs
 msgid "You can change it any time in Preferences."
