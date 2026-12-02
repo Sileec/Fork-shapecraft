@@ -702,6 +702,16 @@ pub struct HistoryStep {
     /// model they made comes in whole with the import; the steps themselves aren't rebuilt here.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shapr_steps: Vec<[String; 2]>,
+    /// The History group the step is listed under (26.220's New Group with Selection), if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<StepGroup>,
+}
+
+/// A History group as its member steps carry it: every member holds the same id and name.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StepGroup {
+    pub id: u32,
+    pub name: String,
 }
 
 fn is_zero(n: &u64) -> bool {

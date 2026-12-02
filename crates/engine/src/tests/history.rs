@@ -422,3 +422,36 @@ fn editing_a_late_step_leaves_the_steps_before_it_alone() {
     assert_eq!(s.doc.bodies.len(), 2);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn history_groups_hold_steps_through_rebuilds() {
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("rectangle", &json!({"corner": [0, 0], "opposite": [10, 10]})).unwrap();
+    let sk = s.active_sketch.unwrap();
+    s.execute("extrude", &json!({"sketch": sk.0, "region": 0, "distance": 5})).unwrap();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("circle", &json!({"center": [30, 0], "radius": 3})).unwrap();
+    let sk2 = s.active_sketch.unwrap();
+    s.execute("extrude", &json!({"sketch": sk2.0, "region": 0, "distance": 4})).unwrap();
+    let n = s.all_steps().len();
+    let g = s.execute("group_steps", &json!({"steps": [n - 2, n - 1]})).unwrap().value["group"].as_u64().unwrap();
+    assert_eq!(g, 1);
+    let named = |s: &Session| s.all_steps().iter().filter_map(|h| h.group.as_ref().map(|g| g.name.clone())).collect::<Vec<_>>();
+    assert_eq!(named(&s), ["Group 01", "Group 01"]);
+    // A rebuild (suppress and back) keeps the group; renaming renames every member.
+    s.execute("suppress_step", &json!({"step": 1})).unwrap();
+    s.execute("suppress_step", &json!({"step": 1})).unwrap();
+    s.execute("rename_group", &json!({"group": g, "name": "Peg"})).unwrap();
+    assert_eq!(named(&s), ["Peg", "Peg"]);
+    s.execute("undo", &json!({})).unwrap();
+    assert_eq!(named(&s), ["Group 01", "Group 01"]);
+    // Ungroup keeps the steps; delete takes them with it.
+    s.execute("ungroup_steps", &json!({"group": g})).unwrap();
+    assert!(named(&s).is_empty() && s.all_steps().len() == n);
+    s.execute("undo", &json!({})).unwrap();
+    s.execute("delete_group", &json!({"group": g})).unwrap();
+    assert_eq!(s.all_steps().len(), n - 2);
+    assert_eq!(s.doc.bodies.len(), 1);
+    assert!(s.execute("group_steps", &json!({"steps": []})).is_err());
+}

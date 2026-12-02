@@ -125,6 +125,10 @@ pub(crate) const UNLOGGED: &[&str] = &[
     "delete_step",
     "suppress_step",
     "rename_step",
+    "group_steps",
+    "ungroup_steps",
+    "rename_group",
+    "delete_group",
     "set_breakpoint",
     "set_variable",
     "delete_variable",
@@ -362,6 +366,80 @@ impl Session {
         let target = if index < past { &mut self.doc.history[index] } else { &mut self.doc.future[index - past] };
         target.label = name.to_string();
         Ok(())
+    }
+
+    /// Groups steps (History ▸ New Group with Selection): they're listed under a new group named "Group NN". A step
+    /// already in a group moves to the new one. Returns the group's id.
+    pub(crate) fn group_steps(&mut self, indices: &[usize]) -> Result<u32> {
+        let all = self.all_steps();
+        let picked: Vec<usize> = indices.iter().copied().filter(|i| all.get(*i).is_some_and(|h| h.kind != BREAKPOINT)).collect();
+        if picked.is_empty() {
+            return Err(EngineError::NotAvailable("pick History steps to group".into()));
+        }
+        let id = all.iter().filter_map(|h| h.group.as_ref().map(|g| g.id)).max().unwrap_or(0) + 1;
+        let group = shapecraft_doc::StepGroup { id, name: format!("Group {id:02}") };
+        self.each_step(|i, h| {
+            if picked.contains(&i) {
+                h.group = Some(group.clone());
+            }
+        });
+        Ok(id)
+    }
+
+    /// Takes the group away; its steps stay where they are.
+    pub(crate) fn ungroup_steps(&mut self, id: u32) -> Result<()> {
+        self.group_members(id)?;
+        self.each_step(|_, h| {
+            if h.group.as_ref().is_some_and(|g| g.id == id) {
+                h.group = None;
+            }
+        });
+        Ok(())
+    }
+
+    pub(crate) fn rename_group(&mut self, id: u32, name: &str) -> Result<()> {
+        let name = name.trim();
+        if name.is_empty() || name.chars().count() > 200 {
+            return Err(EngineError::BadParams("a group's name needs 1 to 200 characters".into()));
+        }
+        self.group_members(id)?;
+        self.each_step(|_, h| {
+            if let Some(g) = h.group.as_mut().filter(|g| g.id == id) {
+                g.name = name.to_string();
+            }
+        });
+        Ok(())
+    }
+
+    /// Deletes a group with its steps (as the reference's group Delete does) and rebuilds the model without them.
+    pub(crate) fn delete_group(&mut self, id: u32) -> Result<()> {
+        self.check_not_editing_past()?;
+        self.group_members(id)?;
+        let steps: Vec<HistoryStep> = self.all_steps().into_iter().filter(|h| !h.group.as_ref().is_some_and(|g| g.id == id)).collect();
+        self.rebuild(steps, Strict::No)?;
+        self.selection.clear();
+        Ok(())
+    }
+
+    /// The indices of a group's steps (an error if it has none).
+    fn group_members(&self, id: u32) -> Result<Vec<usize>> {
+        let members: Vec<usize> =
+            self.all_steps().iter().enumerate().filter(|(_, h)| h.group.as_ref().is_some_and(|g| g.id == id)).map(|(i, _)| i).collect();
+        if members.is_empty() {
+            return Err(EngineError::BadParams(format!("no group {id}")));
+        }
+        Ok(members)
+    }
+
+    /// Runs `f` on every step, past and held (numbered as in [`Session::all_steps`]).
+    fn each_step(&mut self, mut f: impl FnMut(usize, &mut HistoryStep)) {
+        let past = self.doc.history.len();
+        for (i, h) in self.doc.history.iter_mut().enumerate() {
+            f(i, h);
+        }
+        for (i, h) in self.doc.future.iter_mut().enumerate() {
+            f(past + i, h);
+        }
     }
 
     /// Puts the breakpoint before the step at `before` (counting steps without the breakpoint): the model rolls

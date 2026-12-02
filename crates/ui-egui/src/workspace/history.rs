@@ -46,6 +46,12 @@ pub struct HistoryUi {
     pub hovered: Option<(usize, f64)>,
     /// What the hovered step took away, worked out once per step and model: (step, revision, pieces).
     pub(crate) removed: Option<(usize, u64, StepLook)>,
+    /// History groups shown open (a new group starts closed, as observed).
+    pub open_groups: std::collections::BTreeSet<u32>,
+    /// The group whose menu is open, and where.
+    group_menu: Option<(u32, egui::Pos2)>,
+    /// The group being renamed in place: its id, the text, and whether it still has to take the focus.
+    renaming_group: Option<(u32, String, bool)>,
 }
 
 /// How a hovered step that took material away is shown (as observed): the faces it made green, what it took a
@@ -653,6 +659,8 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     let mut commit: Option<(usize, &'static str, serde_json::Value)> = None;
     let mut fix: Option<usize> = None;
     let mut rename: Option<(usize, String)> = None;
+    let mut groups_seen: Vec<u32> = Vec::new();
+    let mut group_rename: Option<(u32, String)> = None;
     for (i, step) in &steps {
         let i = *i;
         // (The breakpoint's bar stays: it shows where the model stops.)
@@ -671,6 +679,76 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
             y += ROW_PITCH;
             continue;
         }
+        // A group's row before its first step (26.220, session 128): a chevron at the far left, a folder and the name;
+        // its steps follow 16 pt further in while it's open.
+        if let Some(g) = step.group.clone() {
+            if !groups_seen.contains(&g.id) {
+                groups_seen.push(g.id);
+                let row = Rect::from_min_size(pos2(left, y), vec2(right - left, ROW_H));
+                let gopen = ws.history.open_groups.contains(&g.id);
+                let resp = ui.interact(row, ui.scope_id().with(("history-group", g.id)), Sense::click());
+                if resp.hovered() || ws.history.group_menu.is_some_and(|(id, _)| id == g.id) {
+                    p.rect_filled(row, radius(6), theme::c(0x343334));
+                }
+                let ink = if future || busy || sketching.is_some() { Tokens::text_faint() } else { Tokens::text_strong() };
+                icons::paint(
+                    &p,
+                    Rect::from_center_size(pos2(r.left() + 22.0, row.center().y), vec2(10.0, 10.0)),
+                    if gopen { Icon::ChevronDown } else { Icon::ChevronRight },
+                    Tokens::text_dim(),
+                );
+                // A filled folder, as the reference draws a group's.
+                let fc = pos2(r.left() + ICON_X, row.center().y);
+                let fill = if ink == Tokens::text_strong() { theme::c(0xb4b3b4) } else { ink };
+                p.rect_filled(Rect::from_min_max(fc + vec2(-8.0, -6.0), fc + vec2(-1.0, -2.0)), radius(2), fill);
+                p.rect_filled(Rect::from_min_max(fc + vec2(-8.0, -4.0), fc + vec2(8.0, 6.5)), radius(2), fill);
+                match &mut ws.history.renaming_group {
+                    Some((id, text, focus)) if *id == g.id => {
+                        let field = Rect::from_min_max(
+                            pos2(r.left() + TEXT_X - 5.0, row.center().y - 11.0),
+                            pos2(r.right() - 34.0, row.center().y + 11.0),
+                        );
+                        let fid = ui.scope_id().with(("history-group-rename", g.id));
+                        let fresp =
+                            ui.put(field, egui::TextEdit::singleline(text).id(fid).font(theme::strong(13.0)).margin(vec2(6.0, 2.0)));
+                        p.rect_stroke(field.expand(1.5), radius(6), Stroke::new(2.0, Tokens::accent()), StrokeKind::Outside);
+                        if *focus {
+                            fresp.request_focus();
+                            *focus = false;
+                        }
+                        let (enter, esc) = ui.input(|inp| (inp.key_pressed(egui::Key::Enter), inp.key_pressed(egui::Key::Escape)));
+                        if esc {
+                            ws.history.renaming_group = None;
+                        } else if enter || fresp.lost_focus() {
+                            group_rename = Some((g.id, text.clone()));
+                        }
+                    }
+                    _ => {
+                        let x = r.left() + TEXT_X;
+                        let shown = theme::elide(&p, &g.name, theme::strong(13.0), row.right() - 12.0 - x);
+                        p.text(pos2(x, row.center().y), Align2::LEFT_CENTER, shown, theme::strong(13.0), ink);
+                    }
+                }
+                if resp.double_clicked() {
+                    ws.history.renaming_group = Some((g.id, g.name.clone(), true));
+                } else if resp.clicked() && ws.history.renaming_group.is_none() {
+                    if gopen {
+                        ws.history.open_groups.remove(&g.id);
+                    } else {
+                        ws.history.open_groups.insert(g.id);
+                    }
+                } else if resp.secondary_clicked() {
+                    let at = ui.input(|inp| inp.pointer.interact_pos()).unwrap_or(row.center());
+                    ws.history.group_menu = Some((g.id, at));
+                    ws.popup_opened_at = ws.now;
+                }
+                y += ROW_PITCH;
+            }
+            if !ws.history.open_groups.contains(&g.id) {
+                continue;
+            }
+        }
+        let indent = if step.group.is_some() { 16.0 } else { 0.0 };
         gaps.push((y - 1.0, plain(i)));
         // While a sketch is edited in the past the steps after it can't be touched.
         let locked = future && !at_bp;
@@ -735,7 +813,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         }
         icons::paint(
             &p,
-            Rect::from_center_size(pos2(r.left() + ICON_X, row.center().y), vec2(15.0, 15.0)),
+            Rect::from_center_size(pos2(r.left() + ICON_X + indent, row.center().y), vec2(15.0, 15.0)),
             icon_for(step),
             if dim { Tokens::text_faint() } else { Tokens::text() },
         );
@@ -743,8 +821,10 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         if renaming {
             // Renamed in place (s14-012): a text field with the name selected; Return keeps it, Escape doesn't.
             if let Some((_, text, focus)) = &mut ws.history.renaming {
-                let field =
-                    Rect::from_min_max(pos2(r.left() + TEXT_X - 5.0, row.center().y - 11.0), pos2(r.right() - 34.0, row.center().y + 11.0));
+                let field = Rect::from_min_max(
+                    pos2(r.left() + TEXT_X - 5.0 + indent, row.center().y - 11.0),
+                    pos2(r.right() - 34.0, row.center().y + 11.0),
+                );
                 let id = ui.scope_id().with(("history-rename", i));
                 let resp = ui.put(field, egui::TextEdit::singleline(text).id(id).font(theme::strong(13.0)).margin(vec2(6.0, 2.0)));
                 p.rect_stroke(field.expand(1.5), radius(6), Stroke::new(2.0, Tokens::accent()), StrokeKind::Outside);
@@ -768,7 +848,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
             }
         } else {
             // Room for the error badge and the row's ⋯ button; longer names end in "…".
-            let x = r.left() + TEXT_X;
+            let x = r.left() + TEXT_X + indent;
             let room = row.right() - 40.0 - if step.error.is_some() { 22.0 } else { 0.0 } - x;
             let shown = theme::elide(&p, &step.label, theme::strong(13.0), room);
             let name = p.text(pos2(x, row.center().y), Align2::LEFT_CENTER, shown, theme::strong(13.0), text_color);
@@ -1009,6 +1089,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         let rows = [
             ("Move Breakpoint Here", Some(Icon::Breakpoint)),
             ("", None),
+            ("New Group with Selection (1 Item)", Some(Icon::NewFolder)),
             (if suppressed { "Unsuppress" } else { "Suppress" }, Some(if suppressed { Icon::Unsuppress } else { Icon::Suppress })),
             ("Rename", Some(Icon::Pencil)),
             ("Duplicate", Some(Icon::Pattern)),
@@ -1016,7 +1097,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
             ("", None),
             ("Delete", Some(Icon::Delete)),
         ];
-        let (picked, rect) = super::popover::native_menu(ui, "history-step-menu", at, 180.0, ui.ctx().content_rect(), &rows);
+        let (picked, rect) = super::popover::native_menu(ui, "history-step-menu", at, 230.0, ui.ctx().content_rect(), &rows);
         let outside =
             !ws.just_opened() && ui.input(|i| i.pointer.any_click() && i.pointer.interact_pos().is_some_and(|p| !rect.contains(p)));
         if picked.is_some() || outside || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
@@ -1027,23 +1108,67 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
                 let _ = ws.run("set_breakpoint", json!({ "before": plain(step) + 1 }));
             }
             Some(2) => {
+                let _ = ws.run("group_steps", json!({ "steps": [step] }));
+            }
+            Some(3) => {
                 let _ = ws.run("suppress_step", json!({ "step": step }));
             }
-            Some(3) => ws.history.renaming = Some((step, label, true)),
-            Some(4) => duplicate_step(ws, step),
-            Some(5) => {
+            Some(4) => ws.history.renaming = Some((step, label, true)),
+            Some(5) => duplicate_step(ws, step),
+            Some(6) => {
                 if let Some((min, max)) = step_bounds(ws, step) {
                     let mut c = ws.camera;
                     c.fit(min, max);
                     ws.animate_to(c);
                 }
             }
-            Some(7) => {
+            Some(8) => {
                 ws.history.open = None;
                 let _ = ws.run("delete_step", json!({ "step": step }));
             }
             _ => {}
         }
+    }
+    // A group's menu (the reference's has a step's entries); Ungroup is ours, since steps can't be dragged out yet.
+    if let Some((gid, at)) = ws.history.group_menu {
+        let all = ws.session.all_steps();
+        let members: Vec<usize> =
+            all.iter().enumerate().filter(|(_, h)| h.group.as_ref().is_some_and(|g| g.id == gid)).map(|(i, _)| i).collect();
+        let name = all.iter().find_map(|h| h.group.as_ref().filter(|g| g.id == gid).map(|g| g.name.clone())).unwrap_or_default();
+        let rows = [
+            ("Move Breakpoint Here", None, !members.is_empty()),
+            ("", None, true),
+            ("Rename", None, true),
+            ("Ungroup", None, true),
+            ("", None, true),
+            ("Delete", None, true),
+        ];
+        let (picked, rect) = super::popover::native_menu_with(ui, "history-group-menu", at, 200.0, ui.ctx().content_rect(), &rows);
+        let outside =
+            !ws.just_opened() && ui.input(|i| i.pointer.any_click() && i.pointer.interact_pos().is_some_and(|p| !rect.contains(p)));
+        if picked.is_some() || outside || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            ws.history.group_menu = None;
+        }
+        match picked {
+            Some(0) => {
+                if let Some(&last) = members.last() {
+                    let _ = ws.run("set_breakpoint", json!({ "before": plain(last) + 1 }));
+                }
+            }
+            Some(2) => ws.history.renaming_group = Some((gid, name, true)),
+            Some(3) => {
+                let _ = ws.run("ungroup_steps", json!({ "group": gid }));
+            }
+            Some(5) => {
+                ws.history.open = None;
+                let _ = ws.run("delete_group", json!({ "group": gid }));
+            }
+            _ => {}
+        }
+    }
+    if let Some((gid, name)) = group_rename {
+        ws.history.renaming_group = None;
+        let _ = ws.run("rename_group", json!({ "group": gid, "name": name }));
     }
     if let Some((step, name)) = rename {
         ws.history.renaming = None;

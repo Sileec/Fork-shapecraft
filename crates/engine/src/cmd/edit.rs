@@ -142,6 +142,69 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             },
         },
         CommandSpec {
+            id: "group_steps",
+            label: "New Group with Selection",
+            menu: "",
+            shortcut: None,
+            help: "List History steps under a new group (Group 01, Group 02...)",
+            params: r#"{"steps": [n, ...] (indices into the history)}"#,
+            modifies: true,
+            enabled: |s| !s.doc.history.is_empty() || !s.doc.future.is_empty(),
+            run: |s, p| {
+                let steps: Vec<usize> = p
+                    .raw("steps")
+                    .and_then(Value::as_array)
+                    .map(|a| {
+                        a.iter().filter_map(Value::as_f64).filter(|v| v.is_finite() && *v >= 0.0).map(|v| v as usize).take(10_000).collect()
+                    })
+                    .unwrap_or_default();
+                let group = s.group_steps(&steps)?;
+                Ok(json!({ "group": group }))
+            },
+        },
+        CommandSpec {
+            id: "ungroup_steps",
+            label: "Ungroup",
+            menu: "",
+            shortcut: None,
+            help: "Take a History group away; its steps stay",
+            params: r#"{"group": n}"#,
+            modifies: true,
+            enabled: |s| s.all_steps().iter().any(|h| h.group.is_some()),
+            run: |s, p| {
+                s.ungroup_steps(p.f64("group")?.clamp(0.0, u32::MAX as f64) as u32)?;
+                Ok(json!({}))
+            },
+        },
+        CommandSpec {
+            id: "rename_group",
+            label: "Rename Group",
+            menu: "",
+            shortcut: None,
+            help: "Rename a History group",
+            params: r#"{"group": n, "name": "text"}"#,
+            modifies: true,
+            enabled: |s| s.all_steps().iter().any(|h| h.group.is_some()),
+            run: |s, p| {
+                s.rename_group(p.f64("group")?.clamp(0.0, u32::MAX as f64) as u32, p.str("name")?)?;
+                Ok(json!({}))
+            },
+        },
+        CommandSpec {
+            id: "delete_group",
+            label: "Delete Group",
+            menu: "",
+            shortcut: None,
+            help: "Delete a History group and its steps, and rebuild the model without them",
+            params: r#"{"group": n}"#,
+            modifies: true,
+            enabled: |s| s.all_steps().iter().any(|h| h.group.is_some()),
+            run: |s, p| {
+                s.delete_group(p.f64("group")?.clamp(0.0, u32::MAX as f64) as u32)?;
+                Ok(json!({ "steps": s.doc.history.len() }))
+            },
+        },
+        CommandSpec {
             id: "set_breakpoint",
             label: "Insert Breakpoint",
             menu: "",
