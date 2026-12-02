@@ -58,6 +58,7 @@ impl Workspace {
         if self.area.is_none()
             && self.area_open()
             && !self.touch_drag
+            && self.space_pan.is_none()
             // The pen draws a box straight away too (it never moves the view, so a drag on nothing is free for it);
             // holding first still starts the box where the pen rested.
             && resp.drag_started_by(egui::PointerButton::Primary)

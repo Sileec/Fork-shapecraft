@@ -876,8 +876,11 @@ pub fn chip_full(ui: &Ui, anchor: Pos2, def: &ToolDef, sub_text: Option<&str>, l
     let h = Tokens::CHIP_H * menu_chip_scale();
     let min = if left_side { pos2(anchor.x - w, anchor.y - h / 2.0) } else { pos2(anchor.x, anchor.y - h / 2.0) };
     let rect = Rect::from_min_size(min, vec2(w, h));
-    painter.rect_filled(rect, radius(Tokens::CHIP_RADIUS), if hot { Tokens::chip_hover() } else { Tokens::chip() });
-    painter.rect_stroke(rect, radius(Tokens::CHIP_RADIUS), Stroke::new(1.0, Tokens::chip_edge()), StrokeKind::Inside);
+    // 26.210/26.220 (session 128, measured): labels are bare text; only the hovered one gets a plate, #303032 with
+    // no outline, as tall as its button.
+    if hot {
+        painter.rect_filled(rect, radius(Tokens::CHIP_RADIUS + 2), theme::c(0x303032));
+    }
     let text_color = if dim { Tokens::text_ghost() } else { Tokens::text_strong() };
     let (label_y, sub_y) = if sub.is_some() { (rect.center().y - half, rect.center().y + half + 1.0) } else { (rect.center().y, 0.0) };
     // A chip left of its button (right column, constraints) mirrors: key caps first, text right-aligned (L05, 12).
@@ -894,7 +897,7 @@ pub fn chip_full(ui: &Ui, anchor: Pos2, def: &ToolDef, sub_text: Option<&str>, l
     if new_dot {
         // As observed (s37-tools): a small blue dot after the label (and its key caps).
         let x = if left_side { rect.left() + 10.0 } else { rect.right() - 7.0 - gear_w - 5.0 };
-        painter.circle_filled(pos2(x, label_y), 3.0, Tokens::accent());
+        painter.circle_filled(pos2(x, label_y), 4.0, Tokens::accent());
     }
     if gear {
         // ≡ with a knob on each bar: the tool's settings (s11-099/108/111).

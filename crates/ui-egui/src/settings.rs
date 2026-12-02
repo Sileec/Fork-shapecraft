@@ -52,6 +52,10 @@ pub struct Settings {
     /// Off by default.
     #[serde(default)]
     pub thick_lines: bool,
+    /// Preferences ▸ History (#118): ⌘⌫ (Ctrl+Backspace) deletes the step whose card is open. Off: as the reference.
+    pub delete_step_key: bool,
+    /// Preferences ▸ Move/Rotate (#51): arrow keys nudge what Move holds, 1 mm or 1° (⇧ 10). Off: as the reference.
+    pub arrow_nudge: bool,
     /// Points on this screen per real millimetre, from View ▸ Calibrate Actual Size (0 = not calibrated yet).
     pub screen_points_per_mm: f64,
     /// The Items sidebar's width; its right edge drags between 200 and 500 (as observed).
@@ -186,6 +190,8 @@ impl Default for Settings {
             field_of_view: 45.0,
             fancy_animations: true,
             thick_lines: false,
+            delete_step_key: false,
+            arrow_nudge: false,
             screen_points_per_mm: 0.0,
             items_width: 300.0,
             auto_constrain: true,
@@ -251,6 +257,10 @@ impl Settings {
     }
 
     pub fn default_path() -> Option<PathBuf> {
+        // A test copy can keep its Preferences apart from the installed app's.
+        if let Some(own) = std::env::var_os("SHAPECRAFT_SETTINGS").filter(|v| !v.is_empty()) {
+            return Some(PathBuf::from(own));
+        }
         let dir = dirs::config_dir()?;
         let path = dir.join("ShapeCraft").join("settings.json");
         // Settings saved before the rename (as Shayper3D) are copied over once.
@@ -337,6 +347,8 @@ pub struct Preset {
     pub own: bool,
     pub recommended: bool,
     pub mouse: &'static [Binding],
+    /// Holding Space turns a left drag into a pan (Figma's hand tool, #31); a Space tap keeps its own job.
+    pub space_pan: bool,
 }
 
 const fn b(button: Button, mods: Mods, action: NavAction) -> Binding {
@@ -353,6 +365,7 @@ const BLENDER: Preset = Preset {
     own: false,
     recommended: false,
     mouse: &[b(Middle, Mods::None, Orbit), b(Middle, Shift, Pan), b(Middle, Ctrl, Zoom), b(Right, Mods::None, Orbit), b(Right, Shift, Pan)],
+    space_pan: false,
 };
 
 /// The presets in the reference's order. Mouse bindings follow each source app's own conventions (Blender's was
@@ -364,6 +377,7 @@ pub const PRESETS: &[Preset] = &[
         own: true,
         recommended: true,
         mouse: &[b(Right, Mods::None, Orbit), b(Middle, Mods::None, Pan), b(Right, Shift, Pan)],
+        space_pan: false,
     },
     Preset {
         name: "ShapeCraft Classic",
@@ -371,6 +385,7 @@ pub const PRESETS: &[Preset] = &[
         own: true,
         recommended: false,
         mouse: &[b(Right, Mods::None, Orbit), b(Middle, Mods::None, Pan)],
+        space_pan: false,
     },
     Preset {
         name: "Alias",
@@ -378,6 +393,7 @@ pub const PRESETS: &[Preset] = &[
         own: false,
         recommended: false,
         mouse: &[b(Left, AltShift, Orbit), b(Middle, AltShift, Pan), b(Right, AltShift, Zoom)],
+        space_pan: false,
     },
     Preset {
         name: "Catia",
@@ -385,6 +401,7 @@ pub const PRESETS: &[Preset] = &[
         own: false,
         recommended: false,
         mouse: &[b(Middle, Mods::None, Pan), b(Middle, Ctrl, Orbit), b(Right, Ctrl, Zoom)],
+        space_pan: false,
     },
     Preset {
         name: "NX",
@@ -392,6 +409,7 @@ pub const PRESETS: &[Preset] = &[
         own: false,
         recommended: false,
         mouse: &[b(Middle, Mods::None, Orbit), b(Middle, Shift, Pan), b(Middle, Ctrl, Zoom)],
+        space_pan: false,
     },
     BLENDER,
     Preset {
@@ -400,6 +418,7 @@ pub const PRESETS: &[Preset] = &[
         own: false,
         recommended: false,
         mouse: &[b(Right, Mods::None, Orbit), b(Right, Shift, Pan), b(Right, Ctrl, Zoom)],
+        space_pan: false,
     },
     Preset {
         name: "Fusion 360",
@@ -407,6 +426,7 @@ pub const PRESETS: &[Preset] = &[
         own: false,
         recommended: false,
         mouse: &[b(Middle, Mods::None, Pan), b(Middle, Shift, Orbit)],
+        space_pan: false,
     },
     Preset {
         name: "SolidWorks",
@@ -414,6 +434,7 @@ pub const PRESETS: &[Preset] = &[
         own: false,
         recommended: false,
         mouse: &[b(Middle, Mods::None, Orbit), b(Middle, Ctrl, Pan), b(Middle, Shift, Zoom)],
+        space_pan: false,
     },
     Preset {
         name: "Onshape",
@@ -421,6 +442,7 @@ pub const PRESETS: &[Preset] = &[
         own: false,
         recommended: false,
         mouse: &[b(Right, Mods::None, Orbit), b(Middle, Mods::None, Pan)],
+        space_pan: false,
     },
     Preset {
         name: "Rhino",
@@ -428,6 +450,7 @@ pub const PRESETS: &[Preset] = &[
         own: false,
         recommended: false,
         mouse: &[b(Right, Mods::None, Orbit), b(Right, Shift, Pan), b(Right, Ctrl, Zoom)],
+        space_pan: false,
     },
     Preset {
         name: "SketchUp",
@@ -435,6 +458,17 @@ pub const PRESETS: &[Preset] = &[
         own: false,
         recommended: false,
         mouse: &[b(Middle, Mods::None, Orbit), b(Middle, Shift, Pan)],
+        space_pan: false,
+    },
+    // #31: Figma's hand (Space + drag) and middle-drag pan; the wheel zooms as everywhere. Figma has no orbit, so the
+    // right button turns the view.
+    Preset {
+        name: "Figma",
+        devices: "Standard Mouse, Trackpad",
+        own: false,
+        recommended: false,
+        mouse: &[b(Right, Mods::None, Orbit), b(Middle, Mods::None, Pan), b(Right, Shift, Pan)],
+        space_pan: true,
     },
 ];
 

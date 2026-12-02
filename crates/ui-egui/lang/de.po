@@ -559,6 +559,10 @@ msgstr "Bereichsauswahl."
 msgid "Arris parity"
 msgstr "Arris im Vergleich"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Arrow keys nudge 1 mm or 1° (⇧ 10)"
+msgstr "Pfeiltasten verschieben um 1 mm oder 1° (⇧ 10)"
+
 #: crates/ui-egui/src/settings.rs
 #: crates/ui-egui/src/updates.rs
 msgid "Ask"
@@ -1571,6 +1575,10 @@ msgstr "Zeichnung erstellen"
 #: crates/ui-egui/src/workspace/viewport/paint.rs
 msgid "Create {}…"
 msgstr "{} anlegen…"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Ctrl+Backspace deletes the open step"
+msgstr "Strg+Rücktaste löscht den geöffneten Schritt"
 
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Curvature"
@@ -2806,6 +2814,10 @@ msgstr "Hoch (Standard)"
 msgid "History"
 msgstr "Verlauf"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "History:"
+msgstr "Verlauf:"
+
 #: crates/ui-egui/src/workspace/calibrate.rs
 msgid "Hold a bank card against the screen and drag the blue card's right edge (or use − and +) until both are the same size."
 msgstr "Halte eine Bankkarte an den Bildschirm und zieh die rechte Kante der blauen Karte (oder nimm − und +), bis beide gleich groß sind."
@@ -3023,7 +3035,6 @@ msgid "Insert"
 msgstr "Einfügen"
 
 #: crates/engine/src/cmd/edit.rs
-#: crates/ui-egui/src/workspace/history.rs
 msgid "Insert Breakpoint"
 msgstr "Haltepunkt einfügen"
 
@@ -3760,6 +3771,10 @@ msgstr "Verschieben/Drehen"
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Move/Rotate (M)"
 msgstr "Verschieben/Drehen (M)"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Move/Rotate:"
+msgstr "Verschieben/Drehen:"
 
 #: crates/ui-egui/src/landing.rs
 msgid "Moved to Recently Deleted. It stays there for 30 days"
@@ -7942,7 +7957,6 @@ msgstr "Geht auch (USB-C oder Bluetooth): Klicken wählt und zeichnet, Rechtskli
 msgid "Works, with limits: {}"
 msgstr "Geht, mit Grenzen: {}"
 
-#: crates/ui-egui/src/workspace/history.rs
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Workspace is empty"
 msgstr "Arbeitsbereich ist leer"
@@ -8050,7 +8064,6 @@ msgstr "Deine Projekte liegen in {}"
 msgid "Your projects are kept on the computer, in {}"
 msgstr "Deine Projekte liegen auf dem Computer, in {}"
 
-#: crates/ui-egui/src/workspace/history.rs
 msgid "Your steps show up here as you model"
 msgstr "Deine Schritte erscheinen hier beim Modellieren"
 
@@ -8379,6 +8392,10 @@ msgstr "„{}“ öffnet sich, sobald du dein iPhone aufklappst."
 #: crates/ui-egui/src/workspace/area.rs
 msgid "⇥ (Tab)"
 msgstr "⇥ (Tab)"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "⌘⌫ deletes the open step"
+msgstr "⌘⌫ löscht den geöffneten Schritt"
 
 #: crates/ui-egui/src/landing.rs
 msgid "✓ Date Modified"

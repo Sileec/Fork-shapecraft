@@ -271,6 +271,36 @@ impl Workspace {
         }
     }
 
+    /// Preferences ▸ Arrow keys nudge (#51): an arrow key moves the Move items by `step` mm along the gizmo arrow that
+    /// points most the key's way on screen, or turns them `step`° when a turning arc is the working handle.
+    /// `screen` is the key's direction (x right, y down). False when there's nothing to nudge.
+    pub(in crate::workspace) fn nudge_move(&mut self, screen: egui::Vec2, step: f64) -> bool {
+        let Tool::Move(t) = &self.tool else { return false };
+        let (pivot, frame, handle) = (t.pivot, t.frame, t.handle);
+        let (h, delta) = if let Handle::Ring(_) = handle {
+            (handle, step * if screen.x + -screen.y > 0.0 { 1.0 } else { -1.0 })
+        } else {
+            let best = (0..3)
+                .filter(|a| frame.has(Handle::Arrow(*a)))
+                .filter_map(|a| {
+                    let sign = self.toward_viewer(frame.axes[a]);
+                    let (_, sdir, _) = self.handle_frame(pivot, frame.axes[a] * sign)?;
+                    let along = screen.dot(sdir.normalized());
+                    Some((a, along, sign))
+                })
+                .max_by(|x, y| x.1.abs().total_cmp(&y.1.abs()));
+            let Some((a, along, sign)) = best.filter(|b| b.1.abs() > 0.2) else { return false };
+            (Handle::Arrow(a), step * along.signum() as f64 * sign)
+        };
+        self.take_move_handle(h);
+        if let Tool::Move(t) = &mut self.tool {
+            t.value = ((t.value + delta) * 1e6).round() / 1e6;
+        }
+        self.numeric = None;
+        self.commit_tool();
+        true
+    }
+
     /// Dragging the gizmo's center slides it over the model (snapping to face centers); the items stay put.
     fn relocate_gizmo(&mut self, ui: &Ui, resp: &egui::Response, shown: DVec3, live: bool) -> bool {
         let pointer = ui.input(|i| i.pointer.interact_pos());

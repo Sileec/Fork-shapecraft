@@ -559,6 +559,10 @@ msgstr "区域选择。"
 msgid "Arris parity"
 msgstr "Arris 完成度"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Arrow keys nudge 1 mm or 1° (⇧ 10)"
+msgstr "方向键微调 1 mm 或 1°(⇧ 10)"
+
 #: crates/ui-egui/src/settings.rs
 #: crates/ui-egui/src/updates.rs
 msgid "Ask"
@@ -1571,6 +1575,10 @@ msgstr "创建工程图"
 #: crates/ui-egui/src/workspace/viewport/paint.rs
 msgid "Create {}…"
 msgstr "创建 {}…"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Ctrl+Backspace deletes the open step"
+msgstr "Ctrl+Backspace 删除打开的步骤"
 
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Curvature"
@@ -2806,6 +2814,10 @@ msgstr "高（默认）"
 msgid "History"
 msgstr "历史记录"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "History:"
+msgstr "历史记录:"
+
 #: crates/ui-egui/src/workspace/calibrate.rs
 msgid "Hold a bank card against the screen and drag the blue card's right edge (or use − and +) until both are the same size."
 msgstr "把银行卡贴在屏幕上，拖动蓝色卡片的右边（或用 − 和 +），直到两者一样大。"
@@ -3023,7 +3035,6 @@ msgid "Insert"
 msgstr "插入"
 
 #: crates/engine/src/cmd/edit.rs
-#: crates/ui-egui/src/workspace/history.rs
 msgid "Insert Breakpoint"
 msgstr "插入断点"
 
@@ -3760,6 +3771,10 @@ msgstr "移动/旋转"
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Move/Rotate (M)"
 msgstr "移动/旋转（M）"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Move/Rotate:"
+msgstr "移动/旋转:"
 
 #: crates/ui-egui/src/landing.rs
 msgid "Moved to Recently Deleted. It stays there for 30 days"
@@ -7942,7 +7957,6 @@ msgstr "也可以（USB-C 或蓝牙）：点击选择和绘制，右键有更多
 msgid "Works, with limits: {}"
 msgstr "可用，有限制：{}"
 
-#: crates/ui-egui/src/workspace/history.rs
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Workspace is empty"
 msgstr "工作区为空"
@@ -8050,7 +8064,6 @@ msgstr "你的项目保存在 {}"
 msgid "Your projects are kept on the computer, in {}"
 msgstr "你的项目保存在电脑上的 {}"
 
-#: crates/ui-egui/src/workspace/history.rs
 msgid "Your steps show up here as you model"
 msgstr "建模时步骤会显示在这里"
 
@@ -8379,6 +8392,10 @@ msgstr "展开 iPhone 后会打开“{}”。"
 #: crates/ui-egui/src/workspace/area.rs
 msgid "⇥ (Tab)"
 msgstr "⇥（Tab）"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "⌘⌫ deletes the open step"
+msgstr "⌘⌫ 删除打开的步骤"
 
 #: crates/ui-egui/src/landing.rs
 msgid "✓ Date Modified"

@@ -559,6 +559,10 @@ msgstr "Выбор областью."
 msgid "Arris parity"
 msgstr "Сравнение Arris"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Arrow keys nudge 1 mm or 1° (⇧ 10)"
+msgstr "Стрелки сдвигают на 1 мм или 1° (⇧ 10)"
+
 #: crates/ui-egui/src/settings.rs
 #: crates/ui-egui/src/updates.rs
 msgid "Ask"
@@ -1571,6 +1575,10 @@ msgstr "Создать чертёж"
 #: crates/ui-egui/src/workspace/viewport/paint.rs
 msgid "Create {}…"
 msgstr "Создать {}…"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Ctrl+Backspace deletes the open step"
+msgstr "Ctrl+Backspace удаляет открытый шаг"
 
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Curvature"
@@ -2806,6 +2814,10 @@ msgstr "Высокое (по умолчанию)"
 msgid "History"
 msgstr "История"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "History:"
+msgstr "История:"
+
 #: crates/ui-egui/src/workspace/calibrate.rs
 msgid "Hold a bank card against the screen and drag the blue card's right edge (or use − and +) until both are the same size."
 msgstr "Приложите к экрану банковскую карту и тяните правый край синей карты (или − и +), пока размеры не совпадут."
@@ -3023,7 +3035,6 @@ msgid "Insert"
 msgstr "Вставить"
 
 #: crates/engine/src/cmd/edit.rs
-#: crates/ui-egui/src/workspace/history.rs
 msgid "Insert Breakpoint"
 msgstr "Вставить точку останова"
 
@@ -3760,6 +3771,10 @@ msgstr "Переместить/Повернуть"
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Move/Rotate (M)"
 msgstr "Двигать/Повернуть (M)"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Move/Rotate:"
+msgstr "Переместить/Повернуть:"
 
 #: crates/ui-egui/src/landing.rs
 msgid "Moved to Recently Deleted. It stays there for 30 days"
@@ -7942,7 +7957,6 @@ msgstr "Тоже подойдёт (USB-C или Bluetooth): щелчок выб�
 msgid "Works, with limits: {}"
 msgstr "Работает с ограничениями: {}"
 
-#: crates/ui-egui/src/workspace/history.rs
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Workspace is empty"
 msgstr "Рабочая область пуста"
@@ -8050,7 +8064,6 @@ msgstr "Ваши проекты хранятся в {}"
 msgid "Your projects are kept on the computer, in {}"
 msgstr "Ваши проекты хранятся на компьютере, в {}"
 
-#: crates/ui-egui/src/workspace/history.rs
 msgid "Your steps show up here as you model"
 msgstr "Ваши шаги появятся здесь по ходу работы"
 
@@ -8379,6 +8392,10 @@ msgstr "«{}» откроется, как только вы раскроете i
 #: crates/ui-egui/src/workspace/area.rs
 msgid "⇥ (Tab)"
 msgstr "⇥ (Tab)"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "⌘⌫ deletes the open step"
+msgstr "⌘⌫ удаляет открытый шаг"
 
 #: crates/ui-egui/src/landing.rs
 msgid "✓ Date Modified"

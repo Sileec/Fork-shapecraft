@@ -559,6 +559,10 @@ msgstr "範囲選択。"
 msgid "Arris parity"
 msgstr "Arrisの達成度"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Arrow keys nudge 1 mm or 1° (⇧ 10)"
+msgstr "矢印キーで 1 mm または 1° ずつ動かす(⇧ で 10)"
+
 #: crates/ui-egui/src/settings.rs
 #: crates/ui-egui/src/updates.rs
 msgid "Ask"
@@ -1571,6 +1575,10 @@ msgstr "図面を作成"
 #: crates/ui-egui/src/workspace/viewport/paint.rs
 msgid "Create {}…"
 msgstr "{}を作成…"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Ctrl+Backspace deletes the open step"
+msgstr "Ctrl+Backspace で開いているステップを削除"
 
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Curvature"
@@ -2806,6 +2814,10 @@ msgstr "高（既定）"
 msgid "History"
 msgstr "履歴"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "History:"
+msgstr "履歴:"
+
 #: crates/ui-egui/src/workspace/calibrate.rs
 msgid "Hold a bank card against the screen and drag the blue card's right edge (or use − and +) until both are the same size."
 msgstr "銀行カードを画面に当て、青いカードの右端をドラッグ（または−と+）して同じ大きさにします。"
@@ -3023,7 +3035,6 @@ msgid "Insert"
 msgstr "挿入"
 
 #: crates/engine/src/cmd/edit.rs
-#: crates/ui-egui/src/workspace/history.rs
 msgid "Insert Breakpoint"
 msgstr "ブレークポイントを挿入"
 
@@ -3760,6 +3771,10 @@ msgstr "移動/回転"
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Move/Rotate (M)"
 msgstr "移動/回転（M）"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Move/Rotate:"
+msgstr "移動/回転:"
 
 #: crates/ui-egui/src/landing.rs
 msgid "Moved to Recently Deleted. It stays there for 30 days"
@@ -7942,7 +7957,6 @@ msgstr "これも使えます（USB-CかBluetooth）：クリックで選択と�
 msgid "Works, with limits: {}"
 msgstr "制限付きで動作：{}"
 
-#: crates/ui-egui/src/workspace/history.rs
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Workspace is empty"
 msgstr "ワークスペースは空です"
@@ -8050,7 +8064,6 @@ msgstr "プロジェクトは{}にあります"
 msgid "Your projects are kept on the computer, in {}"
 msgstr "プロジェクトはコンピュータの{}にあります"
 
-#: crates/ui-egui/src/workspace/history.rs
 msgid "Your steps show up here as you model"
 msgstr "モデリングするとステップがここに表示されます"
 
@@ -8379,6 +8392,10 @@ msgstr "iPhoneを開くと「{}」が開きます。"
 #: crates/ui-egui/src/workspace/area.rs
 msgid "⇥ (Tab)"
 msgstr "⇥（Tab）"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "⌘⌫ deletes the open step"
+msgstr "⌘⌫ で開いているステップを削除"
 
 #: crates/ui-egui/src/landing.rs
 msgid "✓ Date Modified"

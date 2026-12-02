@@ -68,7 +68,8 @@ tokens! {
     window = 0x191919;
     titlebar = 0x363535;
     viewport = 0x1a1a1a;
-    panel = 0x252424;
+    /// 26.220 (session 128, measured on Items and History): #292829.
+    panel = 0x292829;
     panel_border = 0x434245;
     /// The line over the Items footer (measured, L02).
     divider = 0x3a3939;

@@ -634,6 +634,7 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
         Tool::Sweep(_) => Some("sweep"),
         Tool::Fill(_) => Some("fill"),
         Tool::Shell(_) => Some("shell"),
+        Tool::Mirror(t) if t.split => Some("split"),
         _ => None,
     };
     if tool_name != ws.card.seen_tool {

@@ -1496,6 +1496,14 @@ fn general_tab(ui: &mut Ui, r: Rect, s: &mut Settings, shortcuts: bool) -> (bool
     row_label(&p, col, y, "Fillet and Chamfer:");
     check(ui, pos2(col, y), "pref-fillet-limit", &mut s.fillet_limit, "Stop at the biggest size that fits");
     y += pitch;
+    // Asked for in #118 and #51; off is the reference's way.
+    row_label(&p, col, y, "History:");
+    let del = if cfg!(target_os = "macos") { "⌘⌫ deletes the open step" } else { "Ctrl+Backspace deletes the open step" };
+    check(ui, pos2(col, y), "pref-delete-step", &mut s.delete_step_key, del);
+    y += pitch;
+    row_label(&p, col, y, "Move/Rotate:");
+    check(ui, pos2(col, y), "pref-arrow-nudge", &mut s.arrow_nudge, "Arrow keys nudge 1 mm or 1° (⇧ 10)");
+    y += pitch;
     // Everything in `crate::motion`: off for the slowest machines (the camera has its own switch in View).
     row_label(&p, col, y, "Animations:");
     check(ui, pos2(col, y), "pref-fancy", &mut s.fancy_animations, "Fancy animations");
@@ -1742,6 +1750,12 @@ pub(crate) fn presets_window(ui: &mut Ui, full: Rect, nav: &mut Option<&'static 
         let mut any = false;
         for b in preset.mouse.iter().filter(|b| b.action == *action) {
             gesture(&p, pos2(col_x(k), gy), *action, Some(b.button), mods_label(b.mods), false);
+            gy += 126.0;
+            any = true;
+        }
+        // Figma's hand: Space held, left drag (#31).
+        if *action == NavAction::Pan && preset.space_pan {
+            gesture(&p, pos2(col_x(k), gy), NavAction::Pan, Some(Button::Left), Some("SPACE"), false);
             gy += 126.0;
             any = true;
         }

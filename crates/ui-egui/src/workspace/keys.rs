@@ -47,8 +47,28 @@ impl Workspace {
             return;
         }
         let events = ui.input(|i| i.events.clone());
+        // A Space that went up where we didn't see it (focus left the window) lets the hand go.
+        if self.space_pan.is_some()
+            && !ui.input(|i| i.key_down(egui::Key::Space))
+            && !events.iter().any(|e| matches!(e, egui::Event::Key { key: egui::Key::Space, .. }))
+        {
+            self.space_pan = None;
+        }
         for ev in events {
             match ev {
+                // Figma's hand (#31): Space held pans with a left drag; let go without a drag, it's a Space tap.
+                egui::Event::Key { key: egui::Key::Space, pressed: true, modifiers, .. }
+                    if self.settings.preset().space_pan && modifiers.is_none() && self.numeric.is_none() =>
+                {
+                    if self.space_pan.is_none() {
+                        self.space_pan = Some(false);
+                    }
+                }
+                egui::Event::Key { key: egui::Key::Space, pressed: false, .. } if self.space_pan.is_some() => {
+                    if self.space_pan.take() == Some(false) {
+                        self.key(egui::Key::Space, egui::Modifiers::NONE);
+                    }
+                }
                 // ⌘C / ⌘V reach us as Copy / Paste (text fields have had their turn above).
                 egui::Event::Copy if self.drawings.is_none() && !self.visualizing && !self.session.selection.is_empty() => {
                     self.copy_items()
@@ -264,7 +284,27 @@ impl Workspace {
                     let _ = self.run("suppress_step", json!({ "step": i }));
                 }
             }
+            // Preferences ▸ History (#118): ⌘⌫ deletes the open step (off by default; the reference's ⌘⌫ does nothing).
+            Key::Backspace | Key::Delete
+                if cmd && self.settings.delete_step_key && matches!(self.tool, Tool::Idle) && self.history.open.is_some() =>
+            {
+                if let Some(i) = self.history.open.take() {
+                    let _ = self.run("delete_step", json!({ "step": i }));
+                }
+            }
             Key::Backspace | Key::Delete => self.delete_selection(),
+            // Preferences ▸ Move/Rotate (#51): arrow keys nudge (off by default, as the reference).
+            Key::ArrowLeft | Key::ArrowRight | Key::ArrowUp | Key::ArrowDown
+                if !cmd && !typing && self.settings.arrow_nudge && matches!(self.tool, Tool::Move(_)) =>
+            {
+                let screen = match key {
+                    Key::ArrowLeft => egui::vec2(-1.0, 0.0),
+                    Key::ArrowRight => egui::vec2(1.0, 0.0),
+                    Key::ArrowUp => egui::vec2(0.0, -1.0),
+                    _ => egui::vec2(0.0, 1.0),
+                };
+                self.nudge_move(screen, if m.shift { 10.0 } else { 1.0 });
+            }
             Key::Z if cmd && m.shift => self.act(Action::Command("redo"), "Redo"),
             Key::Z if cmd => self.act(Action::Command("undo"), "Undo"),
             Key::Backslash if cmd && m.shift => self.ui_action(UiAction::Drawings),

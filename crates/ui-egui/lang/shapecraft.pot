@@ -558,6 +558,10 @@ msgstr ""
 msgid "Arris parity"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Arrow keys nudge 1 mm or 1° (⇧ 10)"
+msgstr ""
+
 #: crates/ui-egui/src/settings.rs
 #: crates/ui-egui/src/updates.rs
 msgid "Ask"
@@ -1569,6 +1573,10 @@ msgstr ""
 
 #: crates/ui-egui/src/workspace/viewport/paint.rs
 msgid "Create {}…"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Ctrl+Backspace deletes the open step"
 msgstr ""
 
 #: crates/ui-egui/src/workspace/step_card.rs
@@ -2805,6 +2813,10 @@ msgstr ""
 msgid "History"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "History:"
+msgstr ""
+
 #: crates/ui-egui/src/workspace/calibrate.rs
 msgid "Hold a bank card against the screen and drag the blue card's right edge (or use − and +) until both are the same size."
 msgstr ""
@@ -3022,7 +3034,6 @@ msgid "Insert"
 msgstr ""
 
 #: crates/engine/src/cmd/edit.rs
-#: crates/ui-egui/src/workspace/history.rs
 msgid "Insert Breakpoint"
 msgstr ""
 
@@ -3758,6 +3769,10 @@ msgstr ""
 #: crates/ui-egui/src/workspace/start_tool.rs
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Move/Rotate (M)"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Move/Rotate:"
 msgstr ""
 
 #: crates/ui-egui/src/landing.rs
@@ -7941,7 +7956,6 @@ msgstr ""
 msgid "Works, with limits: {}"
 msgstr ""
 
-#: crates/ui-egui/src/workspace/history.rs
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Workspace is empty"
 msgstr ""
@@ -8049,7 +8063,6 @@ msgstr ""
 msgid "Your projects are kept on the computer, in {}"
 msgstr ""
 
-#: crates/ui-egui/src/workspace/history.rs
 msgid "Your steps show up here as you model"
 msgstr ""
 
@@ -8377,6 +8390,10 @@ msgstr ""
 
 #: crates/ui-egui/src/workspace/area.rs
 msgid "⇥ (Tab)"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "⌘⌫ deletes the open step"
 msgstr ""
 
 #: crates/ui-egui/src/landing.rs

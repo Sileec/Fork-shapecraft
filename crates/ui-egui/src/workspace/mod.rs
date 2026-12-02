@@ -439,6 +439,8 @@ pub struct Workspace {
     /// A finger, not the pencil or a mouse, has the pointer (tablet): a drag on nothing in the view turns it even with
     /// a sketch tool on, and never draws a selection box.
     pub touch_drag: bool,
+    /// Space is held under a preset whose hand pans with it (Figma): whether a drag has panned since.
+    pub space_pan: Option<bool>,
     /// The pointer is a finger on a touch screen: in the view it only navigates (no picks, no handles).
     pub finger_nav: bool,
     /// The pencil drives the pointer (tablet): a drag on nothing turns the view unless the pencil was held first.
@@ -924,6 +926,7 @@ impl Workspace {
             prefs_open: false,
             menus_at: Pos2::ZERO,
             touch_drag: false,
+            space_pan: None,
             finger_nav: false,
             pen_input: false,
             pen_held: None,

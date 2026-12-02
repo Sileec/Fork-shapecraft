@@ -175,7 +175,7 @@ impl Workspace {
     /// A running tool whose ≡ opens a Parameter Card (step_card.rs) rather than an options menu.
     pub(super) fn card_tool(&self) -> bool {
         matches!(&self.tool, Tool::Extrude(_))
-            || matches!(&self.tool, Tool::Fillet(t) if !t.chamfer)
+            || matches!(&self.tool, Tool::Fillet(_))
             || matches!(&self.tool, Tool::Mirror(t) if t.split)
             || matches!(&self.tool, Tool::Thread(_) | Tool::Loft(_) | Tool::Sweep(_) | Tool::Fill(_) | Tool::Shell(_))
     }

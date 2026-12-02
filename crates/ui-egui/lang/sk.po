@@ -559,6 +559,10 @@ msgstr "Výber oblasti."
 msgid "Arris parity"
 msgstr "Porovnanie Arris"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Arrow keys nudge 1 mm or 1° (⇧ 10)"
+msgstr "Šípky posúvajú o 1 mm alebo 1° (⇧ 10)"
+
 #: crates/ui-egui/src/settings.rs
 #: crates/ui-egui/src/updates.rs
 msgid "Ask"
@@ -1571,6 +1575,10 @@ msgstr "Vytvoriť výkres"
 #: crates/ui-egui/src/workspace/viewport/paint.rs
 msgid "Create {}…"
 msgstr "Vytvoriť {}…"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Ctrl+Backspace deletes the open step"
+msgstr "Ctrl+Backspace odstráni otvorený krok"
 
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Curvature"
@@ -2806,6 +2814,10 @@ msgstr "Vysoká (predvolené)"
 msgid "History"
 msgstr "História"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "History:"
+msgstr "História:"
+
 #: crates/ui-egui/src/workspace/calibrate.rs
 msgid "Hold a bank card against the screen and drag the blue card's right edge (or use − and +) until both are the same size."
 msgstr "Priložte k obrazovke platobnú kartu a ťahajte pravý okraj modrej karty (alebo použite − a +), kým nebudú rovnaké."
@@ -3023,7 +3035,6 @@ msgid "Insert"
 msgstr "Vložiť"
 
 #: crates/engine/src/cmd/edit.rs
-#: crates/ui-egui/src/workspace/history.rs
 msgid "Insert Breakpoint"
 msgstr "Vložiť bod prerušenia"
 
@@ -3760,6 +3771,10 @@ msgstr "Posunúť/otočiť"
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Move/Rotate (M)"
 msgstr "Posunúť/otočiť (M)"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Move/Rotate:"
+msgstr "Posunúť/Otočiť:"
 
 #: crates/ui-egui/src/landing.rs
 msgid "Moved to Recently Deleted. It stays there for 30 days"
@@ -7942,7 +7957,6 @@ msgstr "Funguje tiež (USB-C alebo Bluetooth): kliknutie vyberá a kreslí, prav
 msgid "Works, with limits: {}"
 msgstr "Funguje, s obmedzeniami: {}"
 
-#: crates/ui-egui/src/workspace/history.rs
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Workspace is empty"
 msgstr "Pracovný priestor je prázdny"
@@ -8050,7 +8064,6 @@ msgstr "Vaše projekty sú v {}"
 msgid "Your projects are kept on the computer, in {}"
 msgstr "Vaše projekty sú v počítači, v {}"
 
-#: crates/ui-egui/src/workspace/history.rs
 msgid "Your steps show up here as you model"
 msgstr "Tu sa počas modelovania zobrazia vaše kroky"
 
@@ -8379,6 +8392,10 @@ msgstr "„{}“ sa otvorí, len čo rozložíte iPhone."
 #: crates/ui-egui/src/workspace/area.rs
 msgid "⇥ (Tab)"
 msgstr "⇥ (Tab)"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "⌘⌫ deletes the open step"
+msgstr "⌘⌫ odstráni otvorený krok"
 
 #: crates/ui-egui/src/landing.rs
 msgid "✓ Date Modified"

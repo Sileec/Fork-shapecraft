@@ -322,7 +322,7 @@ fn clear_filter(ws: &mut Workspace) {
 
 /// 26.220 rows (session 128): 24.5 pt apart, no lines between them, the icon centred 44.5 pt in (a disclosure
 /// column for groups sits left of it) and the name from 60 pt.
-const ROW_H: f32 = 22.0;
+const ROW_H: f32 = 24.0;
 const ROW_PITCH: f32 = 24.5;
 const ICON_X: f32 = 44.5;
 const TEXT_X: f32 = 60.0;
@@ -459,15 +459,9 @@ fn extrude_result(step: &HistoryStep) -> &'static str {
 pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     super::panels::panel(ui, r, ws.glass());
     let p = ui.painter().clone();
-    // Measured (L02): a lighter 35 px header band, the title grey 17 px in.
-    let band = Rect::from_min_max(r.min + vec2(1.0, 1.0), pos2(r.right() - 1.0, r.top() + 36.0));
-    p.rect_filled(
-        band,
-        egui::CornerRadius { nw: Tokens::PANEL_RADIUS - 1, ne: Tokens::PANEL_RADIUS - 1, sw: 0, se: 0 },
-        theme::c(0x2f2d2e),
-    );
+    // 26.220 (session 128, measured): one panel colour, no header band; the title 10 pt in.
     let title = p.text(
-        pos2(r.left() + 17.0, r.top() + 18.5),
+        pos2(r.left() + 10.0, r.top() + 18.5),
         Align2::LEFT_CENTER,
         crate::i18n::tr("History"),
         theme::strong(12.5),
@@ -484,7 +478,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         merge_popover(ws, ui, pos2(chevron.x, r.top() + 31.0));
     }
     // "Search Steps" under the header with the filter icon at its right, and a rule below.
-    let field = Rect::from_min_max(pos2(r.left() + 10.0, r.top() + 41.0), pos2(r.right() - 53.0, r.top() + 60.0));
+    let field = Rect::from_min_max(pos2(r.left() + 11.0, r.top() + 37.5), pos2(r.right() - 53.0, r.top() + 56.5));
     super::panels::sidebar_search(ui, field, &mut ws.history.search, "Search Steps", "history");
     // The filter button: a light disc while a filter is on (as observed); its menu picks one.
     let fb = Rect::from_center_size(pos2(r.right() - 27.0, field.center().y), vec2(18.0, 18.0));
@@ -526,7 +520,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
             _ => ws.history.filter,
         };
     }
-    p.line_segment([pos2(r.left() + 1.0, r.top() + 69.5), pos2(r.right() - 1.0, r.top() + 69.5)], Stroke::new(1.0, Tokens::divider()));
+    p.line_segment([pos2(r.left() + 1.0, r.top() + 66.5), pos2(r.right() - 1.0, r.top() + 66.5)], Stroke::new(1.0, Tokens::divider()));
     let search = ws.history.search.trim().to_string();
     // Steps set aside while a sketch is edited in the past come after a marker, greyed out; steps held back by a
     // breakpoint come after its row, dimmed.
@@ -574,22 +568,11 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         p.text(r.center(), Align2::CENTER_CENTER, crate::i18n::tr("No matching steps"), theme::strong(12.0), Tokens::text_dim());
         return;
     }
-    if steps.is_empty() {
-        let c = r.center();
-        p.text(c, Align2::CENTER_CENTER, crate::i18n::tr("Workspace is empty"), theme::strong(12.0), Tokens::text_strong());
-        p.text(
-            c + vec2(0.0, 19.0),
-            Align2::CENTER_CENTER,
-            crate::i18n::tr("Your steps show up here as you model"),
-            theme::body(10.5),
-            Tokens::text_dim(),
-        );
-        return;
-    }
+    // An empty History shows only the bar that ends the list (26.220, session 128).
     let units = ws.session.doc.units;
     let mut y = r.top() + 81.0 - ROW_H / 2.0;
-    let left = r.left() + 9.0;
-    let right = r.right() - 9.0;
+    let left = r.left() + 10.0;
+    let right = r.right() - 10.0;
     let shown = step_filter(ws, busy, ui.ctx());
     let filter = shown.as_ref().and_then(|(_, keep)| keep.clone());
     if let Some((kind, _)) = shown {
@@ -730,7 +713,8 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         } else if lit {
             p.rect_filled(row, radius(6), theme::c(0x58575d));
         } else if hover_lit > 0.0 {
-            p.rect_filled(row, radius(6), Tokens::row_hover().gamma_multiply(hover_lit));
+            // 26.220: #343334 under the pointer (session 128).
+            p.rect_filled(row, radius(6), theme::c(0x343334).gamma_multiply(hover_lit));
         }
         icons::paint(
             &p,
@@ -788,14 +772,15 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         }
         let dots = pos2(r.right() - 46.0, row.center().y);
         let menu_open = ws.history.menu.is_some_and(|(s, _)| s == i);
-        if hovered || open || menu_open {
+        // 26.220 shows no ⋯ on a hovered row (right-click opens the menu); an opened step keeps ours.
+        if open || menu_open {
             p.circle_filled(dots, 6.5, if menu_open { Tokens::text() } else { Tokens::text_dim() });
             for dx in [-3.0, 0.0, 3.0] {
                 p.circle_filled(dots + vec2(dx, 0.0), 1.0, Tokens::panel());
             }
         }
         let editable = !step.entries.is_empty() && !future && step.kind != "merged";
-        let on_dots = ui.input(|inp| inp.pointer.interact_pos()).is_some_and(|p| p.distance(dots) < 10.0);
+        let on_dots = (open || menu_open) && ui.input(|inp| inp.pointer.interact_pos()).is_some_and(|p| p.distance(dots) < 10.0);
         let on_chevron = ui.input(|inp| inp.pointer.interact_pos()).is_some_and(|p| p.x > chevron.left() - 8.0);
         if !renaming && resp.clicked() && on_dots && !locked {
             ws.history.menu = if menu_open { None } else { Some((i, dots + vec2(-7.0, 10.0))) };

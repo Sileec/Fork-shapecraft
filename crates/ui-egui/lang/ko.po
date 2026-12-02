@@ -559,6 +559,10 @@ msgstr "영역 선택."
 msgid "Arris parity"
 msgstr "Arris 완성도"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Arrow keys nudge 1 mm or 1° (⇧ 10)"
+msgstr "화살표 키로 1 mm 또는 1°씩 이동(⇧ 10)"
+
 #: crates/ui-egui/src/settings.rs
 #: crates/ui-egui/src/updates.rs
 msgid "Ask"
@@ -1571,6 +1575,10 @@ msgstr "도면 만들기"
 #: crates/ui-egui/src/workspace/viewport/paint.rs
 msgid "Create {}…"
 msgstr "{} 만들기…"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Ctrl+Backspace deletes the open step"
+msgstr "Ctrl+Backspace로 열린 단계 삭제"
 
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Curvature"
@@ -2806,6 +2814,10 @@ msgstr "높음(기본)"
 msgid "History"
 msgstr "기록"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "History:"
+msgstr "기록:"
+
 #: crates/ui-egui/src/workspace/calibrate.rs
 msgid "Hold a bank card against the screen and drag the blue card's right edge (or use − and +) until both are the same size."
 msgstr "은행 카드를 화면에 대고 파란 카드의 오른쪽 끝을 드래그(또는 −와 +)해 크기를 맞추세요."
@@ -3023,7 +3035,6 @@ msgid "Insert"
 msgstr "삽입"
 
 #: crates/engine/src/cmd/edit.rs
-#: crates/ui-egui/src/workspace/history.rs
 msgid "Insert Breakpoint"
 msgstr "중단점 삽입"
 
@@ -3760,6 +3771,10 @@ msgstr "이동/회전"
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Move/Rotate (M)"
 msgstr "이동/회전(M)"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Move/Rotate:"
+msgstr "이동/회전:"
 
 #: crates/ui-egui/src/landing.rs
 msgid "Moved to Recently Deleted. It stays there for 30 days"
@@ -7942,7 +7957,6 @@ msgstr "이것도 됩니다(USB-C 또는 블루투스): 클릭은 선택과 그�
 msgid "Works, with limits: {}"
 msgstr "제한적으로 동작: {}"
 
-#: crates/ui-egui/src/workspace/history.rs
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Workspace is empty"
 msgstr "작업 공간이 비어 있습니다"
@@ -8050,7 +8064,6 @@ msgstr "프로젝트는 {}에 보관됩니다"
 msgid "Your projects are kept on the computer, in {}"
 msgstr "프로젝트는 컴퓨터의 {}에 보관됩니다"
 
-#: crates/ui-egui/src/workspace/history.rs
 msgid "Your steps show up here as you model"
 msgstr "모델링하면 단계가 여기에 표시됩니다"
 
@@ -8379,6 +8392,10 @@ msgstr "iPhone을 펼치면 “{}”이(가) 열립니다."
 #: crates/ui-egui/src/workspace/area.rs
 msgid "⇥ (Tab)"
 msgstr "⇥(Tab)"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "⌘⌫ deletes the open step"
+msgstr "⌘⌫로 열린 단계 삭제"
 
 #: crates/ui-egui/src/landing.rs
 msgid "✓ Date Modified"

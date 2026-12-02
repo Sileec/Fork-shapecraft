@@ -66,6 +66,9 @@ impl Workspace {
             // (after a long press) drags an Area Selection.
             let action = if self.pen_input {
                 None
+            } else if self.space_pan.is_some() && button == Some(Button::Left) {
+                self.space_pan = Some(true);
+                Some(NavAction::Pan)
             } else {
                 button.and_then(|b| self.settings.preset().action(b, shift, ctrl, alt)).or(primary_free.then_some(NavAction::Orbit))
             };
