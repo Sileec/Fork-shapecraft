@@ -123,20 +123,20 @@ impl Workspace {
                 }
             }
             Tool::Primitive(mut t) => {
-                // A typed value is the height (a sphere's diameter); Return without one finishes it.
+                // A typed value is the height (a sphere's diameter); Return with nothing new finishes it.
                 match typed {
                     Some(v) if t.kind == 1 => t.diameter = v.abs().max(0.01),
                     Some(v) if v.abs() > 1e-9 => t.height = v,
-                    Some(_) => {}
-                    None if self.is_live() => {
-                        self.finish_live();
-                        return;
-                    }
-                    None => {}
+                    _ => {}
                 }
-                if let Some((id, params)) = t.request()
-                    && self.run_live(id, params, false)
-                {
+                t.dragging = None;
+                let Some((id, params)) = t.request() else { return };
+                if typed.is_none() && self.is_live() && t.applied.as_ref() == Some(&params) {
+                    self.finish_live();
+                    return;
+                }
+                if self.run_live(id, params.clone(), false) {
+                    t.applied = Some(params);
                     self.tool = Tool::Primitive(t);
                 }
             }

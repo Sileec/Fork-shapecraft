@@ -219,6 +219,7 @@ impl Workspace {
                 (th > 1e-9).then(|| t.request(th))
             }
             Tool::Move(t) => t.moves(t.value).then(|| t.request(t.value)),
+            Tool::Primitive(t) => t.request(),
             Tool::OffsetFace(t) => (t.distance.abs() > 1e-9).then(|| t.request(t.distance)),
             Tool::Scale(t) => {
                 let f = t.factor;

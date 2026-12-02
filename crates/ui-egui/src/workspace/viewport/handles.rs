@@ -290,6 +290,7 @@ impl Workspace {
                     self.pull_limit = crate::workspace::PullLimit::default();
                 }
                 Tool::Shell(t) => t.dragging = Some((p, value)),
+                Tool::Primitive(t) => t.dragging = Some((p, value)),
                 Tool::OffsetFace(t) => t.dragging = Some((p, value)),
                 Tool::OffsetEdge(t) => t.dragging = Some((p, value)),
                 Tool::OffsetPlane(t) => t.dragging = Some((p, value)),
@@ -304,6 +305,7 @@ impl Workspace {
             Tool::Extrude(t) => t.dragging,
             Tool::Fillet(t) => t.dragging,
             Tool::Shell(t) => t.dragging,
+            Tool::Primitive(t) => t.dragging,
             Tool::OffsetFace(t) => t.dragging,
             Tool::OffsetEdge(t) => t.dragging,
             Tool::OffsetPlane(t) => t.dragging,
@@ -366,6 +368,15 @@ impl Workspace {
                     }
                 }
                 Tool::Shell(t) => t.thickness = snap((v0 + along).max(0.0)),
+                // The height goes either way from the base (not to nothing); a sphere's arrow is its radius.
+                Tool::Primitive(t) => {
+                    let v = snap(v0 + along);
+                    if t.kind == 1 {
+                        t.diameter = (2.0 * v).max(0.1);
+                    } else if v.abs() > 1e-6 {
+                        t.height = v;
+                    }
+                }
                 // Pulled off its axis onto a flat face, the face's offset reaches it; back on the axis, the drag rules.
                 Tool::OffsetFace(t) => t.distance = onto_offset.unwrap_or_else(|| snap(v0 + along)),
                 Tool::OffsetEdge(t) => t.distance = snap(v0 + along),
@@ -402,6 +413,15 @@ impl Workspace {
                         if step {
                             self.commit_tool();
                         }
+                    }
+                    Tool::Primitive(mut t) => {
+                        t.dragging = None;
+                        if let Some((id, params)) = t.request()
+                            && self.run_live(id, params.clone(), false)
+                        {
+                            t.applied = Some(params);
+                        }
+                        self.tool = Tool::Primitive(t);
                     }
                     // Applied on release, as observed (364, 368); the handle stays to pull the same step again.
                     Tool::OffsetFace(mut t) => {
@@ -565,6 +585,11 @@ impl Workspace {
                 (t.anchor + t.dir * v, t.dir, v, 1.0)
             }
             Tool::Shell(t) => (t.anchor + t.dir * t.thickness, t.dir, t.thickness, 1.0),
+            Tool::Primitive(t) => {
+                let (at, n) = t.at?;
+                let v = if t.kind == 1 { t.diameter / 2.0 } else { t.height };
+                (at + n * v, n, v, 1.0)
+            }
             Tool::OffsetFace(t) => (t.anchor + t.dir * t.distance, t.dir, t.distance, 1.0),
             Tool::OffsetEdge(t) => (t.anchor + t.dir * t.distance, t.dir, t.distance, 1.0),
             Tool::OffsetPlane(t) => (t.anchor + t.dir * t.distance, t.dir, t.distance, 1.0),

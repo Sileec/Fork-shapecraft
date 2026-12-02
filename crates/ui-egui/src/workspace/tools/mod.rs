@@ -365,8 +365,12 @@ pub struct PrimitiveTool {
     pub height: f64,
     pub diameter: f64,
     pub top: f64,
-    /// "new", "union", "subtract" or "intersect" (new by default, as in the reference).
+    /// "new", "union", "subtract" or "intersect" (new by default).
     pub result: &'static str,
+    /// The height arrow (a sphere's: its radius) being pulled: where the pull began and the value then.
+    pub dragging: Option<(egui::Pos2, f64)>,
+    /// The parameters the live step was last made with.
+    pub applied: Option<serde_json::Value>,
 }
 
 impl PrimitiveTool {
@@ -374,7 +378,18 @@ impl PrimitiveTool {
     pub const NAMES: [&'static str; 4] = ["Box", "Sphere", "Cone", "Cylinder"];
 
     pub fn new(kind: usize) -> Self {
-        Self { kind: kind.min(3), at: None, length: 10.0, width: 10.0, height: 10.0, diameter: 10.0, top: 0.0, result: "new" }
+        Self {
+            kind: kind.min(3),
+            at: None,
+            length: 10.0,
+            width: 10.0,
+            height: 10.0,
+            diameter: 10.0,
+            top: 0.0,
+            result: "new",
+            dragging: None,
+            applied: None,
+        }
     }
 
     pub fn name(&self) -> &'static str {

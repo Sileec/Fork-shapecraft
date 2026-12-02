@@ -703,8 +703,9 @@ impl Workspace {
                 if let Some(at) = placed {
                     t.at = Some(at);
                     if let Some((id, params)) = t.request()
-                        && self.run_live(id, params, false)
+                        && self.run_live(id, params.clone(), false)
                     {
+                        t.applied = Some(params);
                         self.tool = Tool::Primitive(t);
                         // Its card comes up with the sizes (the reference has arrows on the canvas too).
                         self.options_menu = Some(self.viewport_rect.left_top());

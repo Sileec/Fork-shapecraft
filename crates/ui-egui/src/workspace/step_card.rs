@@ -1346,8 +1346,9 @@ fn apply(ws: &mut Workspace, source: Source, key: &'static str, value: Value) {
             }
             ws.preview = None;
             if let Some((id, params)) = t.request()
-                && ws.run_live(id, params, false)
+                && ws.run_live(id, params.clone(), false)
             {
+                t.applied = Some(params);
                 ws.tool = Tool::Primitive(t);
             }
         }
