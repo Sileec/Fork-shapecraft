@@ -368,6 +368,7 @@ fn icon_for(step: &HistoryStep) -> Icon {
     match step.kind.as_str() {
         "sketch" => Icon::Sketch,
         "merged" => Icon::Merged,
+        "primitive" => Icon::Body,
         "extrude" => Icon::Extrude,
         "revolve" => Icon::Revolve,
         "loft" => Icon::Loft,

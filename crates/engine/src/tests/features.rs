@@ -1395,3 +1395,12 @@ fn a_live_primitive_amends() {
     assert!((v - 2000.0).abs() < 1e-6, "{v}");
     assert_eq!(s.doc.history.len(), 1);
 }
+
+#[test]
+fn a_primitive_step_edits_from_history() {
+    let mut s = session();
+    s.execute("primitive", &json!({"kind": "cylinder", "diameter": 10, "height": 10})).unwrap();
+    s.execute("edit_step", &json!({"step": 0, "params": {"height": 20}})).unwrap();
+    let v = s.kernel.mass_props(&s.doc.bodies[0].shape).unwrap().volume;
+    assert!((v - std::f64::consts::PI * 25.0 * 20.0).abs() < 1e-3, "{v}");
+}

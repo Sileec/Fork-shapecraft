@@ -638,6 +638,24 @@ fn step_rows(ws: &Workspace, i: usize) -> Option<(String, Vec<Row>, String)> {
         let (th, expr) = (history::value(step, field, &ws.session.doc.variables), history::expression(step, field).map(str::to_string));
         return Some((step.label.clone(), shell_rows(faces, th, expr, round), String::new()));
     }
+    // A primitive's card from History: its sizes and Result (the article: Base Center isn't changed here).
+    if step.kind == "primitive" {
+        let e = step.entries.first()?;
+        let num = |k: &str, d: f64| e.params.get(k).and_then(Value::as_f64).unwrap_or(d);
+        let n = |label, key: &'static str, d: f64| Row::Number(label, key, FieldKind::Length, num(key, d), None);
+        let mut rows = match e.params.get("kind").and_then(Value::as_str) {
+            Some("sphere") => vec![n("Diameter", "diameter", 10.0)],
+            Some("cone") => {
+                vec![n("Base Diameter", "base_diameter", 10.0), n("Top Diameter", "top_diameter", 0.0), n("Height", "height", 10.0)]
+            }
+            Some("cylinder") => vec![n("Diameter", "diameter", 10.0), n("Height", "height", 10.0)],
+            _ => vec![n("Length", "length", 10.0), n("Width", "width", 10.0), n("Height", "height", 10.0)],
+        };
+        let result = e.params.get("result").and_then(Value::as_str).unwrap_or("new");
+        let shown = PRIMITIVE_RESULTS.iter().find(|r| r.1 == result).map_or("New Body", |r| r.0);
+        rows.push(Row::Choice("Result", "result", shown, PRIMITIVE_RESULTS));
+        return Some((step.label.clone(), rows, String::new()));
+    }
     // An Unlinked Copy has nothing to set (s29-024).
     if step.kind == "unlinked_copy" {
         return None;
