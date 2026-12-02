@@ -78,6 +78,9 @@ enum Source {
     Feature(&'static str),
     /// Shell, running: the faces to open, Thickness, Corner Type.
     Shell(Box<super::tools::ShellTool>),
+    /// A running tool whose ≡ held a short options list before 26.220 made it a card (Union, Subtract, Intersect,
+    /// Move/Rotate, Mirror, Translate, Pattern - Circular): its picks and switches ([`options_card`]).
+    Options,
     Step(usize),
 }
 
@@ -122,6 +125,48 @@ fn feature_rows(kind: &str, counts: &[usize], get: &dyn Fn(&str) -> Option<Value
 }
 
 /// A pick row with nothing in it says what to pick.
+/// The card of a running tool that 26.220 shows as a card instead of an options list (session 128, observed: Union
+/// "To Unite" + Keep Originals; Subtract "Subtract From", "To Subtract", Keep Modified Bodies, Keep Subtracted Bodies;
+/// Intersect Body Set #1/#2 and Keep each; Move/Rotate Auto-Orientation). Mirror, Translate and Pattern - Circular carry
+/// the switch their options list had. `None` for other tools.
+fn options_card(ws: &Workspace) -> Option<(&'static str, Vec<Row>)> {
+    Some(match &ws.tool {
+        Tool::Boolean(t) => match t.op {
+            "subtract" => (
+                "Subtract",
+                vec![
+                    Row::Picks("Subtract From", "body", t.targets.len()),
+                    Row::Picks("To Subtract", "body", t.tools.len()),
+                    Row::Switch("Keep Modified Bodies", "keep1", t.keep & 1 != 0),
+                    Row::Switch("Keep Subtracted Bodies", "keep2", t.keep & 2 != 0),
+                ],
+            ),
+            "intersect" => (
+                "Intersect",
+                vec![
+                    Row::Picks("Body Set #1", "body", t.targets.len().min(1)),
+                    Row::Picks("Body Set #2", "body", t.targets.len().saturating_sub(1)),
+                    Row::Switch("Keep Body Set #1", "keep1", t.keep & 1 != 0),
+                    Row::Switch("Keep Body Set #2", "keep2", t.keep & 2 != 0),
+                ],
+            ),
+            _ => ("Union", vec![Row::Picks("To Unite", "body", t.targets.len()), Row::Switch("Keep Originals", "keep_all", t.keep == 3)]),
+        },
+        Tool::Move(t) if !t.items.is_empty() => ("Move/Rotate", vec![Row::Switch("Auto-Orientation", "option", ws.auto_orient())]),
+        Tool::Mirror(t) if !t.split && ws.session.active_sketch.is_none() => {
+            ("Mirror", vec![Row::Switch("Keep Originals", "option", t.keep)])
+        }
+        Tool::Translate { copy, .. } => ("Translate", vec![Row::Switch("Copy", "option", *copy)]),
+        Tool::CircularPattern(t) if !t.items.is_empty() => ("Pattern - Circular", vec![Row::Switch("Uniform", "option", t.uniform)]),
+        _ => return None,
+    })
+}
+
+/// Whether the running tool's ≡ opens an options card ([`options_card`]).
+pub(super) fn has_options_card(ws: &Workspace) -> bool {
+    options_card(ws).is_some()
+}
+
 fn nothing_picked(label: &str) -> &'static str {
     match label {
         "Guides" => "Select edges or curves...",
@@ -635,6 +680,7 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
         Tool::Fill(_) => Some("fill"),
         Tool::Shell(_) => Some("shell"),
         Tool::Mirror(t) if t.split => Some("split"),
+        _ if options_card(ws).is_some() => Some("options"),
         _ => None,
     };
     if tool_name != ws.card.seen_tool {
@@ -656,6 +702,7 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
         Tool::Fill(_) if ws.options_menu.is_some() => Source::Feature("fill"),
         Tool::Shell(t) if ws.options_menu.is_some() => Source::Shell(Box::new(t.clone())),
         Tool::Mirror(t) if ws.options_menu.is_some() && t.split => Source::Split { items: t.items.len(), with: t.with.len(), keep: t.keep },
+        _ if ws.options_menu.is_some() && options_card(ws).is_some() => Source::Options,
         Tool::Idle if ws.show_history && ws.drawings.is_none() && !ws.visualizing && ws.settings.card_on_history_edit => {
             match ws.history.open {
                 Some(i) if step_rows(ws, i).is_some() => Source::Step(i),
@@ -698,6 +745,10 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
         }
         Source::Step(i) => match step_rows(ws, *i) {
             Some(r) => r,
+            None => return,
+        },
+        Source::Options => match options_card(ws) {
+            Some((title, rows)) => (title.to_string(), rows, String::new()),
             None => return,
         },
     };
@@ -823,8 +874,8 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
                     let link = Rect::from_min_max(pos2(rx - 50.0, y + 8.0), pos2(rx, y + 28.0));
                     // Split Body's rows are only their chips (s29-027); a running tool's are always being picked, as the dot
                     // at their right says.
-                    let editable = !matches!(source, Source::Split { .. } | Source::Feature(_));
-                    if matches!(source, Source::Feature(_)) {
+                    let editable = !matches!(source, Source::Split { .. } | Source::Feature(_) | Source::Options);
+                    if matches!(source, Source::Feature(_) | Source::Options) {
                         p.circle_filled(pos2(rx - 6.0, y + 48.0), 6.5, Tokens::accent().gamma_multiply(0.3));
                         p.circle_filled(pos2(rx - 6.0, y + 48.0), 2.8, Tokens::accent());
                     }
@@ -871,7 +922,7 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
                         (None, true) => ws.profile_edit.as_ref().map_or(*count, |(_, _, r)| r.len()),
                         (None, false) => *count,
                     };
-                    if count == 0 && (slot.is_some() || matches!(source, Source::Feature(_) | Source::Tool(_))) {
+                    if count == 0 && (slot.is_some() || matches!(source, Source::Feature(_) | Source::Tool(_) | Source::Options)) {
                         p.text(pos2(lx, y + 48.0), Align2::LEFT_CENTER, tr(nothing_picked(label)), theme::body(11.5), Tokens::text_dim());
                         y += h;
                         continue;
@@ -879,8 +930,8 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
                     // One chip for each pick while a few fit, else one for all of them. A fillet's edges and an extrude's
                     // profiles too, each with its own × (as observed).
                     let own = !editing && matches!((&source, *label), (Source::Step(_), "Edge" | "Profile") | (Source::Fillet(_), "Edge"));
-                    let each = (slot.is_some() || matches!(source, Source::Feature(_)) || own) && count <= 4;
-                    let picking = slot_editing || matches!(source, Source::Feature(_));
+                    let each = (slot.is_some() || matches!(source, Source::Feature(_) | Source::Options) || own) && count <= 4;
+                    let picking = slot_editing || matches!(source, Source::Feature(_) | Source::Options);
                     let row_of = rows.iter().take(n).filter(|r| matches!(r, Row::Picks(..))).count();
                     let mut cx = lx;
                     for k in 0..if each { count } else { 1 } {
@@ -908,7 +959,7 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
                             match (cut_step, slot) {
                                 (Some(i), _) => cut_clear = Some(i),
                                 (None, Some((i, slot))) => slot_drop = Some((i, slot, which)),
-                                _ if matches!(source, Source::Feature(_)) => drop_pick = Some((row_of, which)),
+                                _ if matches!(source, Source::Feature(_) | Source::Options) => drop_pick = Some((row_of, which)),
                                 _ if matches!(source, Source::Tool(_)) && *label == "To Object" => tool_to = Some(false),
                                 _ if own && which != usize::MAX => own_drop = Some((*label, which)),
                                 _ => {}
@@ -946,7 +997,7 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
                     let knob = if *on { track.right() - 10.0 } else { track.left() + 10.0 };
                     p.circle_filled(pos2(knob, cy), 8.0, Color32::WHITE);
                     if ui.interact(track, ui.scope_id().with(("card-switch", *key)), Sense::click()).clicked() {
-                        if matches!(*key, "keep" | "flip" | "periodic" | "ruled") {
+                        if matches!(*key, "keep" | "flip" | "periodic" | "ruled" | "keep_all" | "keep1" | "keep2" | "option") {
                             change = Some((key, json!(!*on)));
                         } else {
                             pick_hint = Some(if *key == "tangent_edges" {
@@ -1173,6 +1224,28 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
             }
         };
         let mut tool = std::mem::replace(&mut ws.tool, Tool::Idle);
+        let drop_id = |list: &mut Vec<shapecraft_doc::ItemId>, at: usize| {
+            if k == usize::MAX {
+                list.truncate(at);
+            } else if at + k < list.len() {
+                list.remove(at + k);
+            }
+        };
+        if let Tool::Boolean(t) = &mut tool {
+            match (t.op, row) {
+                ("subtract", 0) => drop_id(&mut t.targets, 0),
+                ("subtract", _) => drop_id(&mut t.tools, 0),
+                ("intersect", 0) if !t.targets.is_empty() => {
+                    t.targets.remove(0);
+                }
+                ("intersect", _) => drop_id(&mut t.targets, 1),
+                _ => drop_id(&mut t.targets, 0),
+            }
+            ws.session.selection = t.targets.iter().chain(&t.tools).map(|b| shapecraft_doc::Pick::Body { body: *b }).collect();
+            ws.tool = tool;
+            ws.preview = None;
+            return;
+        }
         match (&mut tool, row) {
             (Tool::Loft(t), 0) => drop(&mut t.profiles),
             (Tool::Loft(t), _) => drop(&mut t.guides),
@@ -1207,6 +1280,23 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
 
 fn apply(ws: &mut Workspace, source: Source, key: &'static str, value: Value) {
     match source {
+        Source::Options => {
+            let on = value.as_bool() == Some(true);
+            if let Tool::Boolean(t) = &mut ws.tool {
+                t.keep = match key {
+                    "keep_all" if on => 3,
+                    "keep_all" => 0,
+                    "keep1" => (t.keep & !1) | u8::from(on),
+                    "keep2" => (t.keep & !2) | if on { 2 } else { 0 },
+                    _ => t.keep,
+                };
+                ws.preview = None;
+            } else if key == "option"
+                && options_card(ws).is_some_and(|(_, rows)| rows.iter().any(|r| matches!(r, Row::Switch(_, "option", now) if *now != on)))
+            {
+                ws.ui_action(super::toolbar::UiAction::ToolOption);
+            }
+        }
         Source::Feature(_) => {
             let result = RESULTS.iter().find(|r| Some(**r) == value.as_str()).copied().unwrap_or("new");
             match &mut ws.tool {
