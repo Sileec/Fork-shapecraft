@@ -8,8 +8,6 @@ cards for Union, Subtract, Intersect and Move, sketch constraints that keep join
 where it touches, a tighter History list, plain tool labels, and new Preferences for a
 Figma-style hand, arrow-key nudges and ⌘⌫ on History steps.**
 ### New
-- **Primitives: a height arrow on the canvas** (a sphere's sets its diameter), and a click near the world origin puts
-  the shape on the origin.
 - **Group several History steps at once.** ⌘-click or ⇧-click steps to pick them, then right-click ▸ New Group with
   Selection.
 - **Preferences ▸ User Interface ▸ Accent Color** (Blue, Purple, Pink, Red, Orange, Yellow, Green, Graphite) and labels
@@ -18,8 +16,9 @@ Figma-style hand, arrow-key nudges and ⌘⌫ on History steps.**
 - **Single Key Action ▸ Command Search**: typing a letter on the canvas opens Search with it. **Start ShapeCraft with ▸
   Projects** opens the Projects list instead of Recents.
 - **Tools ▸ Primitives: Box, Sphere, Cone and Cylinder** without a sketch. Click a face (the shape stands on it), the
-  grid or the origin; set the sizes and Result (New Body, Union, Subtract, Intersect) in its card or type the height.
-  Its History step opens the same card later.
+  grid or near the origin (it snaps there); pull its arrow for the height (a sphere's sets its diameter), or set the
+  sizes and Result (New Body, Union, Subtract, Intersect) in its card, or type the height. Its History step opens the
+  same card later.
 - **History groups.** Right-click a step ▸ New Group with Selection. Click the group's row to open or close it, double-
   click (or right-click ▸ Rename) to rename it; Ungroup lets its steps go, Delete takes them with it.
 - **Edit ▸ Cut (⌘X)** for bodies; Paste brings them back where they were.
