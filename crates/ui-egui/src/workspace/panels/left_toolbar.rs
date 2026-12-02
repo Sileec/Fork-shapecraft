@@ -633,6 +633,7 @@ impl Workspace {
             Tool::Loft(_) => Some(ToolKind::Loft),
             Tool::Fill(_) => Some(ToolKind::Fill),
             Tool::Thread(_) => Some(ToolKind::Thread),
+            Tool::Primitive(_) => Some(ToolKind::Primitive),
             Tool::Extrude(_) if self.options_menu.is_some() => Some(ToolKind::Extrude),
             Tool::Fillet(t) if self.options_menu.is_some() && !t.chamfer => Some(ToolKind::Fillet),
             _ => None,

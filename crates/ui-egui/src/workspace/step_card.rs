@@ -924,8 +924,8 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
                     let link = Rect::from_min_max(pos2(rx - 50.0, y + 8.0), pos2(rx, y + 28.0));
                     // Split Body's rows are only their chips (s29-027); a running tool's are always being picked, as the dot
                     // at their right says.
-                    let editable = !matches!(source, Source::Split { .. } | Source::Feature(_) | Source::Options);
-                    if matches!(source, Source::Feature(_) | Source::Options) {
+                    let editable = !matches!(source, Source::Split { .. } | Source::Feature(_) | Source::Options | Source::Thread(_));
+                    if matches!(source, Source::Feature(_) | Source::Options | Source::Thread(_)) {
                         p.circle_filled(pos2(rx - 6.0, y + 48.0), 6.5, Tokens::accent().gamma_multiply(0.3));
                         p.circle_filled(pos2(rx - 6.0, y + 48.0), 2.8, Tokens::accent());
                     }
@@ -981,7 +981,7 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
                     // profiles too, each with its own × (as observed).
                     let own = !editing && matches!((&source, *label), (Source::Step(_), "Edge" | "Profile") | (Source::Fillet(_), "Edge"));
                     let each = (slot.is_some() || matches!(source, Source::Feature(_) | Source::Options) || own) && count <= 4;
-                    let picking = slot_editing || matches!(source, Source::Feature(_) | Source::Options);
+                    let picking = slot_editing || matches!(source, Source::Feature(_) | Source::Options | Source::Thread(_));
                     let row_of = rows.iter().take(n).filter(|r| matches!(r, Row::Picks(..))).count();
                     let mut cx = lx;
                     for k in 0..if each { count } else { 1 } {
