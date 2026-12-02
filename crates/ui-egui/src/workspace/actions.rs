@@ -164,6 +164,7 @@ impl Workspace {
                 self.tool = Tool::Idle;
             }
             UiAction::Copy => self.copy_items(),
+            UiAction::Cut => self.cut_items(),
             UiAction::Paste => self.paste_items(),
             UiAction::Modeling => {
                 self.drawings = None;
@@ -604,11 +605,52 @@ impl Workspace {
         self.clip_out = Some(tag.clone());
         let n = ids.len();
         self.clipboard = (ids, tag);
+        self.cut_bodies.clear();
         self.toast(if n == 1 { "Copied 1 item".to_string() } else { format!("Copied {n} items") });
+    }
+
+    /// Edit ▸ Cut (⌘X): the picked bodies are copied as they are and deleted; Paste brings them back where they were,
+    /// as new bodies (an Unlinked Copy step, so the History replays them without the originals).
+    pub(super) fn cut_items(&mut self) {
+        let mut ids: Vec<ItemId> = self.session.selection.iter().filter_map(Pick::body).collect();
+        ids.dedup();
+        if ids.is_empty() {
+            self.toast("Select bodies to cut");
+            return;
+        }
+        let mut kept = Vec::new();
+        for id in &ids {
+            let Some(b) = self.session.doc.body(*id) else { continue };
+            let text = match &b.facets {
+                Some(f) => Ok(f.to_text()),
+                None => self.session.kernel.shape_to_text(&b.shape),
+            };
+            match text {
+                Ok(t) => kept.push((id.0, t)),
+                Err(_) => {
+                    self.toast("These bodies can't be cut here; copy them instead");
+                    return;
+                }
+            }
+        }
+        if self.run("delete", json!({ "items": ids.iter().map(|i| i.0).collect::<Vec<_>>() })).is_none() {
+            return;
+        }
+        let n = kept.len();
+        self.cut_bodies = kept;
+        let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
+        let tag = format!("ShapeCraft cut {nanos:x}");
+        self.clip_out = Some(tag.clone());
+        self.clipboard = (Vec::new(), tag);
+        self.toast(if n == 1 { "Cut 1 item".to_string() } else { format!("Cut {n} items") });
     }
 
     /// ⌘V with this text on the system clipboard: pastes when it is the tag of our last copy.
     pub(super) fn paste_text(&mut self, text: &str) -> bool {
+        if !self.cut_bodies.is_empty() && text == self.clipboard.1 {
+            self.paste_items();
+            return true;
+        }
         if self.clipboard.0.is_empty() || text != self.clipboard.1 {
             return false;
         }
@@ -618,6 +660,18 @@ impl Workspace {
 
     /// Edit ▸ Paste: unlinked copies of what was copied, in place, selected (Move them from there).
     pub(super) fn paste_items(&mut self) {
+        if !self.cut_bodies.is_empty() {
+            if self.session.active_sketch.is_some() {
+                self.ui_action(UiAction::ExitSketching);
+            }
+            self.tool = Tool::Idle;
+            let frozen: Vec<serde_json::Value> = self.cut_bodies.iter().map(|(of, t)| json!([of, t])).collect();
+            let n = frozen.len();
+            if self.run("paste_bodies", json!({ "frozen": frozen })).is_some() {
+                self.toast(if n == 1 { "Pasted in place: 1 item".to_string() } else { format!("Pasted in place: {n} items") });
+            }
+            return;
+        }
         let doc = &self.session.doc;
         let ids: Vec<u64> =
             self.clipboard.0.iter().filter(|id| doc.body(**id).is_some() || doc.plane(**id).is_some()).map(|id| id.0).collect();

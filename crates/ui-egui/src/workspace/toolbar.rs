@@ -126,6 +126,7 @@ pub enum UiAction {
     DeselectAll,
     /// Edit ▸ Copy / Paste (⌘C / ⌘V) of bodies and construction planes.
     Copy,
+    Cut,
     Paste,
     Modeling,
     DisplayModes,

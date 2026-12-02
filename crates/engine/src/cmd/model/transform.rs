@@ -285,6 +285,11 @@ fn thaw_copies(s: &mut Session, p: &Params) -> Result<Option<Value>> {
     Ok(Some(json!({ "copies": made.iter().map(|b| b.0).collect::<Vec<_>>() })))
 }
 
+/// Edit ▸ Paste after a Cut: the cut bodies come back from their frozen geometry (an Unlinked Copy step).
+pub(super) fn paste_bodies(s: &mut Session, p: &Params) -> Result<Value> {
+    thaw_copies(s, p)?.ok_or_else(|| EngineError::BadParams("'frozen' is required".into()))
+}
+
 /// Copies made with "linked": false: the History keeps their geometry instead of how they were made.
 fn freeze_copies(s: &mut Session, p: &Params, made: &[(ItemId, ItemId)]) -> Result<()> {
     if !made.is_empty() && !p.bool_or("linked", true) {

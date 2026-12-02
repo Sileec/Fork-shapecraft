@@ -446,3 +446,18 @@ fn a_construction_plane_scales_turns_and_mirrors() {
     let pl = s.doc.plane(plane).unwrap().plane;
     assert!(pl.normal().cross(glam::DVec3::X).length() < 1e-9 && pl.origin.distance(glam::dvec3(-30.0, pl.origin.y, pl.origin.z)) < 1e-9);
 }
+
+#[test]
+fn frozen_copies_of_deleted_bodies_come_back() {
+    let mut s = session();
+    let id =
+        s.execute("primitive", &json!({"kind": "box", "length": 20, "width": 10, "height": 5})).unwrap().value["body"].as_u64().unwrap();
+    let text = s.kernel.shape_to_text(&s.doc.bodies[0].shape).unwrap();
+    s.execute("delete", &json!({"items": [id]})).unwrap();
+    s.execute("paste_bodies", &json!({"frozen": [[id, text]]})).unwrap();
+    assert_eq!(s.doc.history.last().unwrap().kind, "unlinked_copy");
+    // It replays: suppress the box step, the pasted body stays.
+    s.execute("suppress_step", &json!({"step": 0})).unwrap();
+    assert_eq!(s.doc.bodies.len(), 1);
+    assert!((s.kernel.mass_props(&s.doc.bodies[0].shape).unwrap().volume - 1000.0).abs() < 1e-6);
+}

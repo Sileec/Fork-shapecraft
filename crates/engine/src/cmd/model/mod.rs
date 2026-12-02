@@ -20,7 +20,7 @@ pub use sweep::revolve_auto;
 use sweep::{loft, revolve, sweep};
 use thread::thread;
 pub use thread::{ThreadFace, ThreadSpec, thread_face};
-use transform::{align, mirror, pattern, pattern_circular, rotate, scale, translate};
+use transform::{align, mirror, paste_bodies, pattern, pattern_circular, rotate, scale, translate};
 use wrap::wrap_emboss;
 
 mod boolean;
@@ -60,6 +60,17 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             modifies: true,
             enabled: |_| true,
             run: extrude,
+        },
+        CommandSpec {
+            id: "paste_bodies",
+            label: "Paste",
+            menu: "",
+            shortcut: None,
+            help: "Bodies back from their geometry as text (what Edit ▸ Cut kept), as an Unlinked Copy",
+            params: r#"{"frozen": [[body id, kernel text], ...]}"#,
+            modifies: true,
+            enabled: |_| true,
+            run: paste_bodies,
         },
         CommandSpec {
             id: "primitive",

@@ -70,6 +70,7 @@ impl Workspace {
                     }
                 }
                 // ⌘C / ⌘V reach us as Copy / Paste (text fields have had their turn above).
+                egui::Event::Cut if self.drawings.is_none() && !self.visualizing && !self.session.selection.is_empty() => self.cut_items(),
                 egui::Event::Copy if self.drawings.is_none() && !self.visualizing && !self.session.selection.is_empty() => {
                     self.copy_items()
                 }

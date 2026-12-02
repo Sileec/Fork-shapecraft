@@ -253,6 +253,7 @@ pub fn tree() -> Vec<(&'static str, Vec<Entry>)> {
                 item("Redo", Some("CmdOrCtrl+Shift+Z"), Command("redo"), Redo),
                 sep(),
                 // No accelerators: ⌘C / ⌘V must still reach text fields; the workspace takes them otherwise.
+                item("Cut", None, Ui(UiAction::Cut), Selection),
                 item("Copy", None, Ui(UiAction::Copy), Selection),
                 item("Paste", None, Ui(UiAction::Paste), InProject),
                 item("Delete", None, Command("delete"), Selection),

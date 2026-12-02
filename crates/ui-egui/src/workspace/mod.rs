@@ -565,6 +565,8 @@ pub struct Workspace {
     recent_commands: Vec<&'static str>,
     /// Edit ▸ Copy: the bodies and planes copied, and the tag put on the system clipboard with them.
     pub(super) clipboard: (Vec<ItemId>, String),
+    /// What Edit ▸ Cut took away: each body's id and its geometry as kernel text, pasted back as an Unlinked Copy.
+    pub(super) cut_bodies: Vec<(u64, String)>,
     /// Text waiting to go onto the system clipboard (an action without the egui context asked for it).
     pub(super) clip_out: Option<String>,
     /// A window of the app's own (the first-run questions) is over the workspace: keys aren't ours.
@@ -989,6 +991,7 @@ impl Workspace {
             app_request: None,
             recent_commands: vec!["extrude", "rectangle"],
             clipboard: (Vec::new(), String::new()),
+            cut_bodies: Vec::new(),
             clip_out: None,
             keys_blocked: false,
             popup_had_keys: false,
