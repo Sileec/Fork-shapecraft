@@ -692,6 +692,10 @@ impl Workspace {
                             .unwrap_or(glam::DVec3::Z);
                         Some((hit, n))
                     }
+                    // Near the world origin it goes there exactly.
+                    _ if self.to_screen(glam::DVec3::ZERO).is_some_and(|o| o.distance(c) < 12.0) => {
+                        Some((glam::DVec3::ZERO, glam::DVec3::Z))
+                    }
                     _ => {
                         let (o, d) = self.camera.ray(self.local(c), self.size());
                         (d.z.abs() > 1e-9)
