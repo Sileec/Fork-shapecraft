@@ -423,6 +423,10 @@ fn window_in(ui: &mut Ui, full: Rect, tab: &mut usize, s: &mut Settings, shortcu
     };
     let tabs = [
         ("General", Icon::Tools, true),
+        ("User Interface", Icon::Visualize, true),
+        ("Input", Icon::MoveRotate, true),
+        ("Graphics", Icon::DisplayModes, true),
+        ("Import", Icon::Import, true),
         ("ShapeCraft", Icon::Gear, true),
         ("Tablet", Icon::Tablet, true),
         ("Plugins", Icon::Insert, true),
@@ -458,12 +462,12 @@ fn window_in(ui: &mut Ui, full: Rect, tab: &mut usize, s: &mut Settings, shortcu
     // A newly picked tab's page fades in (crate::motion).
     let page = crate::motion::swap_begin(ui);
     match *tab {
-        1 => shapecraft_tab(ui, r, s),
-        2 => tablet_tab(ui, r, s),
-        3 => plugins_tab(ui, r),
-        4 => sync_tab(ui, r, s, picks),
-        5 => report = advanced_tab(ui, r, s),
-        _ => (customize, presets) = general_tab(ui, r, s, shortcuts),
+        5 => shapecraft_tab(ui, r, s),
+        6 => tablet_tab(ui, r, s),
+        7 => plugins_tab(ui, r),
+        8 => sync_tab(ui, r, s, picks),
+        9 => report = advanced_tab(ui, r, s),
+        k => (customize, presets) = general_tab(ui, r, s, shortcuts, k),
     }
     crate::motion::swap_end(ui, "prefs-tab", page, *tab as u64);
     let footer = Rect::from_min_max(pos2(r.left(), r.bottom() - 52.0), r.max);
@@ -1418,7 +1422,9 @@ fn on_network(dir: &std::path::Path) -> bool {
 }
 
 /// The General tab, as observed. Returns whether Keyboard Shortcuts or Navigation Presets was pressed.
-fn general_tab(ui: &mut Ui, r: Rect, s: &mut Settings, shortcuts: bool) -> (bool, bool) {
+/// The General, User Interface, Input, Graphics and Import tabs (`section` 0-4), grouped as the manual's Settings
+/// article groups them; ShapeCraft's own behaviour switches sit under General.
+fn general_tab(ui: &mut Ui, r: Rect, s: &mut Settings, shortcuts: bool, section: usize) -> (bool, bool) {
     let p = ui.painter().clone();
     let col = r.left() + 216.0;
     let mut y = r.top() + 92.0;
@@ -1426,137 +1432,151 @@ fn general_tab(ui: &mut Ui, r: Rect, s: &mut Settings, shortcuts: bool) -> (bool
     let sep = |p: &egui::Painter, y: f32| {
         p.line_segment([pos2(r.left() + 20.0, y), pos2(r.right() - 20.0, y)], Stroke::new(1.0, Tokens::chip_border()))
     };
-    row_label(&p, col, y, "Language:");
-    popup(ui, pos2(col, y), 150.0, "pref-lang", &mut s.language, crate::i18n::LANGUAGES);
-    y += pitch;
-    row_label(&p, col, y, "Theme:");
-    popup(ui, pos2(col, y), 120.0, "pref-theme", &mut s.theme, &["System", "Light", "Dark"]);
-    y += pitch;
-    row_label(&p, col, y, "Start ShapeCraft with:");
-    popup(ui, pos2(col, y), 120.0, "pref-start", &mut s.start_with, &["Recents", "New Project"]);
-    y += pitch;
-    row_label(&p, col, y, "Show Menu Button Labels:");
-    popup(
-        ui,
-        pos2(col, y),
-        190.0,
-        "pref-labels",
-        &mut s.menu_labels,
-        &["Always", "On Hover, On All Buttons", "Only for Hovered Buttons", "Never"],
-    );
-    y += pitch;
-    row_label(&p, col, y, "Menu Icon Size:");
-    popup(ui, pos2(col, y), 120.0, "pref-icon-size", &mut s.menu_icons, &["Small", "Large"]);
-    y += pitch;
-    row_label(&p, col, y, "Accent Color:");
-    let accents: Vec<&str> = crate::theme::ACCENTS.iter().map(|a| a.0).collect();
-    popup(ui, pos2(col, y), 120.0, "pref-accent", &mut s.accent, &accents);
-    y += pitch;
-    row_label(&p, col, y, "Circular Annotations:");
-    popup(ui, pos2(col, y), 160.0, "pref-circ", &mut s.circular_annotations, &["Radius and Diameter", "Always Radius"]);
-    y += 22.0;
-    let tip = "Radius and Diameter labels circles and round holes by\ndiameter; Always Radius uses the radius everywhere.";
-    p.text(pos2(col, y), Align2::LEFT_TOP, crate::i18n::tr_s(tip), theme::body(10.0), Tokens::text_dim());
-    y += 44.0;
-    sep(&p, y);
-    y += 24.0;
-    row_label(&p, col, y, "Import:");
-    check(ui, pos2(col, y), "pref-import", &mut s.always_advanced_import, "Always show advanced preferences");
-    y += 24.0;
-    sep(&p, y);
-    y += 24.0;
-    row_label(&p, col, y, "Single Key Action:");
-    popup(ui, pos2(col, y), 120.0, "pref-single", &mut s.single_key_action, &["Hotkeys", "Off"]);
-    y += pitch;
-    row_label(&p, col, y, "Keyboard Shortcuts:");
-    let customize = if shortcuts {
-        small_button(ui, pos2(col, y), "pref-keys", "Customize…")
-    } else {
-        p.text(pos2(col, y), Align2::LEFT_CENTER, crate::i18n::tr("Open a project to customize"), theme::body(12.0), Tokens::text_dim());
-        false
-    };
-    y += pitch;
-    row_label(&p, col, y, "View Navigation:");
-    let presets = small_button(ui, pos2(col, y), "pref-nav", "Navigation Presets…");
-    y += pitch;
-    // The first run's device question (onboarding); changing it picks that device's navigation preset.
-    row_label(&p, col, y, "Input Device:");
-    let names: Vec<&str> = crate::onboarding::DEVICES.iter().map(|d| d.0).collect();
-    let mut device = crate::onboarding::DEVICES.iter().find(|d| d.1 == s.device).map_or("Mouse and Keyboard", |d| d.0).to_string();
-    let before = device.clone();
-    popup(ui, pos2(col, y), 170.0, "pref-device", &mut device, &names);
-    if device != before
-        && let Some(d) = crate::onboarding::DEVICES.iter().find(|d| d.0 == device)
-    {
-        s.device = d.1.to_string();
-        s.nav_preset = d.2.to_string();
+    let (mut customize, mut presets) = (false, false);
+    match section {
+        1 => {
+            row_label(&p, col, y, "Theme:");
+            popup(ui, pos2(col, y), 120.0, "pref-theme", &mut s.theme, &["System", "Light", "Dark"]);
+            y += pitch;
+            row_label(&p, col, y, "Show Menu Button Labels:");
+            popup(
+                ui,
+                pos2(col, y),
+                190.0,
+                "pref-labels",
+                &mut s.menu_labels,
+                &["Always", "On Hover, On All Buttons", "Only for Hovered Buttons", "Never"],
+            );
+            y += pitch;
+            row_label(&p, col, y, "Menu Icon Size:");
+            popup(ui, pos2(col, y), 120.0, "pref-icon-size", &mut s.menu_icons, &["Small", "Large"]);
+            y += pitch;
+            row_label(&p, col, y, "Accent Color:");
+            let accents: Vec<&str> = crate::theme::ACCENTS.iter().map(|a| a.0).collect();
+            popup(ui, pos2(col, y), 120.0, "pref-accent", &mut s.accent, &accents);
+            y += pitch;
+            row_label(&p, col, y, "Circular Annotations:");
+            popup(ui, pos2(col, y), 160.0, "pref-circ", &mut s.circular_annotations, &["Radius and Diameter", "Always Radius"]);
+            y += 22.0;
+            let tip = "Radius and Diameter labels circles and round holes by\ndiameter; Always Radius uses the radius everywhere.";
+            p.text(pos2(col, y), Align2::LEFT_TOP, crate::i18n::tr_s(tip), theme::body(10.0), Tokens::text_dim());
+            y += 44.0;
+            // Everything in `crate::motion`: off for the slowest machines (the camera has its own switch in View).
+            row_label(&p, col, y, "Animations:");
+            check(ui, pos2(col, y), "pref-fancy", &mut s.fancy_animations, "Fancy animations");
+            y += pitch;
+            // Off by default (#107 asked for heavier ones).
+            row_label(&p, col, y, "Lines and Points:");
+            check(ui, pos2(col, y), "pref-thick-lines", &mut s.thick_lines, "Draw thicker");
+        }
+        2 => {
+            row_label(&p, col, y, "Single Key Action:");
+            popup(ui, pos2(col, y), 120.0, "pref-single", &mut s.single_key_action, &["Hotkeys", "Off"]);
+            y += pitch;
+            row_label(&p, col, y, "Keyboard Shortcuts:");
+            customize = if shortcuts {
+                small_button(ui, pos2(col, y), "pref-keys", "Customize…")
+            } else {
+                p.text(
+                    pos2(col, y),
+                    Align2::LEFT_CENTER,
+                    crate::i18n::tr("Open a project to customize"),
+                    theme::body(12.0),
+                    Tokens::text_dim(),
+                );
+                false
+            };
+            y += pitch;
+            row_label(&p, col, y, "View Navigation:");
+            presets = small_button(ui, pos2(col, y), "pref-nav", "Navigation Presets…");
+            y += pitch;
+            // The first run's device question (onboarding); changing it picks that device's navigation preset.
+            row_label(&p, col, y, "Input Device:");
+            let names: Vec<&str> = crate::onboarding::DEVICES.iter().map(|d| d.0).collect();
+            let mut device = crate::onboarding::DEVICES.iter().find(|d| d.1 == s.device).map_or("Mouse and Keyboard", |d| d.0).to_string();
+            let before = device.clone();
+            popup(ui, pos2(col, y), 170.0, "pref-device", &mut device, &names);
+            if device != before
+                && let Some(d) = crate::onboarding::DEVICES.iter().find(|d| d.0 == device)
+            {
+                s.device = d.1.to_string();
+                s.nav_preset = d.2.to_string();
+            }
+            y += pitch;
+            row_label(&p, col, y, "Zoom:");
+            check(ui, pos2(col, y), "pref-zoom", &mut s.reverse_scroll, "Reverse scroll direction");
+            y += pitch;
+            row_label(&p, col, y, "Orbit:");
+            check(ui, pos2(col, y), "pref-free-orbit", &mut s.free_orbit, "Turn freely in every direction");
+            y += pitch;
+            row_label(&p, col, y, "Selection Extension:");
+            check(ui, pos2(col, y), "pref-ext", &mut s.extend_needs_shift, "Require holding shift");
+            y += 24.0;
+            sep(&p, y);
+            y += 24.0;
+            row_label(&p, col, y, "Tutorial Mode:");
+            check(ui, pos2(col, y), "pref-clicks", &mut s.tutorial_clicks, "Display clicks");
+            y += 26.0;
+            check(ui, pos2(col, y), "pref-keyshow", &mut s.tutorial_keys, "Display keyboard presses");
+            y += 22.0;
+            p.text(
+                pos2(col, y),
+                Align2::LEFT_CENTER,
+                crate::i18n::tr("Restart the app to apply these settings."),
+                theme::body(10.0),
+                Tokens::text_dim(),
+            );
+        }
+        3 => {
+            row_label(&p, col, y, "Rendering Quality:");
+            popup(ui, pos2(col, y), 120.0, "pref-render", &mut s.rendering_quality, &["High", "Medium", "Low"]);
+            y += pitch;
+            row_label(&p, col, y, "Tessellation Quality:");
+            popup(ui, pos2(col, y), 120.0, "pref-tess", &mut s.tessellation_quality, &["Very High", "High (Default)", "Medium", "Low"]);
+            y += pitch;
+            // Heavy bodies drawn coarser while the view turns, pans or zooms.
+            row_label(&p, col, y, "Coarser While Moving:");
+            popup(ui, pos2(col, y), 120.0, "pref-coarse", &mut s.coarse_moving, &super::viewport::detail::CHOICES);
+        }
+        4 => {
+            row_label(&p, col, y, "Import:");
+            check(ui, pos2(col, y), "pref-import", &mut s.always_advanced_import, "Always show advanced preferences");
+        }
+        _ => {
+            row_label(&p, col, y, "Language:");
+            popup(ui, pos2(col, y), 150.0, "pref-lang", &mut s.language, crate::i18n::LANGUAGES);
+            y += pitch;
+            row_label(&p, col, y, "Start ShapeCraft with:");
+            popup(ui, pos2(col, y), 120.0, "pref-start", &mut s.start_with, &["Recents", "New Project"]);
+            y += 24.0;
+            sep(&p, y);
+            y += 24.0;
+            row_label(&p, col, y, "Sketches:");
+            check(ui, pos2(col, y), "pref-keep-sketches", &mut s.keep_sketches, "Stay shown until every region is used");
+            y += pitch;
+            row_label(&p, col, y, "Fillet and Chamfer:");
+            check(ui, pos2(col, y), "pref-fillet-limit", &mut s.fillet_limit, "Stop at the biggest size that fits");
+            y += pitch;
+            // Asked for in #118 and #51; off by default.
+            row_label(&p, col, y, "History:");
+            let del = if cfg!(target_os = "macos") { "⌘⌫ deletes the open step" } else { "Ctrl+Backspace deletes the open step" };
+            check(ui, pos2(col, y), "pref-delete-step", &mut s.delete_step_key, del);
+            y += pitch;
+            row_label(&p, col, y, "Move/Rotate:");
+            check(ui, pos2(col, y), "pref-arrow-nudge", &mut s.arrow_nudge, "Arrow keys nudge 1 mm or 1° (⇧ 10)");
+            y += 24.0;
+            sep(&p, y);
+            y += 20.0;
+            p.text(
+                pos2(r.center().x, y),
+                Align2::CENTER_CENTER,
+                crate::i18n::tr_s(format!("App Version: {}", env!("CARGO_PKG_VERSION"))),
+                theme::body(10.5),
+                Tokens::text_dim(),
+            );
+        }
     }
-    y += pitch;
-    row_label(&p, col, y, "Zoom:");
-    check(ui, pos2(col, y), "pref-zoom", &mut s.reverse_scroll, "Reverse scroll direction");
-    y += pitch;
-    row_label(&p, col, y, "Orbit:");
-    check(ui, pos2(col, y), "pref-free-orbit", &mut s.free_orbit, "Turn freely in every direction");
-    y += pitch;
-    row_label(&p, col, y, "Selection Extension:");
-    check(ui, pos2(col, y), "pref-ext", &mut s.extend_needs_shift, "Require holding shift");
-    y += pitch;
-    row_label(&p, col, y, "Sketches:");
-    check(ui, pos2(col, y), "pref-keep-sketches", &mut s.keep_sketches, "Stay shown until every region is used");
-    y += pitch;
-    row_label(&p, col, y, "Fillet and Chamfer:");
-    check(ui, pos2(col, y), "pref-fillet-limit", &mut s.fillet_limit, "Stop at the biggest size that fits");
-    y += pitch;
-    // Asked for in #118 and #51; off is the reference's way.
-    row_label(&p, col, y, "History:");
-    let del = if cfg!(target_os = "macos") { "⌘⌫ deletes the open step" } else { "Ctrl+Backspace deletes the open step" };
-    check(ui, pos2(col, y), "pref-delete-step", &mut s.delete_step_key, del);
-    y += pitch;
-    row_label(&p, col, y, "Move/Rotate:");
-    check(ui, pos2(col, y), "pref-arrow-nudge", &mut s.arrow_nudge, "Arrow keys nudge 1 mm or 1° (⇧ 10)");
-    y += pitch;
-    // Everything in `crate::motion`: off for the slowest machines (the camera has its own switch in View).
-    row_label(&p, col, y, "Animations:");
-    check(ui, pos2(col, y), "pref-fancy", &mut s.fancy_animations, "Fancy animations");
-    y += pitch;
-    // Off by default (#107 asked for heavier ones).
-    row_label(&p, col, y, "Lines and Points:");
-    check(ui, pos2(col, y), "pref-thick-lines", &mut s.thick_lines, "Draw thicker");
-    y += pitch;
-    // Heavy bodies drawn coarser while the view turns, pans or zooms.
-    row_label(&p, col, y, "Coarser While Moving:");
-    popup(ui, pos2(col, y), 120.0, "pref-coarse", &mut s.coarse_moving, &super::viewport::detail::CHOICES);
-    y += 24.0;
-    sep(&p, y);
-    y += 24.0;
-    row_label(&p, col, y, "Rendering Quality:");
-    popup(ui, pos2(col, y), 120.0, "pref-render", &mut s.rendering_quality, &["High", "Medium", "Low"]);
-    y += pitch;
-    row_label(&p, col, y, "Tessellation Quality:");
-    popup(ui, pos2(col, y), 120.0, "pref-tess", &mut s.tessellation_quality, &["Very High", "High (Default)", "Medium", "Low"]);
-    y += pitch;
-    row_label(&p, col, y, "Tutorial Mode:");
-    check(ui, pos2(col, y), "pref-clicks", &mut s.tutorial_clicks, "Display clicks");
-    y += 26.0;
-    check(ui, pos2(col, y), "pref-keyshow", &mut s.tutorial_keys, "Display keyboard presses");
-    y += 22.0;
-    p.text(
-        pos2(col, y),
-        Align2::LEFT_CENTER,
-        crate::i18n::tr("Restart the app to apply these settings."),
-        theme::body(10.0),
-        Tokens::text_dim(),
-    );
-    y += 20.0;
-    sep(&p, y);
-    y += 20.0;
-    p.text(
-        pos2(r.center().x, y),
-        Align2::CENTER_CENTER,
-        crate::i18n::tr_s(format!("App Version: {}", env!("CARGO_PKG_VERSION"))),
-        theme::body(10.5),
-        Tokens::text_dim(),
-    );
+    let _ = y;
     (customize, presets)
 }
 

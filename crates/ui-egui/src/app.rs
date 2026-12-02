@@ -1815,7 +1815,7 @@ impl ShapeCraftApp {
                 Ok(Value::Null)
             }
             "ui.toggle" if self.ws.is_none() && params.get("panel").and_then(Value::as_str) == Some("preferences") => {
-                self.home_prefs = Some(params.get("tab").and_then(Value::as_u64).unwrap_or(0).min(5) as usize);
+                self.home_prefs = Some(params.get("tab").and_then(Value::as_u64).unwrap_or(0).min(9) as usize);
                 Ok(Value::Null)
             }
             // Help ▸ Report a Problem… / Suggest an Idea… / Your Reports…, or a failed step's Report… (`error`,
@@ -1876,7 +1876,7 @@ impl ShapeCraftApp {
                     "visualization" => ws.ui_action(crate::workspace::toolbar::UiAction::Visualization),
                     "help" => ws.ui_action(crate::workspace::toolbar::UiAction::Help),
                     "preferences" => {
-                        ws.prefs_tab = params.get("tab").and_then(Value::as_u64).unwrap_or(0).min(5) as usize;
+                        ws.prefs_tab = params.get("tab").and_then(Value::as_u64).unwrap_or(0).min(9) as usize;
                         ws.ui_action(crate::workspace::toolbar::UiAction::Preferences);
                     }
                     "nav_presets" => ws.ui_action(crate::workspace::toolbar::UiAction::NavPresets),
@@ -2970,9 +2970,9 @@ impl eframe::App for ShapeCraftApp {
                 crate::plugins::Request::OpenPlugins => match self.ws.as_deref_mut() {
                     Some(ws) => {
                         ws.prefs_open = true;
-                        ws.prefs_tab = 3;
+                        ws.prefs_tab = 7;
                     }
-                    None => self.home_prefs = Some(3),
+                    None => self.home_prefs = Some(7),
                 },
             }
         }
