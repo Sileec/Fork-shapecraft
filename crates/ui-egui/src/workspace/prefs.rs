@@ -1436,10 +1436,14 @@ fn general_tab(ui: &mut Ui, r: Rect, s: &mut Settings, shortcuts: bool) -> (bool
     popup(ui, pos2(col, y), 120.0, "pref-start", &mut s.start_with, &["Recents", "New Project"]);
     y += pitch;
     row_label(&p, col, y, "Show Menu Button Labels:");
-    popup(ui, pos2(col, y), 190.0, "pref-labels", &mut s.menu_labels, &["Always", "On Hover, On All Buttons", "Never"]);
+    popup(ui, pos2(col, y), 190.0, "pref-labels", &mut s.menu_labels, &["Always", "On Hover, On All Buttons", "Only for Hovered Buttons", "Never"]);
     y += pitch;
     row_label(&p, col, y, "Menu Icon Size:");
     popup(ui, pos2(col, y), 120.0, "pref-icon-size", &mut s.menu_icons, &["Small", "Large"]);
+    y += pitch;
+    row_label(&p, col, y, "Accent Color:");
+    let accents: Vec<&str> = crate::theme::ACCENTS.iter().map(|a| a.0).collect();
+    popup(ui, pos2(col, y), 120.0, "pref-accent", &mut s.accent, &accents);
     y += pitch;
     row_label(&p, col, y, "Circular Annotations:");
     popup(ui, pos2(col, y), 160.0, "pref-circ", &mut s.circular_annotations, &["Radius and Diameter", "Always Radius"]);
@@ -1522,7 +1526,7 @@ fn general_tab(ui: &mut Ui, r: Rect, s: &mut Settings, shortcuts: bool) -> (bool
     popup(ui, pos2(col, y), 120.0, "pref-render", &mut s.rendering_quality, &["High", "Medium", "Low"]);
     y += pitch;
     row_label(&p, col, y, "Tessellation Quality:");
-    popup(ui, pos2(col, y), 120.0, "pref-tess", &mut s.tessellation_quality, &["High (Default)", "Medium", "Low"]);
+    popup(ui, pos2(col, y), 120.0, "pref-tess", &mut s.tessellation_quality, &["Very High", "High (Default)", "Medium", "Low"]);
     y += pitch;
     row_label(&p, col, y, "Tutorial Mode:");
     check(ui, pos2(col, y), "pref-clicks", &mut s.tutorial_clicks, "Display clicks");

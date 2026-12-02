@@ -103,7 +103,6 @@ tokens! {
     text_faint = 0x6e6e70;
     /// Disabled labels (measured, s23 flyout: "No active plane", "Delete").
     text_ghost = 0x737374;
-    accent = 0x2f6cf6;
     select_cyan = 0x1db3dc;
     select_orange = 0xc37b14;
     sketch_blue = 0x1d4eff;
@@ -142,6 +141,48 @@ impl Tokens {
     pub fn tool_icon() -> f32 {
         if crate::tablet::small_screen() { 26.0 } else { 28.0 * menu_scale() }
     }
+}
+
+/// Preferences ▸ User Interface ▸ Accent Color: the blue that lights picked buttons, switches and links (0 = the
+/// usual blue).
+static ACCENT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+/// The accent colours on offer, as the system's own accent colours (name, colour).
+pub const ACCENTS: &[(&str, u32)] = &[
+    ("Blue", 0x2f6cf6),
+    ("Purple", 0xa550a7),
+    ("Pink", 0xf74f9e),
+    ("Red", 0xff5257),
+    ("Orange", 0xf7821b),
+    ("Yellow", 0xe0a800),
+    ("Green", 0x62ba46),
+    ("Graphite", 0x8c8c8c),
+];
+
+pub fn set_accent(name: &str) {
+    let rgb = ACCENTS.iter().find(|a| a.0 == name).map_or(0, |a| a.1);
+    ACCENT.store(if rgb == ACCENTS[0].1 { 0 } else { rgb }, std::sync::atomic::Ordering::Relaxed);
+}
+
+impl Tokens {
+    pub fn accent() -> Color32 {
+        match ACCENT.load(std::sync::atomic::Ordering::Relaxed) {
+            0 => c(0x2f6cf6),
+            rgb => hex(rgb),
+        }
+    }
+}
+
+/// Preferences ▸ Show Menu Button Labels ▸ Only for Hovered Buttons: a column shows the label of the button under
+/// the pointer and no other.
+static ONLY_HOVERED_LABELS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn set_only_hovered_labels(on: bool) {
+    ONLY_HOVERED_LABELS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn only_hovered_labels() -> bool {
+    ONLY_HOVERED_LABELS.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 static SMALL_MENU_ICONS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);

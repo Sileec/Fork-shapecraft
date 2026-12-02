@@ -19,6 +19,8 @@ pub struct Settings {
     pub theme: String,
     pub start_with: String,
     pub menu_labels: String,
+    /// Preferences ▸ Accent Color (a name in theme::ACCENTS).
+    pub accent: String,
     /// Preferences ▸ Menu Icon Size: "Large" (as before) or "Small" (the left and right columns at 0.85).
     pub menu_icons: String,
     pub circular_annotations: String,
@@ -170,6 +172,7 @@ impl Default for Settings {
             shot_transparent: false,
             shot_edges: true,
             menu_labels: "Always".into(),
+            accent: "Blue".into(),
             menu_icons: "Large".into(),
             circular_annotations: "Radius and Diameter".into(),
             single_key_action: "Hotkeys".into(),

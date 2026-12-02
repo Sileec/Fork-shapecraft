@@ -980,6 +980,8 @@ pub fn group_full(
         let over_chip = chips && pointer.is_some_and(|p| last_chip.is_some_and(|c| c.contains(p)));
         let hovered = resp.hovered() || over_chip;
         let gear = active.get(i).copied().unwrap_or(false) && has_settings_glyph(def);
+        // Only for Hovered Buttons: the one label under the pointer.
+        let chips = chips && (!crate::theme::only_hovered_labels() || hovered);
         let chip_rect = chips.then(|| {
             let sub = subs.get(i).and_then(|s| s.as_deref()).or(def.sub);
             chip_full(ui, pos2(r.right() + 6.0, r.center().y), def, sub, false, disabled, hovered && !disabled, gear)

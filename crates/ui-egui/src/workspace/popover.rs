@@ -208,7 +208,7 @@ pub fn show_at(ui: &mut Ui, id: &str, place: Place, bounds: Rect, rows: &[Row]) 
                         Tokens::text(),
                     );
                     let track = Rect::from_center_size(pos2(r.right() - 22.0, r.center().y), vec2(38.0, 22.0));
-                    p.rect_filled(track, radius(11), if *on { theme::c(0x2f5bd8) } else { theme::c(0x5a5a5e) });
+                    p.rect_filled(track, radius(11), if *on { Tokens::accent() } else { theme::c(0x5a5a5e) });
                     let knob = if *on { track.right() - 11.0 } else { track.left() + 11.0 };
                     p.circle_filled(pos2(knob, track.center().y), 9.0, theme::c(0xd8d8da));
                     if resp.clicked() {
@@ -296,7 +296,7 @@ pub fn show_at(ui: &mut Ui, id: &str, place: Place, bounds: Rect, rows: &[Row]) 
                     let t = ((v - min) / (max - min).max(1e-9)).clamp(0.0, 1.0) as f32;
                     let kx = track.left() + track.width() * t;
                     p.rect_filled(track, radius(2), theme::c(0x5a5a5e));
-                    p.rect_filled(Rect::from_min_max(track.min, pos2(kx, track.bottom())), radius(2), theme::c(0x2f5bd8));
+                    p.rect_filled(Rect::from_min_max(track.min, pos2(kx, track.bottom())), radius(2), Tokens::accent());
                     let resp = ui.interact(track.expand2(vec2(10.0, 12.0)), ui.scope_id().with((id, i)), Sense::click_and_drag());
                     p.circle_filled(pos2(kx, track.center().y), 9.0, theme::c(0xf2f2f4));
                     if (resp.dragged() || resp.clicked())
@@ -317,7 +317,7 @@ pub fn show_at(ui: &mut Ui, id: &str, place: Place, bounds: Rect, rows: &[Row]) 
                     let t = ((v - min) / (max - min).max(1e-9)).clamp(0.0, 1.0) as f32;
                     let kx = track.left() + track.width() * t;
                     p.rect_filled(track, radius(2), theme::c(0x5a5a5e));
-                    p.rect_filled(Rect::from_min_max(track.min, pos2(kx, track.bottom())), radius(2), theme::c(0x2f5bd8));
+                    p.rect_filled(Rect::from_min_max(track.min, pos2(kx, track.bottom())), radius(2), Tokens::accent());
                     let hit = track.expand2(vec2(10.0, 12.0));
                     let resp = ui.interact(hit, ui.scope_id().with((id, i)), Sense::click_and_drag());
                     p.circle_filled(pos2(kx, track.center().y), 9.0, theme::c(0xf2f2f4));

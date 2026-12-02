@@ -311,7 +311,7 @@ pub fn card(ws: &mut Workspace, ui: &mut Ui) {
     if ui.interact(track, ui.scope_id().with("measure-deltas"), Sense::click()).clicked() {
         ws.measure_deltas = !ws.measure_deltas;
     }
-    p.rect_filled(track, radius(11), if ws.measure_deltas { theme::c(0x2f5bd8) } else { theme::c(0x5a5a5e) });
+    p.rect_filled(track, radius(11), if ws.measure_deltas { Tokens::accent() } else { theme::c(0x5a5a5e) });
     p.circle_filled(
         pos2(if ws.measure_deltas { track.right() - 11.0 } else { track.left() + 11.0 }, track.center().y),
         9.0,

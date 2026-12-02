@@ -597,7 +597,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         let (badge, ink, link) = if busy {
             (theme::c(0x2e4276), theme::c(0x747c90), theme::c(0x3a4a78))
         } else {
-            (theme::c(0x2f6cf6), Color32::WHITE, theme::c(0x3a7bf7))
+            (Tokens::accent(), Color32::WHITE, theme::c(0x3a7bf7))
         };
         p.circle_filled(dot, 6.5, badge);
         for (dy, half) in [(-2.2, 3.4), (0.0, 2.4), (2.2, 1.3)] {

@@ -352,7 +352,7 @@ pub(super) fn window(ws: &mut Workspace, ui: &mut Ui) {
             let r = Rect::from_min_size(pos2(side.left() + 9.0, side.top() + 10.0 + 32.0 * i as f32), vec2(side.width() - 18.0, 30.0));
             let resp = ui.interact(r, ui.scope_id().with(("shortcut-cat", i)), Sense::click());
             if i == sel {
-                p.rect_filled(r, radius(5), theme::c(0x2f6cf6));
+                p.rect_filled(r, radius(5), Tokens::accent());
             } else if resp.hovered() {
                 p.rect_filled(r, radius(5), Tokens::row_hover());
             }

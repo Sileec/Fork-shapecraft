@@ -794,7 +794,7 @@ fn replace_face_card(ws: &mut Workspace, ui: &mut Ui) {
         let dot = |p: &egui::Painter, cy: f32| {
             let c = pos2(inner.right() - 18.0, cy);
             p.circle_filled(c, 8.0, theme::c(0x313c67));
-            p.circle_filled(c, 3.5, theme::c(0x2e68ff));
+            p.circle_filled(c, 3.5, Tokens::accent());
         };
         // Faces to Replace: one chip per face, its ⓧ takes it out.
         let (first, second) = if t.project { ("Items to Project", "Project Onto") } else { ("Faces to Replace", "Replacing Face") };
@@ -811,11 +811,11 @@ fn replace_face_card(ws: &mut Workspace, ui: &mut Ui) {
         for (i, (pick, _)) in t.items.iter().enumerate() {
             let g = p.layout_no_wrap(crate::i18n::tr_s(t.chip(pick)), theme::strong(10.5), Tokens::text_strong());
             let chip = Rect::from_min_size(pos2(x, cy - 9.0), vec2(g.size().x + 27.0, 18.0));
-            p.rect_filled(chip, radius(9), theme::c(0x2e68ff));
+            p.rect_filled(chip, radius(9), Tokens::accent());
             p.galley(pos2(chip.left() + 6.0, cy - g.size().y / 2.0), g, Tokens::text_strong());
             let xc = pos2(chip.right() - 9.0, cy);
             p.circle_filled(xc, 5.0, Color32::from_white_alpha(200));
-            p.text(xc, Align2::CENTER_CENTER, "×", theme::strong(8.0), theme::c(0x2e68ff));
+            p.text(xc, Align2::CENTER_CENTER, "×", theme::strong(8.0), Tokens::accent());
             if ui.interact(Rect::from_center_size(xc, vec2(14.0, 14.0)), ui.scope_id().with(("rf-chip", i)), Sense::click()).clicked() {
                 remove = Some(i);
             }
@@ -835,11 +835,11 @@ fn replace_face_card(ws: &mut Workspace, ui: &mut Ui) {
         if t.to.is_some() {
             let g = p.layout_no_wrap(crate::i18n::tr_s("1 face"), theme::strong(10.5), Tokens::text_strong());
             let chip = Rect::from_min_size(pos2(inner.left() + 11.0, cy2 - 9.0), vec2(g.size().x + 27.0, 18.0));
-            p.rect_filled(chip, radius(9), theme::c(0x2e68ff));
+            p.rect_filled(chip, radius(9), Tokens::accent());
             p.galley(pos2(chip.left() + 6.0, cy2 - g.size().y / 2.0), g, Tokens::text_strong());
             let xc = pos2(chip.right() - 9.0, cy2);
             p.circle_filled(xc, 5.0, Color32::from_white_alpha(200));
-            p.text(xc, Align2::CENTER_CENTER, "×", theme::strong(8.0), theme::c(0x2e68ff));
+            p.text(xc, Align2::CENTER_CENTER, "×", theme::strong(8.0), Tokens::accent());
             if ui.interact(Rect::from_center_size(xc, vec2(14.0, 14.0)), ui.scope_id().with("rf-to"), Sense::click()).clicked() {
                 t.to = None;
                 changed = true;

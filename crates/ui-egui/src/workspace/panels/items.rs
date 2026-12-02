@@ -281,7 +281,7 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
         let dragging_this = ws.items_dragging == Some(id);
         let drop_on_this = matches!(drop, Some(Drop::Onto(t)) if t == id);
         if drop_on_this {
-            lp.rect_filled(row, radius(0), theme::c(0x2e68ff));
+            lp.rect_filled(row, radius(0), Tokens::accent());
             lp.rect_stroke(row, radius(0), Stroke::new(1.5, Color32::WHITE), StrokeKind::Inside);
         }
         let selected = ws.item_selected(id);
@@ -558,7 +558,7 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
         }
         if let Some(Drop::Between { y, depth, .. }) = drop {
             let a = pos2(r.left() + 9.0 + 13.0 * depth as f32, y);
-            lp.line_segment([a, pos2(r.right() - 9.0, y)], Stroke::new(2.0, theme::c(0x2e68ff)));
+            lp.line_segment([a, pos2(r.right() - 9.0, y)], Stroke::new(2.0, Tokens::accent()));
         }
         if ui.input(|i| i.pointer.any_released()) {
             ws.items_dragging = None;

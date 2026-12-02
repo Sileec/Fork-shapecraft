@@ -262,6 +262,7 @@ impl ShapeCraftApp {
         }
         // Tessellation Quality takes effect from the start (Preferences says to restart for it).
         shapecraft_doc::project::set_deflection(match settings.tessellation_quality.as_str() {
+            "Very High" => shapecraft_doc::project::DEFLECTION / 2.0,
             "Medium" => 0.05,
             "Low" => 0.12,
             _ => shapecraft_doc::project::DEFLECTION,
@@ -2991,6 +2992,8 @@ impl eframe::App for ShapeCraftApp {
         crate::motion::set_fancy(self.settings_now().fancy_animations);
         shapecraft_render::set_line_scale(if self.settings_now().thick_lines { 1.7 } else { 1.0 });
         crate::theme::set_small_menu_icons(self.settings_now().menu_icons == "Small");
+        crate::theme::set_accent(&self.settings_now().accent);
+        crate::theme::set_only_hovered_labels(self.settings_now().menu_labels == "Only for Hovered Buttons");
         crate::motion::screen(ui.ctx(), u64::from(self.ws.is_some()), self.ws.is_some());
         crate::motion::finish(ui.ctx());
     }

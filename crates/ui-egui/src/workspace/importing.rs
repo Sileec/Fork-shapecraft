@@ -152,7 +152,7 @@ pub(super) fn card(ws: &mut Workspace, ui: &mut Ui, full: Rect) {
             c + vec2(a.cos(), a.sin()) * (r - 1.5)
         })
         .collect();
-    p.add(egui::Shape::line(arc, Stroke::new(3.0, theme::c(0x2e68ff))));
+    p.add(egui::Shape::line(arc, Stroke::new(3.0, Tokens::accent())));
     p.text(mid + vec2(0.0, -10.0), Align2::CENTER_CENTER, crate::i18n::tr_s("Importing"), theme::strong(21.0), Color32::WHITE);
     p.text(mid + vec2(0.0, 22.0), Align2::CENTER_CENTER, file, theme::body(14.0), Color32::WHITE);
     let line = if total > 0 { format!("{stage}  {} of {}", group(done.min(total)), group(total)) } else { stage };
@@ -162,7 +162,7 @@ pub(super) fn card(ws: &mut Workspace, ui: &mut Ui, full: Rect) {
         let bar = Rect::from_center_size(mid + vec2(0.0, 70.0), vec2(220.0, 3.0));
         p.rect_filled(bar, 1.5, theme::c(0x3a3a3c));
         let part = (done as f32 / total as f32).clamp(0.0, 1.0);
-        p.rect_filled(Rect::from_min_size(bar.min, vec2(bar.width() * part, bar.height())), 1.5, theme::c(0x2e68ff));
+        p.rect_filled(Rect::from_min_size(bar.min, vec2(bar.width() * part, bar.height())), 1.5, Tokens::accent());
     }
     // A tip while it works, a new one every 8 seconds.
     let tip = TIPS[(secs / 8.0) as usize % TIPS.len()];
