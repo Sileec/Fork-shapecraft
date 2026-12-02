@@ -189,6 +189,10 @@ msgstr "Punti guida 3D"
 msgid "3D Manufacturing Format"
 msgstr "3D Manufacturing Format"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "3D Printing"
+msgstr "Stampa 3D"
+
 #: crates/ui-egui/src/workspace/export.rs
 msgid "A .shapr project file; one made in another app keeps its history."
 msgstr "Un file di progetto .shapr; se fatto in un'altra app, mantiene la cronologia."
@@ -577,6 +581,10 @@ msgstr "Richiesta di un codice a GitHub…"
 msgid "Auto"
 msgstr "Auto"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Auto-Orientation"
+msgstr "Orientamento automatico"
+
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Auto-constraining"
 msgstr "Vincoli automatici"
@@ -713,6 +721,10 @@ msgstr "I backup non si modificano qui: ripristina prima nella cartella di lavor
 msgid "Bakes every step so far into one. Sketches stop driving bodies, and the steps can't be edited again once the project is closed."
 msgstr "Riunisce in uno tutti i passi fatti finora. Gli schizzi non guidano più i corpi e, chiuso il progetto, i passi non si possono più modificare."
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Base Diameter"
+msgstr "Diametro di base"
+
 #: crates/ui-egui/src/workspace/sheet_views.rs
 #: crates/ui-egui/src/workspace/toolbar.rs
 msgid "Base View"
@@ -774,6 +786,14 @@ msgstr "Corpo"
 msgid "Body Edges"
 msgstr "Spigoli del corpo"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Body Set #1"
+msgstr "Insieme di corpi 1"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Body Set #2"
+msgstr "Insieme di corpi 2"
+
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Boolean"
 msgstr "Booleana"
@@ -799,6 +819,12 @@ msgstr "In basso nella vista"
 #: crates/ui-egui/src/workspace/step_picks.rs
 msgid "Boundary Profiles"
 msgstr "Profili di contorno"
+
+#: crates/engine/src/history.rs
+#: crates/shapr/src/lib.rs
+#: crates/ui-egui/src/backup.rs
+msgid "Box"
+msgstr "Parallelepipedo"
 
 #: crates/ui-egui/src/workspace/visual.rs
 msgid "Bright Exhibition Space"
@@ -944,6 +970,10 @@ msgstr "Smusso/Raccordo (F)"
 msgid "Change"
 msgstr "Cambia"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Change the sizes in the card or type the height. Click an empty spot or Done to finish"
+msgstr "Cambia le misure nella scheda o digita l’altezza. Fai clic in un punto vuoto o su Fine per finire"
+
 #: crates/ui-egui/src/tutorials.rs
 msgid "Change, up there, has wood, metal and plastic"
 msgstr "Cambia, in alto, ha legno, metallo e plastica"
@@ -1062,6 +1092,10 @@ msgstr "Annotazioni circolari:"
 msgid "Circular Pattern"
 msgstr "Serie circolare"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Class"
+msgstr "Classe"
+
 #: crates/doc/src/lib.rs
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Clear"
@@ -1071,7 +1105,6 @@ msgstr "Cancella"
 msgid "Clear Filter"
 msgstr "Rimuovi filtro"
 
-#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Clearance"
 msgstr "Gioco"
 
@@ -1103,6 +1136,10 @@ msgstr "Fai clic su una faccia"
 #: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Click a face to start. Return finishes; Escape cancels."
 msgstr "Fai clic su una faccia per iniziare. Invio termina, Esc annulla."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Click a face, the grid or the origin to place it"
+msgstr "Fai clic su una faccia, sulla griglia o sull’origine per posizionarlo"
 
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Click a line or an arc near an end to grow it to the next curve. Return keeps it; Escape takes it all back."
@@ -1350,6 +1387,12 @@ msgstr "I computer che condividono una cartella di lavoro condividono anche un b
 msgid "Concentric"
 msgstr "Concentrico"
 
+#: crates/engine/src/history.rs
+#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Cone"
+msgstr "Cono"
+
 #: crates/ui-egui/src/plugins.rs
 msgid "Connect an AI to start"
 msgstr "Collega un'IA per iniziare"
@@ -1447,7 +1490,7 @@ msgstr "Le copie fatte con Sposta o Ruota attorno all'asse possono restare colle
 
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/plugins.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Copy"
 msgstr "Copia"
 
@@ -1616,9 +1659,26 @@ msgstr "Lunghezza personalizzata"
 msgid "Custom Material"
 msgstr "Materiale personalizzato"
 
+#: crates/engine/src/thread.rs
+msgid "Custom: 90°, in"
+msgstr "Personalizzato: 90°, in"
+
+#: crates/engine/src/thread.rs
+msgid "Custom: 90°, mm"
+msgstr "Personalizzato: 90°, mm"
+
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Customize…"
 msgstr "Personalizza…"
+
+#: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Cut"
+msgstr "Taglia"
+
+#: crates/ui-egui/src/workspace/actions.rs
+msgid "Cut 1 item"
+msgstr "1 elemento tagliato"
 
 #: crates/ui-egui/src/tutorials.rs
 msgid "Cut a slice: Subtract takes one part out of another."
@@ -1627,6 +1687,12 @@ msgstr "Taglia una fetta: Sottrai toglie un pezzo da un altro."
 #: crates/ui-egui/src/tutorials.rs
 msgid "Cut a slot for the phone to rest in."
 msgstr "Taglia una fessura dove appoggiare il telefono."
+
+#: crates/engine/src/history.rs
+#: crates/shapr/src/lib.rs
+#: crates/ui-egui/src/workspace/toolbar.rs
+msgid "Cylinder"
+msgstr "Cilindro"
 
 #: crates/ui-egui/src/workspace/decals.rs
 msgid "Cylindrical"
@@ -2335,6 +2401,10 @@ msgstr "Estendi alle facce vicine"
 msgid "Extent"
 msgstr "Estensione"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Extra Clearance"
+msgstr "Gioco extra"
+
 #: crates/engine/src/history.rs
 #: crates/shapr/src/json_nodes.rs
 #: crates/shapr/src/lib.rs
@@ -2769,6 +2839,11 @@ msgstr "Metà del contorno di un pomello, girata tutt'attorno, è un pomello."
 msgid "Healing"
 msgstr "Riparazione"
 
+#: crates/engine/src/history.rs
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Height"
+msgstr "Altezza"
+
 #: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/workspace/panels/titlebar.rs
@@ -3191,9 +3266,21 @@ msgstr "Unisce le facce che si toccano in corpi chiusi, per poterci poi modellar
 msgid "Join the tray and both handles into one part."
 msgstr "Unisci il vassoio e i due manici in un pezzo solo."
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Keep Body Set #1"
+msgstr "Mantieni insieme 1"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Keep Body Set #2"
+msgstr "Mantieni insieme 2"
+
 #: crates/ui-egui/src/workspace/export.rs
 msgid "Keep Curves"
 msgstr "Mantieni curve"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Keep Modified Bodies"
+msgstr "Mantieni i corpi modificati"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Keep Older Versions:"
@@ -3211,6 +3298,10 @@ msgstr "Mantieni originali di"
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Keep Sketches"
 msgstr "Mantieni schizzi"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Keep Subtracted Bodies"
+msgstr "Mantieni i corpi sottratti"
 
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Keep Variables"
@@ -3471,7 +3562,6 @@ msgstr "Ricerca…"
 msgid "Looking…"
 msgstr "Ricerca…"
 
-#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Loose"
 msgstr "Largo"
 
@@ -3488,6 +3578,10 @@ msgstr "Bassa"
 #: crates/ui-egui/src/workspace/annotate.rs
 msgid "Lower Limit"
 msgstr "Limite inferiore"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Machining"
+msgstr "Lavorazione meccanica"
 
 #: crates/ui-egui/src/plugins.rs
 msgid "Made by the service you picked, on your own account or computer."
@@ -3530,6 +3624,10 @@ msgstr "Mettiti comodo"
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Manual"
 msgstr "Manuale"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Manufacturing"
+msgstr "Produzione"
 
 #: crates/ui-egui/src/setup.rs
 msgid "Match System"
@@ -3763,7 +3861,7 @@ msgstr "Muovi il puntatore per piazzare la vista in sezione, poi fai clic"
 
 #: crates/shapr/src/write.rs
 #: crates/ui-egui/src/menubar.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Move/Rotate"
 msgstr "Sposta/Ruota"
 
@@ -3869,6 +3967,10 @@ msgstr "Nuova cartella"
 #: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "New Folder with Selection"
 msgstr "Nuova cartella con selezione"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "New Group with Selection (1 Item)"
+msgstr "Nuovo gruppo con la selezione (1 elemento)"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "New Pairing Key"
@@ -4010,7 +4112,6 @@ msgid "None yet. Add one below."
 msgstr "Ancora nessuna. Aggiungine una sotto."
 
 #: crates/dwg/src/write.rs
-#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Normal"
 msgstr "Normale"
 
@@ -4424,6 +4525,7 @@ msgstr "Parasolid (binario)"
 msgid "Parasolid file…"
 msgstr "File Parasolid…"
 
+#: crates/engine/src/cmd/model/mod.rs
 #: crates/ui-egui/src/menubar.rs
 msgid "Paste"
 msgstr "Incolla"
@@ -4461,7 +4563,7 @@ msgstr "Serie"
 
 #: crates/engine/src/cmd/model/mod.rs
 #: crates/ui-egui/src/menubar.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Pattern - Circular"
 msgstr "Serie - Circolare"
 
@@ -4914,7 +5016,12 @@ msgstr "Premi questo pulsante, oppure digita 95 e premi Invio: i numeri funziona
 msgid "Preview"
 msgstr "Anteprima"
 
-#: crates/ui-egui/src/workspace/step_card.rs
+#: crates/engine/src/cmd/model/mod.rs
+#: crates/ui-egui/src/workspace/start_tool.rs
+#: crates/ui-egui/src/workspace/toolbar.rs
+msgid "Primitives"
+msgstr "Primitive"
+
 msgid "Print Fit"
 msgstr "Adattamento di stampa"
 
@@ -5862,6 +5969,10 @@ msgid "Select bodies or sketches to copy"
 msgstr "Seleziona corpi o schizzi da copiare"
 
 #: crates/ui-egui/src/workspace/actions.rs
+msgid "Select bodies to cut"
+msgstr "Seleziona i corpi da tagliare"
+
+#: crates/ui-egui/src/workspace/actions.rs
 msgid "Select bodies to isolate"
 msgstr "Seleziona corpi da isolare"
 
@@ -6561,7 +6672,6 @@ msgstr "Aggancia al modello"
 msgid "Snapping Hints"
 msgstr "Aiuti di aggancio"
 
-#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Snug"
 msgstr "Stretto"
 
@@ -6618,6 +6728,12 @@ msgstr "Velocità"
 #: crates/ui-egui/src/workspace/import_prefs.rs
 msgid "Speed skips every repair of the file's geometry. Bodies may come in with gaps, wrong edges or other faults that stop later modeling."
 msgstr "Velocità salta ogni riparazione della geometria. I corpi possono arrivare con fessure, spigoli sbagliati o altri difetti che bloccano la modellazione."
+
+#: crates/engine/src/history.rs
+#: crates/shapr/src/lib.rs
+#: crates/ui-egui/src/workspace/toolbar.rs
+msgid "Sphere"
+msgstr "Sfera"
 
 #: crates/ui-egui/src/tutorials.rs
 msgid "Spin a profile around an axis"
@@ -7154,6 +7270,10 @@ msgstr "Poi premi di nuovo {}, sotto l'immagine, e invia."
 msgid "There's no sketch to draw: add one, or pick flat faces"
 msgstr "Nessuno schizzo da disegnare: aggiungine uno o scegli facce piane"
 
+#: crates/ui-egui/src/workspace/actions.rs
+msgid "These bodies can't be cut here; copy them instead"
+msgstr "Questi corpi non si possono tagliare qui; copiali invece"
+
 #: crates/kernel/src/lib.rs
 msgid "These bodies couldn't be combined. Moving one by a hair often helps."
 msgstr "Questi corpi non si sono potuti combinare. Spostarne uno di un soffio spesso aiuta."
@@ -7330,6 +7450,14 @@ msgstr "Fino a oggetto"
 msgid "To Split"
 msgstr "Da dividere"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "To Subtract"
+msgstr "Da sottrarre"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "To Unite"
+msgstr "Da unire"
+
 #: crates/ui-egui/src/workspace/panels/titlebar.rs
 msgid "To model, open this project in ShapeCraft on your computer or on an iPhone Duo opened up."
 msgstr "Per modellare, apri il progetto in ShapeCraft sul computer o su un iPhone Duo aperto."
@@ -7364,6 +7492,10 @@ msgstr "Strumenti"
 msgid "Top"
 msgstr "Sopra"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Top Diameter"
+msgstr "Diametro superiore"
+
 #: crates/ui-egui/src/workspace/badges.rs
 #: crates/ui-egui/src/workspace/mod.rs
 #: crates/ui-egui/src/workspace/panels/context_menu.rs
@@ -7395,7 +7527,7 @@ msgstr "Trasforma"
 
 #: crates/engine/src/cmd/model/mod.rs
 #: crates/ui-egui/src/menubar.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Translate"
 msgstr "Trasla"
 
@@ -7564,9 +7696,14 @@ msgstr "Indietro"
 msgid "Unfold your iPhone to keep modeling: your project is right where you left it."
 msgstr "Apri il tuo iPhone per continuare: il progetto è dove l'hai lasciato."
 
+#: crates/engine/src/cmd/edit.rs
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Ungroup"
+msgstr "Separa"
+
 #: crates/ui-egui/src/workspace/badges.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 #: crates/ui-egui/src/workspace/toolbar.rs
-#: crates/ui-egui/src/workspace/viewport/circular.rs
 msgid "Uniform"
 msgstr "Uniforme"
 
@@ -7901,6 +8038,10 @@ msgstr "Immagine intera"
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Why a choice? No single point of failure: if one kernel stalls, breaks or changes course, ShapeCraft carries on with the other. And no one library decides what ShapeCraft can become."
 msgstr "Perché una scelta? Nessun punto debole unico: se un kernel si ferma o cambia strada, ShapeCraft va avanti con l'altro. E nessuna libreria decide da sola che cosa può diventare ShapeCraft."
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Width"
+msgstr "Larghezza"
 
 #: crates/report/src/draft.rs
 #: crates/ui-egui/src/menubar.rs

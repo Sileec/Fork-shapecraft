@@ -15,6 +15,11 @@ use crate::workspace::toolbar::UiAction;
 fn searchable(id: &str) -> bool {
     const ELSEWHERE: &[&str] = &[
         "select",
+        "paste_bodies",
+        "group_steps",
+        "ungroup_steps",
+        "rename_group",
+        "delete_group",
         "inspect",
         "exit_sketching",
         "set_units",
@@ -280,6 +285,7 @@ fn tool_for(id: &str) -> Option<crate::workspace::toolbar::ToolKind> {
         "offset_face" => K::OffsetFace,
         "replace_face" => K::ReplaceFace,
         "thread" => K::Thread,
+        "primitive" => K::Primitive,
         "project_edge" => K::ProjectEdge,
         "split_body" => K::SplitBody,
         "wrap_emboss" => K::WrapEmboss,

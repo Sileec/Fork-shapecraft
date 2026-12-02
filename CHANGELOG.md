@@ -2,11 +2,24 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
-## 0.13.15-alpha
-**Sketch constraints that keep joined corners and put a tangent line's end where it touches, a History list and tool
-column drawn as the reference now draws them, a Move gizmo that reads straight down from Top, and new Preferences for a
+## 0.13.16-alpha
+**Primitives (Box, Sphere, Cone, Cylinder), History groups, Edit ▸ Cut, Thread for 3D printing or machining, option
+cards for Union, Subtract, Intersect and Move, sketch constraints that keep joined corners and put a tangent line's end
+where it touches, a tighter History list, plain tool labels, and new Preferences for a
 Figma-style hand, arrow-key nudges and ⌘⌫ on History steps.**
 ### New
+- **Tools ▸ Primitives: Box, Sphere, Cone and Cylinder** without a sketch. Click a face (the shape stands on it), the
+  grid or the origin; set the sizes and Result (New Body, Union, Subtract, Intersect) in its card or type the height.
+  Its History step opens the same card later.
+- **History groups.** Right-click a step ▸ New Group with Selection. Click the group's row to open or close it, double-
+  click (or right-click ▸ Rename) to rename it; Ungroup lets its steps go, Delete takes them with it.
+- **Edit ▸ Cut (⌘X)** for bodies; Paste brings them back where they were.
+- **Thread: Manufacturing.** 3D Printing offers ISO, ANSI, ACME and 90° profiles (mm and inch sizes) that print without
+  supports, with Extra Clearance; Machining offers the standard profiles with a tolerance Class (6g, 4h, 8g, 6H,
+  2A, 2B...).
+- **Union, Subtract, Intersect, Move/Rotate, Mirror, Translate and Pattern - Circular open a card** from their ≡:
+  the bodies taking part (each with its ×) and their switches, such as Keep Modified Bodies and Keep Subtracted
+  Bodies for Subtract.
 - **Figma navigation preset.** Hold Space and drag with the left button to pan; a Space tap still starts a sketch. The
   middle button pans, the right one turns the view. (jan-tdy, #31)
 - **Arrow keys nudge in Move/Rotate** (Preferences ▸ General ▸ Move/Rotate, off by default): 1 mm along the gizmo arrow
@@ -14,17 +27,20 @@ Figma-style hand, arrow-key nudges and ⌘⌫ on History steps.**
 - **⌘⌫ (Ctrl+Backspace) deletes the History step you've opened** (Preferences ▸ General ▸ History, off by default).
   (jon-daemon, #118)
 ### Changed
-- **History looks like the reference's new list**: closer rows without lines between them, a slim bar that always ends
+- **The History filter's bar sits above the list's rule**, hidden steps show as (n) on a dotted line, and the
+  breakpoint stays in view while a filter is on.
+- **Bodies that don't overlap**: the column leaves out Subtract and Intersect.
+- **A tighter History list**: closer rows without lines between them, a slim bar that always ends
   the list (drag it up to roll the model back), a plain hover with no ⋯, and an empty History that shows only that bar.
   A step's right-click menu now starts with Move Breakpoint Here.
 - **Tool and sidebar labels are plain text**, with a plate only behind the one under the pointer; panels are a shade
-  lighter, as in the current reference.
+  lighter.
 - **Show on Tool Start** opens Chamfer's and Split Body's cards too. (jon-daemon, #116)
 ### Fixed
 - **Horizontal or Vertical on a line whose ends are joined** moved its ends off the lines beside it. Joined corners now
   stay joined under every constraint. (jon-daemon, #114)
 - **A line made tangent to a circle** touched the circle somewhere along its length and kept its old ends, so its length
-  came out wrong. Its end is now the touching point, as in the reference, and it stays there when the circle changes.
+  came out wrong. Its end is now the touching point, and it stays there when the circle changes.
   (DavidBHV63, #120)
 - **The Move gizmo seen straight down an axis** (Top, Front, Right) drew the turning arcs edge-on over the arrows. Those
   arcs and plane tabs now hide when they face you edge-on. (jan-tdy, #51)

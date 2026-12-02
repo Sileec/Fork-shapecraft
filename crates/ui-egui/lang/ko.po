@@ -189,6 +189,10 @@ msgstr "3D 안내점"
 msgid "3D Manufacturing Format"
 msgstr "3D Manufacturing Format"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "3D Printing"
+msgstr "3D 프린팅"
+
 #: crates/ui-egui/src/workspace/export.rs
 msgid "A .shapr project file; one made in another app keeps its history."
 msgstr ".shapr 프로젝트 파일. 다른 앱에서 만든 것도 기록을 유지합니다."
@@ -577,6 +581,10 @@ msgstr "GitHub에 코드 요청 중…"
 msgid "Auto"
 msgstr "자동"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Auto-Orientation"
+msgstr "자동 방향"
+
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Auto-constraining"
 msgstr "자동 구속"
@@ -713,6 +721,10 @@ msgstr "백업은 여기서 바꿀 수 없습니다. 먼저 작업 폴더로 복
 msgid "Bakes every step so far into one. Sketches stop driving bodies, and the steps can't be edited again once the project is closed."
 msgstr "지금까지의 단계를 하나로 합칩니다. 스케치가 더는 바디를 움직이지 않으며, 프로젝트를 닫으면 단계를 편집할 수 없습니다."
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Base Diameter"
+msgstr "밑면 지름"
+
 #: crates/ui-egui/src/workspace/sheet_views.rs
 #: crates/ui-egui/src/workspace/toolbar.rs
 msgid "Base View"
@@ -774,6 +786,14 @@ msgstr "바디"
 msgid "Body Edges"
 msgstr "바디 모서리"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Body Set #1"
+msgstr "바디 세트 1"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Body Set #2"
+msgstr "바디 세트 2"
+
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Boolean"
 msgstr "불리언"
@@ -799,6 +819,12 @@ msgstr "뷰 아래쪽"
 #: crates/ui-egui/src/workspace/step_picks.rs
 msgid "Boundary Profiles"
 msgstr "경계 프로파일"
+
+#: crates/engine/src/history.rs
+#: crates/shapr/src/lib.rs
+#: crates/ui-egui/src/backup.rs
+msgid "Box"
+msgstr "상자"
 
 #: crates/ui-egui/src/workspace/visual.rs
 msgid "Bright Exhibition Space"
@@ -944,6 +970,10 @@ msgstr "모따기/필릿(F)"
 msgid "Change"
 msgstr "변경"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Change the sizes in the card or type the height. Click an empty spot or Done to finish"
+msgstr "카드에서 크기를 바꾸거나 높이를 입력하세요. 빈 곳이나 완료를 클릭해 마칩니다"
+
 #: crates/ui-egui/src/tutorials.rs
 msgid "Change, up there, has wood, metal and plastic"
 msgstr "위의 변경에는 나무, 금속, 플라스틱이 있습니다"
@@ -1062,6 +1092,10 @@ msgstr "원 주석:"
 msgid "Circular Pattern"
 msgstr "원형 패턴"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Class"
+msgstr "등급"
+
 #: crates/doc/src/lib.rs
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Clear"
@@ -1071,7 +1105,6 @@ msgstr "지우기"
 msgid "Clear Filter"
 msgstr "필터 지우기"
 
-#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Clearance"
 msgstr "틈새"
 
@@ -1103,6 +1136,10 @@ msgstr "면을 클릭하세요"
 #: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Click a face to start. Return finishes; Escape cancels."
 msgstr "면을 클릭해 시작하세요. Return은 끝내기, Escape는 취소입니다."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Click a face, the grid or the origin to place it"
+msgstr "면, 그리드 또는 원점을 클릭해 배치"
 
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Click a line or an arc near an end to grow it to the next curve. Return keeps it; Escape takes it all back."
@@ -1350,6 +1387,12 @@ msgstr "작업 폴더를 함께 쓰는 컴퓨터는 백업도 함께 씁니다."
 msgid "Concentric"
 msgstr "동심"
 
+#: crates/engine/src/history.rs
+#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Cone"
+msgstr "원뿔"
+
 #: crates/ui-egui/src/plugins.rs
 msgid "Connect an AI to start"
 msgstr "먼저 AI를 연결하세요"
@@ -1447,7 +1490,7 @@ msgstr "이동이나 축 중심 회전으로 만든 복사본은 원본과 연�
 
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/plugins.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Copy"
 msgstr "복사"
 
@@ -1616,9 +1659,26 @@ msgstr "길이 지정"
 msgid "Custom Material"
 msgstr "사용자 지정 재질"
 
+#: crates/engine/src/thread.rs
+msgid "Custom: 90°, in"
+msgstr "사용자 지정: 90°, in"
+
+#: crates/engine/src/thread.rs
+msgid "Custom: 90°, mm"
+msgstr "사용자 지정: 90°, mm"
+
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Customize…"
 msgstr "사용자 지정…"
+
+#: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Cut"
+msgstr "잘라내기"
+
+#: crates/ui-egui/src/workspace/actions.rs
+msgid "Cut 1 item"
+msgstr "항목 1개 잘라냄"
 
 #: crates/ui-egui/src/tutorials.rs
 msgid "Cut a slice: Subtract takes one part out of another."
@@ -1627,6 +1687,12 @@ msgstr "한 조각을 자르세요. 빼기는 한 부품에서 다른 부품을 
 #: crates/ui-egui/src/tutorials.rs
 msgid "Cut a slot for the phone to rest in."
 msgstr "휴대폰을 놓을 홈을 자르세요."
+
+#: crates/engine/src/history.rs
+#: crates/shapr/src/lib.rs
+#: crates/ui-egui/src/workspace/toolbar.rs
+msgid "Cylinder"
+msgstr "원기둥"
 
 #: crates/ui-egui/src/workspace/decals.rs
 msgid "Cylindrical"
@@ -2335,6 +2401,10 @@ msgstr "인접 면까지 연장"
 msgid "Extent"
 msgstr "범위"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Extra Clearance"
+msgstr "추가 공차"
+
 #: crates/engine/src/history.rs
 #: crates/shapr/src/json_nodes.rs
 #: crates/shapr/src/lib.rs
@@ -2769,6 +2839,11 @@ msgstr "손잡이 윤곽의 절반을 한 바퀴 돌리면 손잡이가 됩니�
 msgid "Healing"
 msgstr "복구"
 
+#: crates/engine/src/history.rs
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Height"
+msgstr "높이"
+
 #: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/workspace/panels/titlebar.rs
@@ -3191,9 +3266,21 @@ msgstr "맞닿은 면을 닫힌 바디로 이어 나중에 모델링할 수 있�
 msgid "Join the tray and both handles into one part."
 msgstr "쟁반과 두 손잡이를 한 부품으로 합치세요."
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Keep Body Set #1"
+msgstr "바디 세트 1 유지"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Keep Body Set #2"
+msgstr "바디 세트 2 유지"
+
 #: crates/ui-egui/src/workspace/export.rs
 msgid "Keep Curves"
 msgstr "곡선 유지"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Keep Modified Bodies"
+msgstr "수정된 바디 유지"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Keep Older Versions:"
@@ -3211,6 +3298,10 @@ msgstr "원본 유지:"
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Keep Sketches"
 msgstr "스케치 유지"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Keep Subtracted Bodies"
+msgstr "뺀 바디 유지"
 
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Keep Variables"
@@ -3471,7 +3562,6 @@ msgstr "찾는 중…"
 msgid "Looking…"
 msgstr "찾는 중…"
 
-#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Loose"
 msgstr "느슨하게"
 
@@ -3488,6 +3578,10 @@ msgstr "낮음"
 #: crates/ui-egui/src/workspace/annotate.rs
 msgid "Lower Limit"
 msgstr "하한"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Machining"
+msgstr "기계 가공"
 
 #: crates/ui-egui/src/plugins.rs
 msgid "Made by the service you picked, on your own account or computer."
@@ -3530,6 +3624,10 @@ msgstr "내 집처럼 편하게"
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Manual"
 msgstr "수동"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Manufacturing"
+msgstr "제조 방식"
 
 #: crates/ui-egui/src/setup.rs
 msgid "Match System"
@@ -3763,7 +3861,7 @@ msgstr "포인터를 움직여 단면 뷰를 놓고 클릭하세요"
 
 #: crates/shapr/src/write.rs
 #: crates/ui-egui/src/menubar.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Move/Rotate"
 msgstr "이동/회전"
 
@@ -3869,6 +3967,10 @@ msgstr "새 폴더"
 #: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "New Folder with Selection"
 msgstr "선택 항목으로 새 폴더"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "New Group with Selection (1 Item)"
+msgstr "선택 항목으로 새 그룹(1개)"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "New Pairing Key"
@@ -4010,7 +4112,6 @@ msgid "None yet. Add one below."
 msgstr "아직 없습니다. 아래에서 추가하세요."
 
 #: crates/dwg/src/write.rs
-#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Normal"
 msgstr "보통"
 
@@ -4424,6 +4525,7 @@ msgstr "Parasolid(바이너리)"
 msgid "Parasolid file…"
 msgstr "Parasolid 파일…"
 
+#: crates/engine/src/cmd/model/mod.rs
 #: crates/ui-egui/src/menubar.rs
 msgid "Paste"
 msgstr "붙여넣기"
@@ -4461,7 +4563,7 @@ msgstr "패턴"
 
 #: crates/engine/src/cmd/model/mod.rs
 #: crates/ui-egui/src/menubar.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Pattern - Circular"
 msgstr "패턴 - 원형"
 
@@ -4914,7 +5016,12 @@ msgstr "이 버튼을 누르거나 95를 입력하고 Return을 누르세요. �
 msgid "Preview"
 msgstr "미리보기"
 
-#: crates/ui-egui/src/workspace/step_card.rs
+#: crates/engine/src/cmd/model/mod.rs
+#: crates/ui-egui/src/workspace/start_tool.rs
+#: crates/ui-egui/src/workspace/toolbar.rs
+msgid "Primitives"
+msgstr "기본 도형"
+
 msgid "Print Fit"
 msgstr "인쇄 맞춤"
 
@@ -5862,6 +5969,10 @@ msgid "Select bodies or sketches to copy"
 msgstr "복사할 바디나 스케치를 선택하세요"
 
 #: crates/ui-egui/src/workspace/actions.rs
+msgid "Select bodies to cut"
+msgstr "잘라낼 바디 선택"
+
+#: crates/ui-egui/src/workspace/actions.rs
 msgid "Select bodies to isolate"
 msgstr "격리할 바디를 선택하세요"
 
@@ -6561,7 +6672,6 @@ msgstr "모델에 스냅"
 msgid "Snapping Hints"
 msgstr "스냅 힌트"
 
-#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Snug"
 msgstr "빡빡하게"
 
@@ -6618,6 +6728,12 @@ msgstr "속도"
 #: crates/ui-egui/src/workspace/import_prefs.rs
 msgid "Speed skips every repair of the file's geometry. Bodies may come in with gaps, wrong edges or other faults that stop later modeling."
 msgstr "속도는 형상 복구를 모두 건너뜁니다. 틈, 잘못된 모서리 등 이후 작업을 막는 결함이 남을 수 있습니다."
+
+#: crates/engine/src/history.rs
+#: crates/shapr/src/lib.rs
+#: crates/ui-egui/src/workspace/toolbar.rs
+msgid "Sphere"
+msgstr "구"
 
 #: crates/ui-egui/src/tutorials.rs
 msgid "Spin a profile around an axis"
@@ -7154,6 +7270,10 @@ msgstr "그런 다음 그림 아래에서 {}을(를) 다시 누르고 보내세�
 msgid "There's no sketch to draw: add one, or pick flat faces"
 msgstr "그릴 스케치가 없습니다. 추가하거나 평평한 면을 고르세요"
 
+#: crates/ui-egui/src/workspace/actions.rs
+msgid "These bodies can't be cut here; copy them instead"
+msgstr "이 바디는 여기서 잘라낼 수 없습니다. 대신 복사하세요"
+
 #: crates/kernel/src/lib.rs
 msgid "These bodies couldn't be combined. Moving one by a hair often helps."
 msgstr "이 바디들을 합치지 못했습니다. 하나를 아주 조금 옮기면 될 때가 많습니다."
@@ -7330,6 +7450,14 @@ msgstr "객체까지"
 msgid "To Split"
 msgstr "분할할 것"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "To Subtract"
+msgstr "뺄 대상"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "To Unite"
+msgstr "합칠 대상"
+
 #: crates/ui-egui/src/workspace/panels/titlebar.rs
 msgid "To model, open this project in ShapeCraft on your computer or on an iPhone Duo opened up."
 msgstr "모델링하려면 컴퓨터나 펼친 iPhone Duo의 ShapeCraft에서 이 프로젝트를 여세요."
@@ -7364,6 +7492,10 @@ msgstr "도구"
 msgid "Top"
 msgstr "위"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Top Diameter"
+msgstr "윗면 지름"
+
 #: crates/ui-egui/src/workspace/badges.rs
 #: crates/ui-egui/src/workspace/mod.rs
 #: crates/ui-egui/src/workspace/panels/context_menu.rs
@@ -7395,7 +7527,7 @@ msgstr "변환"
 
 #: crates/engine/src/cmd/model/mod.rs
 #: crates/ui-egui/src/menubar.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Translate"
 msgstr "평행 이동"
 
@@ -7564,9 +7696,14 @@ msgstr "실행 취소"
 msgid "Unfold your iPhone to keep modeling: your project is right where you left it."
 msgstr "계속하려면 iPhone을 펼치세요. 프로젝트는 그대로 있습니다."
 
+#: crates/engine/src/cmd/edit.rs
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Ungroup"
+msgstr "그룹 해제"
+
 #: crates/ui-egui/src/workspace/badges.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 #: crates/ui-egui/src/workspace/toolbar.rs
-#: crates/ui-egui/src/workspace/viewport/circular.rs
 msgid "Uniform"
 msgstr "균일"
 
@@ -7901,6 +8038,10 @@ msgstr "전체 그림"
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Why a choice? No single point of failure: if one kernel stalls, breaks or changes course, ShapeCraft carries on with the other. And no one library decides what ShapeCraft can become."
 msgstr "왜 선택하나요? 한 곳이 무너져도 멈추지 않기 위해서입니다. 한 커널이 막히거나 방향을 바꾸면 ShapeCraft는 다른 커널로 계속합니다. 어느 한 라이브러리가 ShapeCraft의 앞날을 정하지 않습니다."
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Width"
+msgstr "너비"
 
 #: crates/report/src/draft.rs
 #: crates/ui-egui/src/menubar.rs

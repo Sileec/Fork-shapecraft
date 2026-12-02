@@ -189,6 +189,10 @@ msgstr "3Dガイド点"
 msgid "3D Manufacturing Format"
 msgstr "3D Manufacturing Format"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "3D Printing"
+msgstr "3D プリント"
+
 #: crates/ui-egui/src/workspace/export.rs
 msgid "A .shapr project file; one made in another app keeps its history."
 msgstr ".shaprプロジェクトファイル。他のアプリで作ったものも履歴を保ちます。"
@@ -577,6 +581,10 @@ msgstr "GitHubにコードを要求中…"
 msgid "Auto"
 msgstr "自動"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Auto-Orientation"
+msgstr "自動向き合わせ"
+
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Auto-constraining"
 msgstr "自動拘束"
@@ -713,6 +721,10 @@ msgstr "バックアップはここでは変更できません。先にワーク
 msgid "Bakes every step so far into one. Sketches stop driving bodies, and the steps can't be edited again once the project is closed."
 msgstr "ここまでのステップを1つにまとめます。スケッチはボディを駆動しなくなり、プロジェクトを閉じるとステップは編集できません。"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Base Diameter"
+msgstr "底面の直径"
+
 #: crates/ui-egui/src/workspace/sheet_views.rs
 #: crates/ui-egui/src/workspace/toolbar.rs
 msgid "Base View"
@@ -774,6 +786,14 @@ msgstr "ボディ"
 msgid "Body Edges"
 msgstr "ボディのエッジ"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Body Set #1"
+msgstr "ボディセット 1"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Body Set #2"
+msgstr "ボディセット 2"
+
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Boolean"
 msgstr "ブーリアン"
@@ -799,6 +819,12 @@ msgstr "ビューの下"
 #: crates/ui-egui/src/workspace/step_picks.rs
 msgid "Boundary Profiles"
 msgstr "境界プロファイル"
+
+#: crates/engine/src/history.rs
+#: crates/shapr/src/lib.rs
+#: crates/ui-egui/src/backup.rs
+msgid "Box"
+msgstr "ボックス"
 
 #: crates/ui-egui/src/workspace/visual.rs
 msgid "Bright Exhibition Space"
@@ -944,6 +970,10 @@ msgstr "面取り/フィレット（F）"
 msgid "Change"
 msgstr "変更"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Change the sizes in the card or type the height. Click an empty spot or Done to finish"
+msgstr "カードでサイズを変えるか高さを入力。空いた場所か完了をクリックして終了"
+
 #: crates/ui-egui/src/tutorials.rs
 msgid "Change, up there, has wood, metal and plastic"
 msgstr "上の「変更」には木、金属、プラスチックがあります"
@@ -1062,6 +1092,10 @@ msgstr "円の注記："
 msgid "Circular Pattern"
 msgstr "円形パターン"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Class"
+msgstr "等級"
+
 #: crates/doc/src/lib.rs
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Clear"
@@ -1071,7 +1105,6 @@ msgstr "消去"
 msgid "Clear Filter"
 msgstr "フィルタを解除"
 
-#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Clearance"
 msgstr "すきま"
 
@@ -1103,6 +1136,10 @@ msgstr "面をクリック"
 #: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Click a face to start. Return finishes; Escape cancels."
 msgstr "面をクリックして始めます。Returnで終了、Escapeでキャンセル。"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Click a face, the grid or the origin to place it"
+msgstr "面、グリッド、または原点をクリックして配置"
 
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Click a line or an arc near an end to grow it to the next curve. Return keeps it; Escape takes it all back."
@@ -1350,6 +1387,12 @@ msgstr "ワークフォルダを共有するコンピュータはバックアッ
 msgid "Concentric"
 msgstr "同心"
 
+#: crates/engine/src/history.rs
+#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Cone"
+msgstr "円錐"
+
 #: crates/ui-egui/src/plugins.rs
 msgid "Connect an AI to start"
 msgstr "まずAIを接続してください"
@@ -1447,7 +1490,7 @@ msgstr "移動や軸まわりの回転で作ったコピーは元とリンクし
 
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/plugins.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Copy"
 msgstr "コピー"
 
@@ -1616,9 +1659,26 @@ msgstr "長さを指定"
 msgid "Custom Material"
 msgstr "カスタムマテリアル"
 
+#: crates/engine/src/thread.rs
+msgid "Custom: 90°, in"
+msgstr "カスタム: 90°、in"
+
+#: crates/engine/src/thread.rs
+msgid "Custom: 90°, mm"
+msgstr "カスタム: 90°、mm"
+
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Customize…"
 msgstr "カスタマイズ…"
+
+#: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Cut"
+msgstr "カット"
+
+#: crates/ui-egui/src/workspace/actions.rs
+msgid "Cut 1 item"
+msgstr "1 項目をカット"
 
 #: crates/ui-egui/src/tutorials.rs
 msgid "Cut a slice: Subtract takes one part out of another."
@@ -1627,6 +1687,12 @@ msgstr "ひと切れ切りましょう。差は部品から別の部品を取り
 #: crates/ui-egui/src/tutorials.rs
 msgid "Cut a slot for the phone to rest in."
 msgstr "スマホを置く溝を切りましょう。"
+
+#: crates/engine/src/history.rs
+#: crates/shapr/src/lib.rs
+#: crates/ui-egui/src/workspace/toolbar.rs
+msgid "Cylinder"
+msgstr "円柱"
 
 #: crates/ui-egui/src/workspace/decals.rs
 msgid "Cylindrical"
@@ -2335,6 +2401,10 @@ msgstr "隣の面まで延長"
 msgid "Extent"
 msgstr "範囲"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Extra Clearance"
+msgstr "追加クリアランス"
+
 #: crates/engine/src/history.rs
 #: crates/shapr/src/json_nodes.rs
 #: crates/shapr/src/lib.rs
@@ -2769,6 +2839,11 @@ msgstr "つまみの半分の輪郭を一周させると、つまみになりま
 msgid "Healing"
 msgstr "修復"
 
+#: crates/engine/src/history.rs
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Height"
+msgstr "高さ"
+
 #: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/workspace/panels/titlebar.rs
@@ -3191,9 +3266,21 @@ msgstr "接する面を閉じたボディにつなぎ、あとでモデリング
 msgid "Join the tray and both handles into one part."
 msgstr "トレイと両方の取っ手を1つの部品にします。"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Keep Body Set #1"
+msgstr "ボディセット 1 を保持"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Keep Body Set #2"
+msgstr "ボディセット 2 を保持"
+
 #: crates/ui-egui/src/workspace/export.rs
 msgid "Keep Curves"
 msgstr "曲線を残す"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Keep Modified Bodies"
+msgstr "変更したボディを保持"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Keep Older Versions:"
@@ -3211,6 +3298,10 @@ msgstr "元を残す:"
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Keep Sketches"
 msgstr "スケッチを残す"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Keep Subtracted Bodies"
+msgstr "差し引いたボディを保持"
 
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Keep Variables"
@@ -3471,7 +3562,6 @@ msgstr "検索中…"
 msgid "Looking…"
 msgstr "探しています…"
 
-#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Loose"
 msgstr "ゆるめ"
 
@@ -3488,6 +3578,10 @@ msgstr "低"
 #: crates/ui-egui/src/workspace/annotate.rs
 msgid "Lower Limit"
 msgstr "下限"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Machining"
+msgstr "機械加工"
 
 #: crates/ui-egui/src/plugins.rs
 msgid "Made by the service you picked, on your own account or computer."
@@ -3530,6 +3624,10 @@ msgstr "自分好みに"
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Manual"
 msgstr "手動"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Manufacturing"
+msgstr "製造方法"
 
 #: crates/ui-egui/src/setup.rs
 msgid "Match System"
@@ -3763,7 +3861,7 @@ msgstr "ポインタを動かして断面ビューの位置を決め、クリッ
 
 #: crates/shapr/src/write.rs
 #: crates/ui-egui/src/menubar.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Move/Rotate"
 msgstr "移動/回転"
 
@@ -3869,6 +3967,10 @@ msgstr "新規フォルダ"
 #: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "New Folder with Selection"
 msgstr "選択項目で新規フォルダ"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "New Group with Selection (1 Item)"
+msgstr "選択から新規グループ(1 項目)"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "New Pairing Key"
@@ -4010,7 +4112,6 @@ msgid "None yet. Add one below."
 msgstr "まだありません。下で追加します。"
 
 #: crates/dwg/src/write.rs
-#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Normal"
 msgstr "標準"
 
@@ -4424,6 +4525,7 @@ msgstr "Parasolid（バイナリ）"
 msgid "Parasolid file…"
 msgstr "Parasolidファイル…"
 
+#: crates/engine/src/cmd/model/mod.rs
 #: crates/ui-egui/src/menubar.rs
 msgid "Paste"
 msgstr "貼り付け"
@@ -4461,7 +4563,7 @@ msgstr "パターン"
 
 #: crates/engine/src/cmd/model/mod.rs
 #: crates/ui-egui/src/menubar.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Pattern - Circular"
 msgstr "パターン - 円形"
 
@@ -4914,7 +5016,12 @@ msgstr "このボタンを押すか、95と入力してReturnを押します。�
 msgid "Preview"
 msgstr "プレビュー"
 
-#: crates/ui-egui/src/workspace/step_card.rs
+#: crates/engine/src/cmd/model/mod.rs
+#: crates/ui-egui/src/workspace/start_tool.rs
+#: crates/ui-egui/src/workspace/toolbar.rs
+msgid "Primitives"
+msgstr "プリミティブ"
+
 msgid "Print Fit"
 msgstr "印刷のはめあい"
 
@@ -5862,6 +5969,10 @@ msgid "Select bodies or sketches to copy"
 msgstr "コピーするボディかスケッチを選択"
 
 #: crates/ui-egui/src/workspace/actions.rs
+msgid "Select bodies to cut"
+msgstr "カットするボディを選択"
+
+#: crates/ui-egui/src/workspace/actions.rs
 msgid "Select bodies to isolate"
 msgstr "分離するボディを選択"
 
@@ -6561,7 +6672,6 @@ msgstr "モデルにスナップ"
 msgid "Snapping Hints"
 msgstr "スナップのヒント"
 
-#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Snug"
 msgstr "きつめ"
 
@@ -6618,6 +6728,12 @@ msgstr "速度"
 #: crates/ui-egui/src/workspace/import_prefs.rs
 msgid "Speed skips every repair of the file's geometry. Bodies may come in with gaps, wrong edges or other faults that stop later modeling."
 msgstr "「速度」は形状の修復をすべて省きます。すきまや誤ったエッジなど、あとの作業を妨げる不具合が残ることがあります。"
+
+#: crates/engine/src/history.rs
+#: crates/shapr/src/lib.rs
+#: crates/ui-egui/src/workspace/toolbar.rs
+msgid "Sphere"
+msgstr "球"
 
 #: crates/ui-egui/src/tutorials.rs
 msgid "Spin a profile around an axis"
@@ -7154,6 +7270,10 @@ msgstr "次に画像の下でもう一度{}を押して送信します。"
 msgid "There's no sketch to draw: add one, or pick flat faces"
 msgstr "描くスケッチがありません。追加するか平らな面を選んでください"
 
+#: crates/ui-egui/src/workspace/actions.rs
+msgid "These bodies can't be cut here; copy them instead"
+msgstr "これらのボディはここではカットできません。代わりにコピーしてください"
+
 #: crates/kernel/src/lib.rs
 msgid "These bodies couldn't be combined. Moving one by a hair often helps."
 msgstr "これらのボディを合わせられませんでした。片方をわずかに動かすとうまくいくことがあります。"
@@ -7330,6 +7450,14 @@ msgstr "オブジェクトまで"
 msgid "To Split"
 msgstr "分割するもの"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "To Subtract"
+msgstr "差し引くもの"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "To Unite"
+msgstr "結合するもの"
+
 #: crates/ui-egui/src/workspace/panels/titlebar.rs
 msgid "To model, open this project in ShapeCraft on your computer or on an iPhone Duo opened up."
 msgstr "モデリングするには、コンピュータか開いたiPhone DuoのShapeCraftでこのプロジェクトを開きます。"
@@ -7364,6 +7492,10 @@ msgstr "ツール"
 msgid "Top"
 msgstr "上"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Top Diameter"
+msgstr "上面の直径"
+
 #: crates/ui-egui/src/workspace/badges.rs
 #: crates/ui-egui/src/workspace/mod.rs
 #: crates/ui-egui/src/workspace/panels/context_menu.rs
@@ -7395,7 +7527,7 @@ msgstr "変形"
 
 #: crates/engine/src/cmd/model/mod.rs
 #: crates/ui-egui/src/menubar.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Translate"
 msgstr "平行移動"
 
@@ -7564,9 +7696,14 @@ msgstr "元に戻す"
 msgid "Unfold your iPhone to keep modeling: your project is right where you left it."
 msgstr "iPhoneを開いて続けましょう。プロジェクトはそのままです。"
 
+#: crates/engine/src/cmd/edit.rs
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Ungroup"
+msgstr "グループ解除"
+
 #: crates/ui-egui/src/workspace/badges.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 #: crates/ui-egui/src/workspace/toolbar.rs
-#: crates/ui-egui/src/workspace/viewport/circular.rs
 msgid "Uniform"
 msgstr "均一"
 
@@ -7901,6 +8038,10 @@ msgstr "画像全体"
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Why a choice? No single point of failure: if one kernel stalls, breaks or changes course, ShapeCraft carries on with the other. And no one library decides what ShapeCraft can become."
 msgstr "なぜ選べるのか？ 一点で止まらないためです。片方が止まっても方向を変えても、ShapeCraftはもう片方で続きます。一つのライブラリがShapeCraftの将来を決めることもありません。"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Width"
+msgstr "幅"
 
 #: crates/report/src/draft.rs
 #: crates/ui-egui/src/menubar.rs

@@ -189,6 +189,10 @@ msgstr "3D 引导点"
 msgid "3D Manufacturing Format"
 msgstr "3D Manufacturing Format"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "3D Printing"
+msgstr "3D 打印"
+
 #: crates/ui-egui/src/workspace/export.rs
 msgid "A .shapr project file; one made in another app keeps its history."
 msgstr ".shapr 项目文件；在其他应用中制作的会保留历史记录。"
@@ -577,6 +581,10 @@ msgstr "正在向 GitHub 请求代码…"
 msgid "Auto"
 msgstr "自动"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Auto-Orientation"
+msgstr "自动定向"
+
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Auto-constraining"
 msgstr "自动约束"
@@ -713,6 +721,10 @@ msgstr "备份不能在这里更改：请先恢复到工作文件夹"
 msgid "Bakes every step so far into one. Sketches stop driving bodies, and the steps can't be edited again once the project is closed."
 msgstr "把目前的所有步骤合并为一个。草图不再驱动实体，项目关闭后这些步骤无法再编辑。"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Base Diameter"
+msgstr "底面直径"
+
 #: crates/ui-egui/src/workspace/sheet_views.rs
 #: crates/ui-egui/src/workspace/toolbar.rs
 msgid "Base View"
@@ -774,6 +786,14 @@ msgstr "实体"
 msgid "Body Edges"
 msgstr "实体棱边"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Body Set #1"
+msgstr "实体集 1"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Body Set #2"
+msgstr "实体集 2"
+
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Boolean"
 msgstr "布尔"
@@ -799,6 +819,12 @@ msgstr "视图底部"
 #: crates/ui-egui/src/workspace/step_picks.rs
 msgid "Boundary Profiles"
 msgstr "边界轮廓"
+
+#: crates/engine/src/history.rs
+#: crates/shapr/src/lib.rs
+#: crates/ui-egui/src/backup.rs
+msgid "Box"
+msgstr "长方体"
 
 #: crates/ui-egui/src/workspace/visual.rs
 msgid "Bright Exhibition Space"
@@ -944,6 +970,10 @@ msgstr "倒角/圆角（F）"
 msgid "Change"
 msgstr "更改"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Change the sizes in the card or type the height. Click an empty spot or Done to finish"
+msgstr "在卡片中更改尺寸或输入高度。单击空白处或“完成”结束"
+
 #: crates/ui-egui/src/tutorials.rs
 msgid "Change, up there, has wood, metal and plastic"
 msgstr "上方的“更改”里有木材、金属和塑料"
@@ -1062,6 +1092,10 @@ msgstr "圆的标注："
 msgid "Circular Pattern"
 msgstr "圆形阵列"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Class"
+msgstr "等级"
+
 #: crates/doc/src/lib.rs
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Clear"
@@ -1071,7 +1105,6 @@ msgstr "清除"
 msgid "Clear Filter"
 msgstr "清除筛选"
 
-#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Clearance"
 msgstr "间隙"
 
@@ -1103,6 +1136,10 @@ msgstr "点击一个面"
 #: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Click a face to start. Return finishes; Escape cancels."
 msgstr "点击一个面开始。回车键完成；Escape 取消。"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Click a face, the grid or the origin to place it"
+msgstr "单击面、网格或原点以放置"
 
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Click a line or an arc near an end to grow it to the next curve. Return keeps it; Escape takes it all back."
@@ -1350,6 +1387,12 @@ msgstr "共享工作文件夹的电脑也共享一份备份。"
 msgid "Concentric"
 msgstr "同心"
 
+#: crates/engine/src/history.rs
+#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Cone"
+msgstr "圆锥"
+
 #: crates/ui-egui/src/plugins.rs
 msgid "Connect an AI to start"
 msgstr "先连接一个 AI"
@@ -1447,7 +1490,7 @@ msgstr "用移动或绕轴旋转做的副本可以保持与原件链接，也可
 
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/plugins.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Copy"
 msgstr "复制"
 
@@ -1616,9 +1659,26 @@ msgstr "自定义长度"
 msgid "Custom Material"
 msgstr "自定义材质"
 
+#: crates/engine/src/thread.rs
+msgid "Custom: 90°, in"
+msgstr "自定义: 90°, in"
+
+#: crates/engine/src/thread.rs
+msgid "Custom: 90°, mm"
+msgstr "自定义: 90°, mm"
+
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Customize…"
 msgstr "自定义…"
+
+#: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Cut"
+msgstr "剪切"
+
+#: crates/ui-egui/src/workspace/actions.rs
+msgid "Cut 1 item"
+msgstr "已剪切 1 项"
 
 #: crates/ui-egui/src/tutorials.rs
 msgid "Cut a slice: Subtract takes one part out of another."
@@ -1627,6 +1687,12 @@ msgstr "切一块下来：“减去”从一个零件中去掉另一个。"
 #: crates/ui-egui/src/tutorials.rs
 msgid "Cut a slot for the phone to rest in."
 msgstr "切一道放手机的槽。"
+
+#: crates/engine/src/history.rs
+#: crates/shapr/src/lib.rs
+#: crates/ui-egui/src/workspace/toolbar.rs
+msgid "Cylinder"
+msgstr "圆柱"
 
 #: crates/ui-egui/src/workspace/decals.rs
 msgid "Cylindrical"
@@ -2335,6 +2401,10 @@ msgstr "延伸到相邻面"
 msgid "Extent"
 msgstr "范围"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Extra Clearance"
+msgstr "额外间隙"
+
 #: crates/engine/src/history.rs
 #: crates/shapr/src/json_nodes.rs
 #: crates/shapr/src/lib.rs
@@ -2769,6 +2839,11 @@ msgstr "半个拉手的轮廓转一整圈，就是拉手。"
 msgid "Healing"
 msgstr "修复"
 
+#: crates/engine/src/history.rs
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Height"
+msgstr "高度"
+
 #: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/workspace/panels/titlebar.rs
@@ -3191,9 +3266,21 @@ msgstr "把相接的面连成封闭实体，以便之后建模。"
 msgid "Join the tray and both handles into one part."
 msgstr "把托盘和两个把手合成一个零件。"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Keep Body Set #1"
+msgstr "保留实体集 1"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Keep Body Set #2"
+msgstr "保留实体集 2"
+
 #: crates/ui-egui/src/workspace/export.rs
 msgid "Keep Curves"
 msgstr "保留曲线"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Keep Modified Bodies"
+msgstr "保留修改的实体"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Keep Older Versions:"
@@ -3211,6 +3298,10 @@ msgstr "保留原件："
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Keep Sketches"
 msgstr "保留草图"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Keep Subtracted Bodies"
+msgstr "保留减去的实体"
 
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Keep Variables"
@@ -3471,7 +3562,6 @@ msgstr "正在查找…"
 msgid "Looking…"
 msgstr "正在查找…"
 
-#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Loose"
 msgstr "松"
 
@@ -3488,6 +3578,10 @@ msgstr "低"
 #: crates/ui-egui/src/workspace/annotate.rs
 msgid "Lower Limit"
 msgstr "下限"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Machining"
+msgstr "机加工"
 
 #: crates/ui-egui/src/plugins.rs
 msgid "Made by the service you picked, on your own account or computer."
@@ -3530,6 +3624,10 @@ msgstr "宾至如归"
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Manual"
 msgstr "手动"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Manufacturing"
+msgstr "制造方式"
 
 #: crates/ui-egui/src/setup.rs
 msgid "Match System"
@@ -3763,7 +3861,7 @@ msgstr "移动指针放置剖视图，然后点击"
 
 #: crates/shapr/src/write.rs
 #: crates/ui-egui/src/menubar.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Move/Rotate"
 msgstr "移动/旋转"
 
@@ -3869,6 +3967,10 @@ msgstr "新建文件夹"
 #: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "New Folder with Selection"
 msgstr "用所选内容新建文件夹"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "New Group with Selection (1 Item)"
+msgstr "用所选项新建组(1 项)"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "New Pairing Key"
@@ -4010,7 +4112,6 @@ msgid "None yet. Add one below."
 msgstr "还没有。在下方添加一个。"
 
 #: crates/dwg/src/write.rs
-#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Normal"
 msgstr "标准"
 
@@ -4424,6 +4525,7 @@ msgstr "Parasolid（二进制）"
 msgid "Parasolid file…"
 msgstr "Parasolid 文件…"
 
+#: crates/engine/src/cmd/model/mod.rs
 #: crates/ui-egui/src/menubar.rs
 msgid "Paste"
 msgstr "粘贴"
@@ -4461,7 +4563,7 @@ msgstr "阵列"
 
 #: crates/engine/src/cmd/model/mod.rs
 #: crates/ui-egui/src/menubar.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Pattern - Circular"
 msgstr "阵列 - 圆形"
 
@@ -4914,7 +5016,12 @@ msgstr "按这个按钮，或输入 95 再按回车键：数字在每个工具�
 msgid "Preview"
 msgstr "预览"
 
-#: crates/ui-egui/src/workspace/step_card.rs
+#: crates/engine/src/cmd/model/mod.rs
+#: crates/ui-egui/src/workspace/start_tool.rs
+#: crates/ui-egui/src/workspace/toolbar.rs
+msgid "Primitives"
+msgstr "基本体"
+
 msgid "Print Fit"
 msgstr "打印配合"
 
@@ -5862,6 +5969,10 @@ msgid "Select bodies or sketches to copy"
 msgstr "选择要复制的实体或草图"
 
 #: crates/ui-egui/src/workspace/actions.rs
+msgid "Select bodies to cut"
+msgstr "选择要剪切的实体"
+
+#: crates/ui-egui/src/workspace/actions.rs
 msgid "Select bodies to isolate"
 msgstr "选择要隔离的实体"
 
@@ -6561,7 +6672,6 @@ msgstr "捕捉到模型"
 msgid "Snapping Hints"
 msgstr "捕捉提示"
 
-#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Snug"
 msgstr "紧"
 
@@ -6618,6 +6728,12 @@ msgstr "速度"
 #: crates/ui-egui/src/workspace/import_prefs.rs
 msgid "Speed skips every repair of the file's geometry. Bodies may come in with gaps, wrong edges or other faults that stop later modeling."
 msgstr "“速度”会跳过所有几何修复。实体可能带有缝隙、错误棱边或其他妨碍后续建模的缺陷。"
+
+#: crates/engine/src/history.rs
+#: crates/shapr/src/lib.rs
+#: crates/ui-egui/src/workspace/toolbar.rs
+msgid "Sphere"
+msgstr "球体"
 
 #: crates/ui-egui/src/tutorials.rs
 msgid "Spin a profile around an axis"
@@ -7154,6 +7270,10 @@ msgstr "然后在图片下方再按一次 {} 并发送。"
 msgid "There's no sketch to draw: add one, or pick flat faces"
 msgstr "没有可绘制的草图：添加一个，或选择平的面"
 
+#: crates/ui-egui/src/workspace/actions.rs
+msgid "These bodies can't be cut here; copy them instead"
+msgstr "这些实体无法在此剪切；请改为复制"
+
 #: crates/kernel/src/lib.rs
 msgid "These bodies couldn't be combined. Moving one by a hair often helps."
 msgstr "无法合并这些实体。把其中一个稍微移动一点往往就行。"
@@ -7330,6 +7450,14 @@ msgstr "到对象"
 msgid "To Split"
 msgstr "要分割的"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "To Subtract"
+msgstr "要减去"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "To Unite"
+msgstr "要合并"
+
 #: crates/ui-egui/src/workspace/panels/titlebar.rs
 msgid "To model, open this project in ShapeCraft on your computer or on an iPhone Duo opened up."
 msgstr "要建模，请在电脑或展开的 iPhone Duo 上用 ShapeCraft 打开此项目。"
@@ -7364,6 +7492,10 @@ msgstr "工具"
 msgid "Top"
 msgstr "上"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Top Diameter"
+msgstr "顶面直径"
+
 #: crates/ui-egui/src/workspace/badges.rs
 #: crates/ui-egui/src/workspace/mod.rs
 #: crates/ui-egui/src/workspace/panels/context_menu.rs
@@ -7395,7 +7527,7 @@ msgstr "变换"
 
 #: crates/engine/src/cmd/model/mod.rs
 #: crates/ui-egui/src/menubar.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 msgid "Translate"
 msgstr "平移"
 
@@ -7564,9 +7696,14 @@ msgstr "撤销"
 msgid "Unfold your iPhone to keep modeling: your project is right where you left it."
 msgstr "展开 iPhone 继续建模：项目还在你离开的地方。"
 
+#: crates/engine/src/cmd/edit.rs
+#: crates/ui-egui/src/workspace/history.rs
+msgid "Ungroup"
+msgstr "取消编组"
+
 #: crates/ui-egui/src/workspace/badges.rs
+#: crates/ui-egui/src/workspace/step_card.rs
 #: crates/ui-egui/src/workspace/toolbar.rs
-#: crates/ui-egui/src/workspace/viewport/circular.rs
 msgid "Uniform"
 msgstr "均匀"
 
@@ -7901,6 +8038,10 @@ msgstr "整张图片"
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Why a choice? No single point of failure: if one kernel stalls, breaks or changes course, ShapeCraft carries on with the other. And no one library decides what ShapeCraft can become."
 msgstr "为什么可以选？没有单点故障：如果一个内核停滞或改变方向，ShapeCraft 会用另一个继续。也没有哪个库能独自决定 ShapeCraft 的未来。"
+
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Width"
+msgstr "宽度"
 
 #: crates/report/src/draft.rs
 #: crates/ui-egui/src/menubar.rs
