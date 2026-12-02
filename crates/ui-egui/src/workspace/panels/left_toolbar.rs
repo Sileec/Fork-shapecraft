@@ -86,8 +86,7 @@ fn context_tools(ws: &Workspace) -> (Vec<ToolDef>, Option<String>) {
     if open_mesh {
         v.retain(|d| !matches!(d.label, "Union" | "Subtract" | "Intersect"));
     }
-    // Bodies that don't overlap at all: the reference leaves out Subtract and Intersect, Union stays (26.220, session
-    // 128, two apart). Judged by their boxes, so bodies that only might overlap keep both.
+    // Bodies that don't overlap at all: Subtract and Intersect are left out, Union stays. Judged by their boxes, so bodies that only might overlap keep both.
     if !open_mesh && !bodies_overlap(ws) {
         v.retain(|d| !matches!(d.label, "Subtract" | "Intersect"));
     }

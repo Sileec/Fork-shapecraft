@@ -46,7 +46,7 @@ pub struct HistoryUi {
     pub hovered: Option<(usize, f64)>,
     /// What the hovered step took away, worked out once per step and model: (step, revision, pieces).
     pub(crate) removed: Option<(usize, u64, StepLook)>,
-    /// History groups shown open (a new group starts closed, as observed).
+    /// History groups shown open (a new group starts closed).
     pub open_groups: std::collections::BTreeSet<u32>,
     /// Steps picked with ⌘/⇧-click, for New Group with Selection.
     pub picked: std::collections::BTreeSet<usize>,
@@ -272,7 +272,7 @@ fn bp_row() -> Color32 {
 fn bp_grip() -> Color32 {
     theme::c(0xababac)
 }
-/// 26.220 (session 128, measured at 1:1): a slim bar 14 pt tall, 10 pt in from both sides, #454548, a 12×4 grip
+/// A slim bar 14 pt tall, 10 pt in from both sides, #454548, a 12×4 grip
 /// in the icon column; it always closes the list (dragged up from there it becomes a breakpoint).
 const BP_H: f32 = 14.0;
 /// The red panel of a failing step (s14-010).
@@ -328,7 +328,7 @@ fn clear_filter(ws: &mut Workspace) {
     ws.history.cleared = Some(ws.session.selection.clone());
 }
 
-/// 26.220 rows (session 128): 24.5 pt apart, no lines between them, the icon centred 44.5 pt in (a disclosure
+/// Rows 24.5 pt apart, no lines between them, the icon centred 44.5 pt in (a disclosure
 /// column for groups sits left of it) and the name from 60 pt.
 const ROW_H: f32 = 24.0;
 const ROW_PITCH: f32 = 24.5;
@@ -468,7 +468,7 @@ fn extrude_result(step: &HistoryStep) -> &'static str {
 pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     super::panels::panel(ui, r, ws.glass());
     let p = ui.painter().clone();
-    // 26.220 (session 128, measured): one panel colour, no header band; the title 10 pt in.
+    // One panel colour, no header band; the title 10 pt in.
     let title = p.text(
         pos2(r.left() + 10.0, r.top() + 18.5),
         Align2::LEFT_CENTER,
@@ -581,7 +581,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         p.text(r.center(), Align2::CENTER_CENTER, crate::i18n::tr("No matching steps"), theme::strong(12.0), Tokens::text_dim());
         return;
     }
-    // An empty History shows only the bar that ends the list (26.220, session 128).
+    // An empty History shows only the bar that ends the list.
     let units = ws.session.doc.units;
     let mut y = r.top() + 81.0 - ROW_H / 2.0;
     let left = r.left() + 10.0;
@@ -590,7 +590,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     let filter = shown.as_ref().and_then(|(_, keep)| keep.clone());
     divider(&p, if shown.is_some() { 98.5 } else { 66.5 });
     if let Some((kind, _)) = shown {
-        // The filter's row, above the rule (26.220, measured): #2a3554 in a #38415c edge, a blue filter badge, the
+        // The filter's row, above the rule: #2a3554 in a #38415c edge, a blue filter badge, the
         // title, and Clear on the right.
         let bar = Rect::from_min_size(pos2(left, r.top() + 66.0), vec2(right - left, 24.0));
         p.rect_filled(bar, radius(6), theme::c(0x2a3554));
@@ -643,7 +643,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     }
     let mut hidden = 0usize;
     // A run of steps the filter hides shows as its count, small and dim, where it was.
-    // A run of steps the filter hides: its count in the icon column on a dotted rule (26.220, measured).
+    // A run of steps the filter hides: its count in the icon column on a dotted rule.
     let hidden_run = |n: &mut usize, y: &mut f32| {
         if *n > 0 {
             let cy = *y + 7.5;
@@ -682,7 +682,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
             y += ROW_PITCH;
             continue;
         }
-        // A group's row before its first step (26.220, session 128): a chevron at the far left, a folder and the name;
+        // A group's row before its first step: a chevron at the far left, a folder and the name;
         // its steps follow 16 pt further in while it's open.
         if let Some(g) = step.group.clone() {
             if !groups_seen.contains(&g.id) {
@@ -700,7 +700,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
                     if gopen { Icon::ChevronDown } else { Icon::ChevronRight },
                     Tokens::text_dim(),
                 );
-                // A filled folder, as the reference draws a group's.
+                // A filled folder.
                 let fc = pos2(r.left() + ICON_X, row.center().y);
                 let fill = if ink == Tokens::text_strong() { theme::c(0xb4b3b4) } else { ink };
                 p.rect_filled(Rect::from_min_max(fc + vec2(-8.0, -6.0), fc + vec2(-1.0, -2.0)), radius(2), fill);
@@ -811,7 +811,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         } else if lit || ws.history.picked.contains(&i) {
             p.rect_filled(row, radius(6), theme::c(0x58575d));
         } else if hover_lit > 0.0 {
-            // 26.220: #343334 under the pointer (session 128).
+            // #343334 under the pointer.
             p.rect_filled(row, radius(6), theme::c(0x343334).gamma_multiply(hover_lit));
         }
         icons::paint(
@@ -872,7 +872,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         }
         let dots = pos2(r.right() - 46.0, row.center().y);
         let menu_open = ws.history.menu.is_some_and(|(s, _)| s == i);
-        // 26.220 shows no ⋯ on a hovered row (right-click opens the menu); an opened step keeps ours.
+        // No ⋯ on a hovered row (right-click opens the menu); an opened step keeps ours.
         if open || menu_open {
             p.circle_filled(dots, 6.5, if menu_open { Tokens::text() } else { Tokens::text_dim() });
             for dx in [-3.0, 0.0, 3.0] {
@@ -1081,7 +1081,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     }
     hidden_run(&mut hidden, &mut y);
     gaps.push((y - 1.0, plain(all_count)));
-    // The bar that closes the list (26.220): there even with nothing in History, dragged up it becomes a breakpoint.
+    // The bar that closes the list: there even with nothing in History, dragged up it becomes a breakpoint.
     if !steps.iter().any(|(_, h)| h.kind == BREAKPOINT) && y <= r.bottom() - ROW_H && !ws.history.bp_drag {
         let row = Rect::from_min_size(pos2(r.left() + 10.0, y + (ROW_H - BP_H) / 2.0), vec2(r.width() - 20.0, BP_H));
         breakpoint_row(ws, ui, &p, row, None);
@@ -1146,7 +1146,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
             _ => {}
         }
     }
-    // A group's menu (the reference's has a step's entries); Ungroup is ours, since steps can't be dragged out yet.
+    // A group's menu (a step's entries); Ungroup too, since steps can't be dragged out yet.
     if let Some((gid, at)) = ws.history.group_menu {
         let all = ws.session.all_steps();
         let members: Vec<usize> =
@@ -1206,7 +1206,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
 }
 
 /// The breakpoint's bar: a grip in the icon column to drag it by; `None` is the bar that ends the list (no breakpoint
-/// yet). A breakpoint's bar shows ⓧ while hovered to take it away (the reference has only the drag).
+/// yet). A breakpoint's bar shows ⓧ while hovered to take it away.
 fn breakpoint_row(ws: &mut Workspace, ui: &mut Ui, p: &egui::Painter, row: Rect, index: Option<usize>) {
     p.rect_filled(row, radius(5), bp_row());
     let grip = Rect::from_center_size(pos2(row.left() + ICON_X - 10.0, row.center().y), vec2(12.0, 4.0));

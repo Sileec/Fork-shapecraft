@@ -20,7 +20,7 @@ pub(super) const LIGHT: &[(u32, u32)] = &[
     (0x252424, 0xe4e2e2),
     (0x252525, 0xeae9ea),
     (0x262525, 0xe1e0e0),
-    // 26.220's panel (session 128): the light panel it had as 0x252424.
+    // The panel: the light panel it had as 0x252424.
     (0x292829, 0xe4e2e2),
     (0x2b2b2d, 0xe6e5ea),
     (0x2c2b2d, 0xf0efef),

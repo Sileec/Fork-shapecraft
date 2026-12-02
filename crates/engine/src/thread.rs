@@ -15,7 +15,7 @@ pub enum Standard {
     Iso,
     Ansi,
     Acme,
-    /// 3D printing's 90° profiles (26.220: "Custom: 90°, mm" on the metric sizes, "Custom: 90°, in" on the inch
+    /// 3D printing's 90° profiles ("Custom: 90°, mm" on the metric sizes, "Custom: 90°, in" on the inch
     /// ones): flanks at 45°, which print without supports.
     Custom90Mm,
     Custom90In,

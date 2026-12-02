@@ -263,7 +263,7 @@ impl Session {
         }
         // A copy that isn't linked keeps its own geometry: its own kind of step (26.200's "Unlinked Copy").
         let (id, feat) = if params.get("frozen").is_some() { ("unlinked_copy", feature("unlinked_copy")) } else { (id, feat) };
-        // Primitives are named for their shape ("Box 01", "Sphere 01"), as in the reference.
+        // Primitives are named for their shape ("Box 01", "Sphere 01").
         let shape_name = (id == "primitive").then(|| match params.get("kind").and_then(Value::as_str) {
             Some("sphere") => "Sphere",
             Some("cone") => "Cone",
@@ -430,7 +430,7 @@ impl Session {
         Ok(())
     }
 
-    /// Deletes a group with its steps (as the reference's group Delete does) and rebuilds the model without them.
+    /// Deletes a group with its steps and rebuilds the model without them.
     pub(crate) fn delete_group(&mut self, id: u32) -> Result<()> {
         self.check_not_editing_past()?;
         self.group_members(id)?;

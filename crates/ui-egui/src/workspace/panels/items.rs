@@ -48,7 +48,7 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
         icons::paint(&p, Rect::from_center_size(chev + vec2(0.0, 3.5), vec2(9.0, 9.0)), Icon::ChevronDown, Tokens::text_strong());
         (Rect::from_min_size(pos2(r.left() + 10.0, hit.bottom() - 24.0), vec2(r.width() - 20.0, 24.0)), resp)
     } else {
-        // 26.220 (session 128, measured 1:1): grey title 10 pt in, as History's.
+        // A grey title 10 pt in, as History's.
         p.text(
             pos2(r.left() + 10.0, r.top() + 18.5),
             Align2::LEFT_CENTER,

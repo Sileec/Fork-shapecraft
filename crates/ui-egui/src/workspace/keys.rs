@@ -285,7 +285,7 @@ impl Workspace {
                     let _ = self.run("suppress_step", json!({ "step": i }));
                 }
             }
-            // Preferences ▸ History (#118): ⌘⌫ deletes the open step (off by default; the reference's ⌘⌫ does nothing).
+            // Preferences ▸ History (#118): ⌘⌫ deletes the open step (off by default).
             Key::Backspace | Key::Delete
                 if cmd && self.settings.delete_step_key && matches!(self.tool, Tool::Idle) && self.history.open.is_some() =>
             {
@@ -294,7 +294,7 @@ impl Workspace {
                 }
             }
             Key::Backspace | Key::Delete => self.delete_selection(),
-            // Preferences ▸ Move/Rotate (#51): arrow keys nudge (off by default, as the reference).
+            // Preferences ▸ Move/Rotate (#51): arrow keys nudge (off by default).
             Key::ArrowLeft | Key::ArrowRight | Key::ArrowUp | Key::ArrowDown
                 if !cmd && !typing && self.settings.arrow_nudge && matches!(self.tool, Tool::Move(_)) =>
             {

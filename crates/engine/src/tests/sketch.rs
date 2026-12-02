@@ -962,7 +962,7 @@ fn horizontal_on_a_joined_line_keeps_its_corners() {
 
 #[test]
 fn a_tangent_line_ends_where_it_touches_the_circle() {
-    // #120 (and the reference): the line's nearer end is the touching point, so its length follows the circle.
+    // #120: the line's nearer end is the touching point, so its length follows the circle.
     use glam::DVec2;
     use shapecraft_doc::SketchEntity as E;
     let mut s = session();

@@ -79,7 +79,7 @@ pub enum ToolKind {
     WrapEmboss,
     /// Thread: a screw thread on a cylindrical face.
     Thread,
-    /// Tools ▸ Primitives (26.220): Box, Sphere, Cone or Cylinder at a clicked point.
+    /// Tools ▸ Primitives: Box, Sphere, Cone or Cylinder at a clicked point.
     Primitive,
     Fill,
 }
@@ -881,7 +881,7 @@ pub fn chip_full(ui: &Ui, anchor: Pos2, def: &ToolDef, sub_text: Option<&str>, l
     let h = Tokens::CHIP_H * menu_chip_scale();
     let min = if left_side { pos2(anchor.x - w, anchor.y - h / 2.0) } else { pos2(anchor.x, anchor.y - h / 2.0) };
     let rect = Rect::from_min_size(min, vec2(w, h));
-    // 26.210/26.220 (session 128, measured): labels are bare text; only the hovered one gets a plate, #303032 with
+    // Labels are bare text; only the hovered one gets a plate, #303032 with
     // no outline, as tall as its button.
     if hot {
         painter.rect_filled(rect, radius(Tokens::CHIP_RADIUS + 2), theme::c(0x303032));

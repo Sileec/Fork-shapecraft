@@ -681,7 +681,7 @@ impl Workspace {
             return;
         }
         match self.tool.clone() {
-            // Primitives (26.220): the first click places it, on a face (its up the face's normal there), else on the
+            // Primitives: the first click places it, on a face (its up the face's normal there), else on the
             // grid (world Z up, snapped to whole millimetres); a click on nothing once placed finishes it.
             Tool::Primitive(mut t) => {
                 if t.at.is_some() {
@@ -722,7 +722,7 @@ impl Workspace {
                     {
                         t.applied = Some(params);
                         self.tool = Tool::Primitive(t);
-                        // Its card comes up with the sizes (the reference has arrows on the canvas too).
+                        // Its card comes up with the sizes.
                         self.options_menu = Some(self.viewport_rect.left_top());
                     }
                 }

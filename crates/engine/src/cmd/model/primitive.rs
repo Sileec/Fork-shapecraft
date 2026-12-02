@@ -1,4 +1,4 @@
-//! Tools ▸ Primitives (26.220): Box, Sphere, Cone and Cylinder made at a point without a sketch. The point's
+//! Tools ▸ Primitives: Box, Sphere, Cone and Cylinder made at a point without a sketch. The point's
 //! direction (a face's outward normal, else world Z) is the shape's up; height may be negative (it then goes the other
 //! way from the base). Result: a new body by default, or united with, cut from or intersected with bodies.
 
@@ -110,7 +110,7 @@ pub(super) fn primitive(s: &mut Session, p: &Params) -> Result<Value> {
         }
         other => return Err(EngineError::BadParams(format!("kind is box, sphere, cone or cylinder, not {other:?}"))),
     };
-    // The reference's default is a new body even where it overlaps others.
+    // The default is a new body even where it overlaps others.
     let op = result_param(p)?.flatten();
     let id = match op {
         None => add_body(s, shape)?,

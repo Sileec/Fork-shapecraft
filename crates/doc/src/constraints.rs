@@ -483,7 +483,7 @@ pub fn residuals(es: &[SketchEntity], c: &Constraint) -> Option<Vec<f64>> {
             vec![p.x - q.x, p.y - q.y]
         }
         Constraint::Tangent { a, b, inside } => match (segment_of(es, a), curve_of(es, b)) {
-            // The line touches the circle at its own end (the one nearer the touching point), as in the reference:
+            // The line touches the circle at its own end (the one nearer the touching point):
             // its length follows the circle (#120).
             (Some(s), Some((c, r))) => {
                 // Second residual: the end is the foot of the perpendicular from the center (well conditioned,

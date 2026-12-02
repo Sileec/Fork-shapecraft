@@ -20,7 +20,7 @@ impl Workspace {
         let wpp = self.camera.world_per_pixel(self.size().y);
         let axes = frame.axes.map(|ax| ax * self.toward_viewer(ax));
         // A turning arc or plane tab whose plane is seen edge-on (its axis lies across the view, as for X and Y
-        // looking straight down from Top) folds onto the arrows: the reference leaves it out (#51).
+        // looking straight down from Top) folds onto the arrows, so it's left out (#51).
         let back = self.camera.back();
         let face_on = |a: usize| frame.axes[a].normalize_or_zero().dot(back).abs() > EDGE_ON;
         let mut out = Vec::new();

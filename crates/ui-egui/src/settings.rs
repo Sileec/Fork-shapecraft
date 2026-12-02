@@ -54,9 +54,9 @@ pub struct Settings {
     /// Off by default.
     #[serde(default)]
     pub thick_lines: bool,
-    /// Preferences ▸ History (#118): ⌘⌫ (Ctrl+Backspace) deletes the step whose card is open. Off: as the reference.
+    /// Preferences ▸ History (#118): ⌘⌫ (Ctrl+Backspace) deletes the step whose card is open. Off by default.
     pub delete_step_key: bool,
-    /// Preferences ▸ Move/Rotate (#51): arrow keys nudge what Move holds, 1 mm or 1° (⇧ 10). Off: as the reference.
+    /// Preferences ▸ Move/Rotate (#51): arrow keys nudge what Move holds, 1 mm or 1° (⇧ 10). Off by default.
     pub arrow_nudge: bool,
     /// Points on this screen per real millimetre, from View ▸ Calibrate Actual Size (0 = not calibrated yet).
     pub screen_points_per_mm: f64,

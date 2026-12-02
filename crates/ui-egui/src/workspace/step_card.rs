@@ -78,7 +78,7 @@ enum Source {
     Feature(&'static str),
     /// Shell, running: the faces to open, Thickness, Corner Type.
     Shell(Box<super::tools::ShellTool>),
-    /// A running tool whose ≡ held a short options list before 26.220 made it a card (Union, Subtract, Intersect,
+    /// A running tool whose ≡ held a short options list before it became a card (Union, Subtract, Intersect,
     /// Move/Rotate, Mirror, Translate, Pattern - Circular): its picks and switches ([`options_card`]).
     Options,
     /// Tools ▸ Primitives, placed: its sizes and Result.
@@ -144,7 +144,7 @@ fn feature_rows(kind: &str, counts: &[usize], get: &dyn Fn(&str) -> Option<Value
 }
 
 /// A pick row with nothing in it says what to pick.
-/// The card of a running tool that 26.220 shows as a card instead of an options list (session 128, observed: Union
+/// The card of a running tool that shows a card instead of an options list (Union
 /// "To Unite" + Keep Originals; Subtract "Subtract From", "To Subtract", Keep Modified Bodies, Keep Subtracted Bodies;
 /// Intersect Body Set #1/#2 and Keep each; Move/Rotate Auto-Orientation). Mirror, Translate and Pattern - Circular carry
 /// the switch their options list had. `None` for other tools.
@@ -257,7 +257,7 @@ fn thread_rows(t: &Thread) -> Vec<Row> {
         rows.push(Row::Number("Length", "length", FieldKind::Length, t.length, None));
         rows.push(Row::Switch("Flip Start Side", "flip", t.flip));
     }
-    // 26.220: Manufacturing decides the profiles on offer and the fit (Extra Clearance or a Class).
+    // Manufacturing decides the profiles on offer and the fit (Extra Clearance or a Class).
     rows.push(Row::Choice("Manufacturing", "manufacturing", if t.machining { "Machining" } else { "3D Printing" }, MANUFACTURING));
     let profiles: &[Standard] = if t.machining { &Standard::MACHINING } else { &Standard::ALL };
     rows.push(Row::List(
