@@ -1404,3 +1404,61 @@ fn a_primitive_step_edits_from_history() {
     let v = s.kernel.mass_props(&s.doc.bodies[0].shape).unwrap().volume;
     assert!((v - std::f64::consts::PI * 25.0 * 20.0).abs() < 1e-3, "{v}");
 }
+
+#[test]
+fn extrude_to_object_across_a_tray() {
+    // #115: an open tray (100×80×40, an 80×60×35 pocket), a rod from the inner back wall to the outer front face
+    // and one from the front face to the inner back wall, with every Result.
+    let tray = || {
+        let mut s = session();
+        s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+        s.execute("rectangle", &json!({"corner": [0, 0], "opposite": [100, 80]})).unwrap();
+        s.execute("extrude", &json!({"sketch": 1, "region": 0, "distance": 40})).unwrap();
+        s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+        s.execute("rectangle", &json!({"corner": [10, 10], "opposite": [90, 70]})).unwrap();
+        let sk = s.active_sketch.unwrap();
+        s.execute("extrude", &json!({"sketch": sk.0, "region": 0, "distance": 35, "start_offset": 5, "result": "subtract"})).unwrap();
+        assert_eq!(s.doc.bodies.len(), 1);
+        s
+    };
+    let face_at = |s: &mut crate::Session, n: [f64; 3], y: f64| -> u64 {
+        let v = s.execute("inspect", &json!({})).unwrap().value;
+        let fs = v["bodies"][0]["faces"].as_array().unwrap().clone();
+        let body = s.doc.bodies[0].shape.clone();
+        fs.iter()
+            .find(|f| {
+                let id = f["face"].as_u64().unwrap() as u32;
+                let pl = s.kernel.face_plane(&body, id).unwrap();
+                pl.is_some_and(|pl| pl.normal.distance(glam::DVec3::from(n)) < 1e-6 && (pl.origin.y - y).abs() < 1e-6)
+            })
+            .unwrap()["face"]
+            .as_u64()
+            .unwrap()
+    };
+    for (from_y, from_n, to_y, to_n) in [(70.0, [0.0, -1.0, 0.0], 0.0, [0.0, -1.0, 0.0]), (0.0, [0.0, -1.0, 0.0], 70.0, [0.0, -1.0, 0.0])] {
+        for result in ["auto", "new", "union", "subtract", "intersect"] {
+            let mut s = tray();
+            let body = s.doc.bodies[0].id;
+            let f = face_at(&mut s, from_n, from_y);
+            let t = face_at(&mut s, to_n, to_y);
+            s.execute("sketch", &json!({"body": body.0, "face": f})).unwrap();
+            s.execute("circle", &json!({"center": [0, 0], "radius": 5})).unwrap();
+            let sk = s.active_sketch.unwrap();
+            let small = s.doc.sketch(sk).unwrap().regions().iter().find(|r| r.area < 100.0).map(|r| r.index).unwrap();
+            s.execute(
+                "extrude",
+                &json!({"sketch": sk.0, "region": small, "extent": "to_object", "to": {"body": body.0, "face": t}, "result": result}),
+            )
+            .unwrap();
+            // A 70 mm rod: 60 of it across the pocket, 10 through the front wall.
+            let rod = std::f64::consts::PI * 25.0;
+            let want = match (result, from_y > 0.0) {
+                ("new", _) => 152_000.0 + 70.0 * rod,
+                ("union", _) | ("auto", true) => 152_000.0 + 60.0 * rod,
+                ("subtract", _) | ("auto", false) => 152_000.0 - 10.0 * rod,
+                _ => 10.0 * rod,
+            };
+            assert!((volume(&mut s) - want).abs() < 1e-3, "{from_y} {result}: {} vs {want}", volume(&mut s));
+        }
+    }
+}

@@ -12,7 +12,7 @@ use crate::cmd::CommandSpec;
 use crate::{EngineError, Params, Result, Session};
 use boolean::{boolean_spec, split_body};
 use extrude::extrude;
-pub use extrude::extrude_auto_body;
+pub use extrude::{extrude_auto_body, to_object_level};
 use faces::{chamfer, fillet, move_edge, move_faces, offset_face, project_edge, replace_face, shell};
 use fill::fill;
 pub use fill::{Side as FillSide, fill_sides};

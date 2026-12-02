@@ -115,6 +115,21 @@ fn flat_target(s: &Session, v: &Value) -> Result<(DVec3, DVec3)> {
     Ok((fp.origin, fp.normal))
 }
 
+/// How far along `normal` from `start` a To Object target is (signed): a flat face's or plane's distance, a body's
+/// middle, or `None` when it can't be told. A tool shows the way the extrusion will go with it (#115).
+pub fn to_object_level(s: &Session, to: &Value, start: DVec3, normal: DVec3) -> Option<f64> {
+    let at = match flat_target(s, to) {
+        Ok((o, _)) => o,
+        Err(_) => {
+            let b = s.doc.body(Params::new(to).id("body").ok()?)?;
+            let bb = s.kernel.bounds(&b.shape).ok()?;
+            (bb.min + bb.max) * 0.5
+        }
+    };
+    let d = (at - start).dot(normal);
+    (d.abs() > 1e-9).then_some(d)
+}
+
 /// What Extent ▸ To Object stops at.
 enum Until {
     /// A face or plane parallel to the profile, this far along its normal.

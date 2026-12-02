@@ -652,11 +652,22 @@ impl Workspace {
                 Some(Pick::Body { body }) if which == "to" => Some(json!({ "body": body.0 })),
                 _ => None,
             };
-            if let (Some(target), Tool::Extrude(t)) = (target, &mut self.tool) {
+            if let Some(target) = target {
+                // The way it goes is the target's side of the profile, so Result's Auto shows what it'll do (#115).
+                let level = match &self.tool {
+                    Tool::Extrude(t) if which == "to" => {
+                        let start = t.origin + t.normal * t.start_offset.unwrap_or(0.0);
+                        shapecraft_engine::cmd::to_object_level(&self.session, &target, start, t.normal)
+                    }
+                    _ => None,
+                };
+                let Tool::Extrude(t) = &mut self.tool else { return };
                 t.picking = None;
                 if which == "to" {
                     t.to = Some(target);
-                    if t.distance.abs() < 1e-9 {
+                    if let Some(d) = level {
+                        t.distance = d;
+                    } else if t.distance.abs() < 1e-9 {
                         t.distance = 1.0;
                     }
                 } else {
