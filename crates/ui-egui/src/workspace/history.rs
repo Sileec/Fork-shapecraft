@@ -48,6 +48,8 @@ pub struct HistoryUi {
     pub(crate) removed: Option<(usize, u64, StepLook)>,
     /// History groups shown open (a new group starts closed, as observed).
     pub open_groups: std::collections::BTreeSet<u32>,
+    /// Steps picked with ⌘/⇧-click, for New Group with Selection.
+    pub picked: std::collections::BTreeSet<usize>,
     /// The group whose menu is open, and where.
     group_menu: Option<(u32, egui::Pos2)>,
     /// The group being renamed in place: its id, the text, and whether it still has to take the focus.
@@ -806,7 +808,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         } else if open {
             p.rect_filled(block, radius(6), theme::c(0x2b2b2d));
             p.rect_filled(row, radius(6), theme::c(0x37373a));
-        } else if lit {
+        } else if lit || ws.history.picked.contains(&i) {
             p.rect_filled(row, radius(6), theme::c(0x58575d));
         } else if hover_lit > 0.0 {
             // 26.220: #343334 under the pointer (session 128).
@@ -888,7 +890,13 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
             let at = ui.input(|inp| inp.pointer.interact_pos()).unwrap_or(dots);
             ws.history.menu = Some((i, at));
             ws.popup_opened_at = ws.now;
+        } else if resp.clicked() && ui.input(|inp| inp.modifiers.command || inp.modifiers.shift) && step.kind != BREAKPOINT {
+            // ⌘/⇧-click picks steps (several make one group); a plain click lets them go.
+            if !ws.history.picked.remove(&i) {
+                ws.history.picked.insert(i);
+            }
         } else if resp.clicked() && editable {
+            ws.history.picked.clear();
             if step.kind == "sketch" && !on_chevron {
                 edit_sketch = Some(i);
             } else {
@@ -1086,11 +1094,18 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         let all = ws.session.all_steps();
         let suppressed = all.get(step).is_some_and(|h| h.suppressed);
         let label = all.get(step).map(|h| h.label.clone()).unwrap_or_default();
-        // The bar always closes the list, so the first entry moves it under this step (26.220, session 128).
+        // The bar always closes the list, so the first entry moves it under this step.
+        let group_these: Vec<usize> =
+            if ws.history.picked.contains(&step) { ws.history.picked.iter().copied().collect() } else { vec![step] };
+        let group_label = if group_these.len() == 1 {
+            crate::i18n::tr("New Group with Selection (1 Item)").to_string()
+        } else {
+            crate::i18n::tr("New Group with Selection ({n} Items)").replace("{n}", &group_these.len().to_string())
+        };
         let rows = [
             ("Move Breakpoint Here", Some(Icon::Breakpoint)),
             ("", None),
-            ("New Group with Selection (1 Item)", Some(Icon::NewFolder)),
+            (group_label.as_str(), Some(Icon::NewFolder)),
             (if suppressed { "Unsuppress" } else { "Suppress" }, Some(if suppressed { Icon::Unsuppress } else { Icon::Suppress })),
             ("Rename", Some(Icon::Pencil)),
             ("Duplicate", Some(Icon::Pattern)),
@@ -1109,7 +1124,8 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
                 let _ = ws.run("set_breakpoint", json!({ "before": plain(step) + 1 }));
             }
             Some(2) => {
-                let _ = ws.run("group_steps", json!({ "steps": [step] }));
+                let _ = ws.run("group_steps", json!({ "steps": group_these }));
+                ws.history.picked.clear();
             }
             Some(3) => {
                 let _ = ws.run("suppress_step", json!({ "step": step }));
