@@ -360,7 +360,8 @@ impl Workspace {
         let subs: Vec<Option<String>> = vec![Some(workspace)];
         let top_active: Vec<bool> = vec![self.switcher];
         // With Menu Labels off a phone shows these two as icons too.
-        let top_chips = !(crate::tablet::small_screen() && self.settings.menu_labels == "Never") && hover_labels;
+        // An open flyout hides the column's labels, these too: on a short screen it reaches up over them.
+        let top_chips = self.flyout.is_none() && !(crate::tablet::small_screen() && self.settings.menu_labels == "Never") && hover_labels;
         // A view-only phone has no workspaces or Items to switch to: its left side is the view's.
         let viewer = crate::tablet::view_only();
         if viewer {

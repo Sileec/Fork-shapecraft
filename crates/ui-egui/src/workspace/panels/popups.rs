@@ -516,14 +516,31 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
         };
         let defs: Vec<ToolDef> = if cat == toolbar::Category::Overflow { ws.overflow.clone() } else { toolbar::flyout(cat).to_vec() };
         let defs = &defs[..];
-        let top = column(defs, at);
+        // A list taller than the viewport (Tools on a 1280×800 tablet) goes on in a second column beside it.
+        let fits = (((vp.height() - 20.0 - 2.0) / Tokens::tool_pitch()).floor() as usize).max(4);
+        let split = (defs.len() > fits).then_some(defs.len().div_ceil(2).max(defs.len() - fits));
+        let first = split.unwrap_or(defs.len());
+        let top = column(&defs[..first], at);
         let mut sub_begin = None;
         let active: Vec<bool> = defs.iter().map(|d| is_active(ws, d)).collect();
-        let mut hit = Rect::from_min_size(top, vec2(Tokens::tool_button() + 290.0, toolbar::group_height(defs.len())));
-        if let Some(i) = toolbar::group(ui, top, defs, &active, ws.flyout_sub.is_none(), "flyout") {
+        let mut hit = Rect::from_min_size(top, vec2(Tokens::tool_button() + 290.0, toolbar::group_height(first)));
+        let picked = if let Some(k) = split {
+            let next = pos2(top.x + Tokens::tool_button() + 200.0, top.y);
+            hit = hit.union(Rect::from_min_size(next, vec2(Tokens::tool_button() + 290.0, toolbar::group_height(defs.len() - k))));
+            let a = toolbar::group(ui, top, &defs[..k], &active[..k], ws.flyout_sub.is_none(), "flyout");
+            let b = toolbar::group(ui, next, &defs[k..], &active[k..], ws.flyout_sub.is_none(), "flyout-2");
+            a.or(b.map(|i| i + k))
+        } else {
+            toolbar::group(ui, top, defs, &active, ws.flyout_sub.is_none(), "flyout")
+        };
+        if let Some(i) = picked {
             let d = defs[i];
             if let Action::Flyout(sub) = d.action {
-                let sat = pos2(top.x + Tokens::tool_button() + 5.0, top.y + i as f32 * Tokens::tool_pitch());
+                let (cx, row) = match split {
+                    Some(k) if i >= k => (top.x + Tokens::tool_button() + 200.0, i - k),
+                    _ => (top.x, i),
+                };
+                let sat = pos2(cx + Tokens::tool_button() + 5.0, top.y + row as f32 * Tokens::tool_pitch());
                 ws.flyout_sub = if ws.flyout_sub.is_some_and(|(c, _)| c == sub) { None } else { Some((sub, sat)) };
                 ws.popup_opened_at = ws.now;
             } else {

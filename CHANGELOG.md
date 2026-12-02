@@ -48,6 +48,9 @@ Figma-style hand, arrow-key nudges and ⌘⌫ on History steps.**
   lighter.
 - **Show on Tool Start** opens Chamfer's and Split Body's cards too. (jon-daemon, #116)
 ### Fixed
+- **On a short screen (a 1280×800 tablet) the Tools list ran off the bottom**, so Thread and Primitives couldn't
+  be reached. A list too tall for the screen now goes on in a second column, and the column's own labels stay hidden
+  behind it.
 - **Extrude ▸ To Object** showed Union as Result's Auto while it cut when the face picked was behind the
   profile. Auto now shows what it will do. (jon-daemon, #115)
 - **Horizontal or Vertical on a line whose ends are joined** moved its ends off the lines beside it. Joined corners now
