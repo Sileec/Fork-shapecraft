@@ -267,6 +267,7 @@ impl ShapeCraftApp {
             "Low" => 0.12,
             _ => shapecraft_doc::project::DEFLECTION,
         });
+        let start_projects = settings.start_with == "Projects";
         let mut app = Self {
             gpu_probe: None,
             window_title: "ShapeCraft".to_string(),
@@ -286,7 +287,14 @@ impl ShapeCraftApp {
             updating,
             updates: Default::default(),
             kernel,
-            landing: Landing::new(root),
+            landing: {
+                // Preferences ▸ Start ShapeCraft with: Projects opens on the whole projects list.
+                let mut l = Landing::new(root);
+                if start_projects {
+                    l.section = crate::landing::Section::All;
+                }
+                l
+            },
             backup_sent: None,
             own_folder: named,
             marked: None,

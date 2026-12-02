@@ -442,7 +442,14 @@ impl Workspace {
             }
             // Hotkey mode: X opens command search.
             Key::X if !typing => self.ui_action(UiAction::Search),
-            // Preferences ▸ Single Key Action: Off leaves letters alone.
+            // Preferences ▸ Single Key Action: Command Search opens Search with the letter typed in it.
+            _ if self.settings.single_key_action == "Command Search" && !typing && key.symbol_or_name().len() == 1 => {
+                self.ui_action(UiAction::Search);
+                if let Some(s) = self.search.as_mut() {
+                    s.query = key.symbol_or_name().to_lowercase();
+                }
+            }
+            // Off leaves letters alone.
             _ if self.settings.single_key_action == "Off" && !matches!(key, Key::Minus | Key::Plus | Key::Equals) => {}
             Key::L => self.start_tool(ToolKind::Line),
             Key::R => self.start_tool(ToolKind::Rectangle),

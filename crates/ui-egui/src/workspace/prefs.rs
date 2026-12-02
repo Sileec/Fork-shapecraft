@@ -1471,7 +1471,7 @@ fn general_tab(ui: &mut Ui, r: Rect, s: &mut Settings, shortcuts: bool, section:
         }
         2 => {
             row_label(&p, col, y, "Single Key Action:");
-            popup(ui, pos2(col, y), 120.0, "pref-single", &mut s.single_key_action, &["Hotkeys", "Off"]);
+            popup(ui, pos2(col, y), 120.0, "pref-single", &mut s.single_key_action, &["Command Search", "Hotkeys", "Off"]);
             y += pitch;
             row_label(&p, col, y, "Keyboard Shortcuts:");
             customize = if shortcuts {
@@ -1547,7 +1547,7 @@ fn general_tab(ui: &mut Ui, r: Rect, s: &mut Settings, shortcuts: bool, section:
             popup(ui, pos2(col, y), 150.0, "pref-lang", &mut s.language, crate::i18n::LANGUAGES);
             y += pitch;
             row_label(&p, col, y, "Start ShapeCraft with:");
-            popup(ui, pos2(col, y), 120.0, "pref-start", &mut s.start_with, &["Recents", "New Project"]);
+            popup(ui, pos2(col, y), 120.0, "pref-start", &mut s.start_with, &["Recents", "Projects"]);
             y += 24.0;
             sep(&p, y);
             y += 24.0;
