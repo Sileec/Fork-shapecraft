@@ -34,7 +34,7 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
     // Rows: 44 pt on a touch screen (iPad, measured), as tall as a finger needs.
     let row_h = if touch { TOUCH_ROW_H } else { Tokens::ROW_H };
     let name_px = if touch { 17.0 } else { 14.0 };
-    let rows_top = r.top() + if touch { 48.0 } else { 74.0 };
+    let rows_top = r.top() + if touch { 48.0 } else { 71.0 };
     let (filter, filter_resp) = if touch {
         // iPad: the filter is the header itself, "All Items ⌃⌄" centred (New Folder at the right, below).
         let (label, _) = ITEM_FILTERS[ws.items_filter.min(ITEM_FILTERS.len() - 1)];
@@ -48,17 +48,17 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
         icons::paint(&p, Rect::from_center_size(chev + vec2(0.0, 3.5), vec2(9.0, 9.0)), Icon::ChevronDown, Tokens::text_strong());
         (Rect::from_min_size(pos2(r.left() + 10.0, hit.bottom() - 24.0), vec2(r.width() - 20.0, 24.0)), resp)
     } else {
-        // Measured (L02): grey title 17 px in; the filter bar 10 px in, 44 down, 24 tall.
+        // 26.220 (session 128, measured 1:1): grey title 10 pt in, as History's.
         p.text(
-            pos2(r.left() + 17.0, r.top() + 20.5),
+            pos2(r.left() + 10.0, r.top() + 18.5),
             Align2::LEFT_CENTER,
             crate::i18n::tr("Items"),
-            theme::strong(14.5),
+            theme::strong(13.5),
             theme::c(0x9f9e9f),
         );
         // A "Search Items" field 10 px in, and the filter as a round icon button at its right; a rule
         // under them.
-        let field = Rect::from_min_max(pos2(r.left() + 10.0, r.top() + 36.0), pos2(r.right() - 53.0, r.top() + 55.0));
+        let field = Rect::from_min_max(pos2(r.left() + 11.0, r.top() + 37.5), pos2(r.right() - 53.0, r.top() + 56.5));
         super::sidebar_search(ui, field, &mut ws.items_search, "Search Items", "items");
         let filter = Rect::from_center_size(pos2(r.right() - 27.0, field.center().y), vec2(22.0, 22.0));
         let filter_resp = ui.interact(filter, ui.scope_id().with("items-filter"), Sense::click());
@@ -71,7 +71,7 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
         // Lit blue while it narrows the list to one kind.
         let ink = if ws.items_filter == 0 { Tokens::text() } else { Tokens::accent() };
         icons::paint(&p, Rect::from_center_size(filter.center(), vec2(14.0, 14.0)), Icon::Filter, ink);
-        p.line_segment([pos2(r.left() + 1.0, r.top() + 64.5), pos2(r.right() - 1.0, r.top() + 64.5)], Stroke::new(1.0, Tokens::divider()));
+        p.line_segment([pos2(r.left() + 1.0, r.top() + 66.5), pos2(r.right() - 1.0, r.top() + 66.5)], Stroke::new(1.0, Tokens::divider()));
     }
 
     let footer_y = r.bottom() - 30.0;

@@ -464,7 +464,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         pos2(r.left() + 10.0, r.top() + 18.5),
         Align2::LEFT_CENTER,
         crate::i18n::tr("History"),
-        theme::strong(12.5),
+        theme::strong(13.5),
         theme::c(0xa1a0a0),
     );
     let chevron = pos2(title.right() + 9.0, r.top() + 18.5);
@@ -520,7 +520,10 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
             _ => ws.history.filter,
         };
     }
-    p.line_segment([pos2(r.left() + 1.0, r.top() + 66.5), pos2(r.right() - 1.0, r.top() + 66.5)], Stroke::new(1.0, Tokens::divider()));
+    // The rule under the header: lower when a filter's bar sits above it (drawn where that's known).
+    let divider = |p: &egui::Painter, y: f32| {
+        p.line_segment([pos2(r.left() + 1.0, r.top() + y), pos2(r.right() - 1.0, r.top() + y)], Stroke::new(1.0, Tokens::divider()))
+    };
     let search = ws.history.search.trim().to_string();
     // Steps set aside while a sketch is edited in the past come after a marker, greyed out; steps held back by a
     // breakpoint come after its row, dimmed.
@@ -565,6 +568,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     let mut edit_sketch: Option<usize> = None;
     let mut marked = false;
     if steps.is_empty() && !search.is_empty() {
+        divider(&p, 66.5);
         p.text(r.center(), Align2::CENTER_CENTER, crate::i18n::tr("No matching steps"), theme::strong(12.0), Tokens::text_dim());
         return;
     }
@@ -575,10 +579,13 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     let right = r.right() - 10.0;
     let shown = step_filter(ws, busy, ui.ctx());
     let filter = shown.as_ref().and_then(|(_, keep)| keep.clone());
+    divider(&p, if shown.is_some() { 98.5 } else { 66.5 });
     if let Some((kind, _)) = shown {
-        // The filter's row: dark blue, a blue filter badge, the title, and Clear on the right.
-        let bar = Rect::from_min_size(pos2(left, r.top() + 73.0), vec2(right - left, 26.0));
-        p.rect_filled(bar, radius(6), theme::c(0x2e3957));
+        // The filter's row, above the rule (26.220, measured): #2a3554 in a #38415c edge, a blue filter badge, the
+        // title, and Clear on the right.
+        let bar = Rect::from_min_size(pos2(left, r.top() + 66.0), vec2(right - left, 24.0));
+        p.rect_filled(bar, radius(6), theme::c(0x2a3554));
+        p.rect_stroke(bar, radius(6), Stroke::new(1.0, theme::c(0x38415c)), StrokeKind::Inside);
         let dot = pos2(bar.left() + 12.0, bar.center().y);
         let (badge, ink, link) = if busy {
             (theme::c(0x2e4276), theme::c(0x747c90), theme::c(0x3a4a78))
@@ -595,7 +602,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         if !busy && ui.interact(clear.expand(4.0), ui.scope_id().with("history-clear"), Sense::click()).clicked() {
             clear_filter(ws);
         }
-        y += 40.0;
+        y += 34.5;
         // Nothing left to list: say so in the middle, with a way out (as observed).
         let none = filter.as_ref().is_some_and(|f| steps.iter().all(|(i, h)| h.kind == BREAKPOINT || !f.get(*i).copied().unwrap_or(false)));
         if none && (ws.history.filter.is_some() || kind != StepFilter::Related) {
@@ -627,10 +634,19 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     }
     let mut hidden = 0usize;
     // A run of steps the filter hides shows as its count, small and dim, where it was.
+    // A run of steps the filter hides: its count in the icon column on a dotted rule (26.220, measured).
     let hidden_run = |n: &mut usize, y: &mut f32| {
         if *n > 0 {
-            p.text(pos2(left + 5.0, *y + 6.0), Align2::LEFT_CENTER, format!("({n})"), theme::body(10.0), Tokens::text_faint());
-            *y += 14.0;
+            let cy = *y + 7.5;
+            let t = p.text(pos2(r.left() + ICON_X, cy), Align2::CENTER_CENTER, format!("({n})"), theme::strong(10.5), theme::c(0x5e5d5e));
+            let mut x = left;
+            while x < right {
+                if x + 2.0 < t.left() - 6.0 || x > t.right() + 6.0 {
+                    p.line_segment([pos2(x, cy), pos2(x + 2.0, cy)], Stroke::new(1.0, theme::c(0x3e3d3e)));
+                }
+                x += 4.0;
+            }
+            *y += 14.5;
             *n = 0;
         }
     };
@@ -639,7 +655,8 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     let mut rename: Option<(usize, String)> = None;
     for (i, step) in &steps {
         let i = *i;
-        if filter.as_ref().is_some_and(|f| !f.get(i).copied().unwrap_or(false)) {
+        // (The breakpoint's bar stays: it shows where the model stops.)
+        if step.kind != BREAKPOINT && filter.as_ref().is_some_and(|f| !f.get(i).copied().unwrap_or(false)) {
             hidden += 1;
             continue;
         }
@@ -973,6 +990,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         y += ROW_PITCH - ROW_H;
         let _ = crate::motion::row_end(ui, "history", row_key, row_top, row_from);
     }
+    hidden_run(&mut hidden, &mut y);
     gaps.push((y - 1.0, plain(all_count)));
     // The bar that closes the list (26.220): there even with nothing in History, dragged up it becomes a breakpoint.
     if !steps.iter().any(|(_, h)| h.kind == BREAKPOINT) && y <= r.bottom() - ROW_H && !ws.history.bp_drag {
