@@ -272,6 +272,32 @@ impl Workspace {
                 for w in pts.chunks(2).filter(|w| w.len() == 2) {
                     painter.line_segment([w[0], w[1]], Stroke::new(1.6, Color32::from_white_alpha(200)));
                 }
+                // The turn so far as a solid arc over it, from where the drag began, fading in from its start (26.220,
+                // s129-ring47).
+                let at = |th: f64| self.to_screen(pivot + (u * th.cos() + v * th.sin()) * r);
+                if let (Some((_, p0, v0)), Some(cur)) = (t.dragging, self.cursor) {
+                    let near = |q: Pos2| {
+                        (0..360)
+                            .map(|k| k as f64 / 360.0 * std::f64::consts::TAU)
+                            .filter_map(|th| Some((th, at(th)?.distance(q))))
+                            .min_by(|a, b| a.1.total_cmp(&b.1))
+                            .map(|(th, _)| th)
+                    };
+                    let sweep = (t.value - v0).to_radians();
+                    if let Some(th0) = near(p0)
+                        && sweep.abs() > 1e-6
+                    {
+                        // Which way round the ring the turn reads: the end that lands nearer the pointer.
+                        let end = |sg: f64| at(th0 + sg * sweep).map_or(f32::MAX, |e| e.distance(cur));
+                        let sg = if end(1.0) <= end(-1.0) { 1.0 } else { -1.0 };
+                        let n = ((sweep.abs() / std::f64::consts::TAU * 96.0).ceil() as usize).max(2);
+                        let arc: Vec<Pos2> = (0..=n).filter_map(|i| at(th0 + sg * sweep * i as f64 / n as f64)).collect();
+                        for (i, w) in arc.windows(2).enumerate() {
+                            let a = (90.0 + 165.0 * (i as f32 + 1.0) / arc.len() as f32) as u8;
+                            painter.line_segment([w[0], w[1]], Stroke::new(3.0, Color32::from_white_alpha(a)));
+                        }
+                    }
+                }
             }
             if let Some(c) = center {
                 painter.circle_filled(c, 7.0, theme::c(0xf4f4f6));
