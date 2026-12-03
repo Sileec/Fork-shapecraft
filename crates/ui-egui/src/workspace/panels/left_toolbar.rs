@@ -103,7 +103,8 @@ pub(in crate::workspace) fn context_tools(ws: &Workspace) -> (Vec<ToolDef>, Opti
             // Nor shelled (a cylinder's faces together offer no Shell).
             v.retain(|d| !matches!(d.label, "Extrude" | "Loft" | "Revolve" | "Sweep" | "Shell"));
         }
-        // Two flat faces: an axis where they meet (unless parallel) and a plane between them, and no Loft.
+        // Two flat faces: an axis where they meet (unless parallel) and a plane between them. Loft stays (26.220,
+        // s129-2faces; 26.202 left it out).
         let normals: Vec<_> = ws
             .session
             .selection
@@ -119,7 +120,6 @@ pub(in crate::workspace) fn context_tools(ws: &Workspace) -> (Vec<ToolDef>, Opti
         let two_flat = ws.session.selection.len() == 2 && normals.len() == 2;
         let parallel = two_flat && normals[0].cross(normals[1]).length() < 1e-6;
         v.retain(|d| match d.label {
-            "Loft" => !two_flat,
             "Plane - Midplane" => two_flat,
             "Axis - 2 Planes" => two_flat && !parallel,
             _ => true,

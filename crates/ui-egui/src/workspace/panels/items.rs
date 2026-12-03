@@ -298,21 +298,17 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
         // dimming — a visible item inside a hidden folder shows through neither.
         let shown = ws.session.doc.item_shown(id);
         let contains_picked = containing.contains(&id);
-        // The whole item picked (from the list or the view, a tool running or not) fills its row bright blue;
-        // a picked face or edge fills its body's row lighter; and every folder containing a picked item fills
-        // dark blue.
-        let on_item = ws.session.selection.iter().any(|p| {
+        // The whole item picked (from the list or the view, a tool running or not) fills its row bright blue; a
+        // part of it picked (a face or edge, a region, a curve or point) a dim blue-grey (26.220, s129-rows: the
+        // same whether the sketch is open or not); and every folder containing a picked item fills dark blue.
+        let whole = ws.session.selection.iter().any(|p| {
             matches!(*p, Pick::Body { body } if body == id)
                 || matches!(*p, Pick::Sketch { sketch } if sketch == id)
-                || matches!(*p, Pick::Face { body, .. } if body == id)
-                || matches!(*p, Pick::Edge { body, .. } if body == id)
                 || *p == Pick::Plane { plane: id }
                 || *p == Pick::Axis { axis: id }
                 || *p == Pick::Image { image: id }
         });
-        let face_on_item =
-            ws.session.selection.iter().any(|p| matches!(*p, Pick::Face { body, .. } | Pick::Edge { body, .. } if body == id));
-        let whole = on_item && !face_on_item;
+        let part = !whole && selected;
         // Hovering a row lights its item up in the view.
         if resp.hovered() {
             row_hover = match kind {
@@ -326,10 +322,10 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
         }
         // A picked row fills bright blue, and a folder on the way to a picked row a dim blue: the whole containing
         // chain lights up, at any depth. Painted once the rows below are known, so neighbours join into one block.
-        let fill = if on_item {
-            Some(if face_on_item && !whole { theme::c(0x1e5aa8) } else { PICKED_FILL })
-        } else if folder_full || selected {
+        let fill = if whole || folder_full {
             Some(PICKED_FILL)
+        } else if part {
+            Some(theme::c(0x292e3e))
         } else if contains_picked {
             Some(theme::c(0x2b3b66))
         } else {
@@ -354,7 +350,7 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
         let lit = shown && (!waiting || takes) && !dragging_this;
         // Hidden names keep their grey even when picked (the eye-crossed row reads as hidden at a glance), and so
         // does a row a tool can't take right now — a visible row under a hidden folder dims too.
-        let color = if (on_item || drop_on_this) && shown {
+        let color = if (whole || part || drop_on_this) && shown {
             Color32::WHITE
         } else if lit {
             Tokens::text()
