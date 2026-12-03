@@ -374,7 +374,9 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
             .collect();
         let mins_w: f32 = min_g.iter().map(|g| g.size().x + 16.0 + 6.0).sum();
         let g = p.layout_no_wrap(crate::i18n::tr_s(text.clone()), theme::body(11.0), Tokens::text());
-        let lg = length.as_ref().map(|l| p.layout_no_wrap(crate::i18n::tr_s(l.clone()), theme::body(11.0), Tokens::text_strong()));
+        // In a sketch the length reads grey (26.220, s129: "5 edges ∿ 50.3115 mm").
+        let length_ink = if ws.session.active_sketch.is_some() { Tokens::text_dim() } else { Tokens::text_strong() };
+        let lg = length.as_ref().map(|l| p.layout_no_wrap(crate::i18n::tr_s(l.clone()), theme::body(11.0), length_ink));
         // Two lines meeting at a corner add their angle before the length (s15-006: "2 edges | ∠ 120.9638° | ∿ …").
         let ag = ws
             .picked_angle()
@@ -467,7 +469,7 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
                 p.add(Shape::line(wave, Stroke::new(1.1, Tokens::text())));
             }
             let lw = lg.size().x;
-            p.galley(pos2(chip.left() + 19.0, chip.center().y - lg.size().y / 2.0), lg, Tokens::text_strong());
+            p.galley(pos2(chip.left() + 19.0, chip.center().y - lg.size().y / 2.0), lg, length_ink);
             if let Some(hg) = hg {
                 let chip = Rect::from_min_size(
                     pos2(r.left() + g.size().x + 14.0 + angle_w + lw + 24.0 + 6.0, r.top() + 4.0),
