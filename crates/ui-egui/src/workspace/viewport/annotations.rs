@@ -886,6 +886,15 @@ impl Workspace {
             self.draw_circular(ui, &painter, t, typed);
         }
         if let Tool::Primitive(t) = &self.tool {
+            if t.at.is_none() {
+                // The face under the pointer shows where the primitive can snap: its corners and edge middles.
+                for q in self.primitive_snaps() {
+                    if let Some(sp) = self.to_screen(q) {
+                        painter.circle_filled(sp, 4.0, theme::c(0xf4f0ff));
+                        painter.circle_filled(sp, 3.0, theme::c(0xa45bff));
+                    }
+                }
+            }
             self.draw_primitive(ui, &painter, t, typed, units);
         }
         if let Tool::Extrude(t) = &self.tool
@@ -1434,4 +1443,39 @@ fn factor_text(f: f64) -> String {
     let trimmed = s.trim_end_matches('0');
     let decimals = trimmed.split('.').nth(1).map_or(0, str::len);
     if decimals >= 2 { trimmed.to_string() } else { format!("{f:.2}") }
+}
+
+impl Workspace {
+    /// Where a primitive about to be placed can snap on the face under the pointer: each edge's ends and middle.
+    pub(super) fn primitive_snaps(&self) -> Vec<glam::DVec3> {
+        let Some(shapecraft_doc::Pick::Face { body, face }) = self.hover else { return Vec::new() };
+        let Some(b) = self.session.doc.body(body) else { return Vec::new() };
+        let m = &b.mesh;
+        let mut out: Vec<glam::DVec3> = Vec::new();
+        let mut add = |q: glam::DVec3| {
+            if !out.iter().any(|o| o.distance(q) < 1e-6) {
+                out.push(q);
+            }
+        };
+        for (i, line) in m.edges.iter().enumerate() {
+            if !m.edge_faces.get(i).is_some_and(|ab| ab.contains(&face)) || line.len() < 2 {
+                continue;
+            }
+            let pts: Vec<glam::DVec3> = line.iter().map(|p| glam::DVec3::new(p[0] as f64, p[1] as f64, p[2] as f64)).collect();
+            let total: f64 = pts.windows(2).map(|w| w[0].distance(w[1])).sum();
+            add(pts[0]);
+            add(pts[pts.len() - 1]);
+            // The middle along the edge (a closed edge, a circle, has no ends worth marking but its middle).
+            let mut left = total / 2.0;
+            for w in pts.windows(2) {
+                let l = w[0].distance(w[1]);
+                if l >= left && l > 0.0 {
+                    add(w[0] + (w[1] - w[0]) * (left / l));
+                    break;
+                }
+                left -= l;
+            }
+        }
+        out
+    }
 }

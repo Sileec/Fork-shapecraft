@@ -692,8 +692,17 @@ impl Workspace {
                     }
                     return;
                 }
+                // A snap point of the face under the pointer within reach takes the click exactly.
+                let snapped = self
+                    .primitive_snaps()
+                    .into_iter()
+                    .filter_map(|q| self.to_screen(q).map(|sp| (q, sp.distance(c))))
+                    .filter(|(_, d)| *d < 10.0)
+                    .min_by(|a, b| a.1.total_cmp(&b.1))
+                    .map(|(q, _)| q);
                 let placed = match self.pick_at(c) {
                     Some((Pick::Face { body, face }, hit)) => {
+                        let hit = snapped.unwrap_or(hit);
                         let n = self
                             .session
                             .doc
@@ -709,12 +718,10 @@ impl Workspace {
                     _ if self.to_screen(glam::DVec3::ZERO).is_some_and(|o| o.distance(c) < 12.0) => {
                         Some((glam::DVec3::ZERO, glam::DVec3::Z))
                     }
+                    // It goes only on an item or the origin; a click on nothing ends the tool.
                     _ => {
-                        let (o, d) = self.camera.ray(self.local(c), self.size());
-                        (d.z.abs() > 1e-9)
-                            .then(|| o + d * (-o.z / d.z))
-                            .filter(|p| p.is_finite())
-                            .map(|p| (glam::DVec3::new(p.x.round(), p.y.round(), 0.0), glam::DVec3::Z))
+                        self.tool = Tool::Idle;
+                        return;
                     }
                 };
                 if let Some(at) = placed {

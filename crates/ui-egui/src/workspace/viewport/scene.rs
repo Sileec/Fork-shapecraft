@@ -65,6 +65,24 @@ impl Workspace {
                 });
             }
         }
+        // A primitive about to be placed: the face under the pointer fills purple, as Align's does.
+        if let (Tool::Primitive(t), Some(Pick::Face { body, face })) = (&self.tool, self.hover)
+            && t.at.is_none()
+            && let Some(b) = self.session.doc.body(body)
+        {
+            let m = &b.mesh;
+            let v = |i: u32| m.positions.get(i as usize).map(|p| DVec3::new(p[0] as f64, p[1] as f64, p[2] as f64));
+            let tris: Vec<[DVec3; 3]> = m
+                .indices
+                .as_chunks::<3>()
+                .0
+                .iter()
+                .enumerate()
+                .filter(|(t, _)| m.triangle_faces.get(*t) == Some(&face))
+                .filter_map(|(_, tri)| Some([v(tri[0])?, v(tri[1])?, v(tri[2])?]))
+                .collect();
+            out.push(Overlay::Fill { tris, color: Rgba::hex(0x8a7cf0).with_alpha(200) });
+        }
         // Align: the face picked to align fills purple (386).
         if let Tool::Align { from: Some((body, face)), to: None, edge: false, .. } = &self.tool
             && let Some(b) = self.session.doc.body(*body)

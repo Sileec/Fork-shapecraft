@@ -618,14 +618,15 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         p.rect_filled(bar, radius(6), theme::c(0x2a3554));
         p.rect_stroke(bar, radius(6), Stroke::new(1.0, theme::c(0x38415c)), StrokeKind::Inside);
         let dot = pos2(bar.left() + 12.0, bar.center().y);
+        // Text #dfe0e5; the badge #2e68ff with its funnel cut out in the bar's own colour.
         let (badge, ink, link) = if busy {
             (theme::c(0x2e4276), theme::c(0x747c90), theme::c(0x3a4a78))
         } else {
-            (Tokens::accent(), Color32::WHITE, theme::c(0x3a7bf7))
+            (theme::c(0x2e68ff), theme::c(0xdfe0e5), theme::c(0x3a7bf7))
         };
         p.circle_filled(dot, 6.5, badge);
         for (dy, half) in [(-2.2, 3.4), (0.0, 2.4), (2.2, 1.3)] {
-            p.line_segment([dot + vec2(-half, dy), dot + vec2(half, dy)], Stroke::new(1.0, ink));
+            p.line_segment([dot + vec2(-half, dy), dot + vec2(half, dy)], Stroke::new(1.6, theme::c(0x2a3554)));
         }
         p.text(pos2(bar.left() + 25.0, bar.center().y), Align2::LEFT_CENTER, crate::i18n::tr(kind.label()), theme::strong(12.5), ink);
         let clear =

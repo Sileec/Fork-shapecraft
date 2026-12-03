@@ -235,7 +235,12 @@ impl Workspace {
                 &self.session.selection
             },
             // (While a Section View is being placed the model under the pointer doesn't light up, as observed.)
-            hover: if live || self.offsetting_region() || self.growing_face().is_some() || self.section.as_ref().is_some_and(|s| s.editing)
+            // Nor while a primitive is being placed: its face fills purple instead.
+            hover: if live
+                || self.offsetting_region()
+                || self.growing_face().is_some()
+                || self.section.as_ref().is_some_and(|s| s.editing)
+                || matches!(&self.tool, Tool::Primitive(t) if t.at.is_none())
             {
                 None
             } else {
