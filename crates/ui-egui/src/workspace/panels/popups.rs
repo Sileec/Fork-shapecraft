@@ -426,7 +426,7 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
             p.galley(pos2(chip.left() + 8.0, chip.center().y - mg.size().y / 2.0), mg, Tokens::text_strong());
             if let (Some((_, a, b)), Some((key, v))) = (span, mins.get(k)) {
                 let sub = match *key {
-                    "min" => "Minimum Distance".to_string(),
+                    "min" => "Min distance".to_string(),
                     axis => format!("{} Delta", axis.to_uppercase()),
                 };
                 let m = crate::workspace::measure::Measured {

@@ -737,7 +737,13 @@ impl Workspace {
     /// As in the reference, a fresh selection starts the tool it predicts: a face → Offset Face, an edge →
     /// Chamfer/Fillet, a whole body → Move/Rotate (handles show at once). Regions only get the hint.
     pub(super) fn predict_tool(&mut self) {
-        if !matches!(self.tool, Tool::Idle) || self.session.active_sketch.is_some() || self.visualizing || self.drawings.is_some() {
+        // Measure is a mode of its own: picks only measure, the column stays Exit Measure / Measure mode (as observed).
+        if !matches!(self.tool, Tool::Idle)
+            || self.session.active_sketch.is_some()
+            || self.visualizing
+            || self.drawings.is_some()
+            || self.measuring
+        {
             return;
         }
         // Faces or bodies picked with one edge: they turn around it (Rotate Around Axis, the edge as the axis).

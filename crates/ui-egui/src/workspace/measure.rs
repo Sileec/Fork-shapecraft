@@ -68,6 +68,41 @@ fn vec3(v: &Value) -> Option<DVec3> {
     Some(DVec3::new(a.first()?.as_f64()?, a.get(1)?.as_f64()?, a.get(2)?.as_f64()?))
 }
 
+/// A measured number as the Measure card shows it (as observed): up to four decimals with the trailing zeros
+/// dropped and the thousands grouped ("1,696.0959 mm²", "514.8 mm²", "90°").
+fn number(v: f64) -> String {
+    let mut s = format!("{v:.4}");
+    while s.contains('.') && (s.ends_with('0') || s.ends_with('.')) {
+        s.pop();
+    }
+    if s == "-0" {
+        s = "0".into();
+    }
+    grouped(&s)
+}
+
+/// Thousands grouped in a formatted value's leading number ("1696.5 mm" → "1,696.5 mm").
+fn grouped(s: &str) -> String {
+    let (sign, rest) = s.strip_prefix('-').map_or(("", s), |r| ("-", r));
+    let digits = rest.chars().take_while(char::is_ascii_digit).count();
+    if digits <= 3 {
+        return s.to_string();
+    }
+    let (int, tail) = rest.split_at(digits);
+    let mut out = String::new();
+    for (i, c) in int.chars().enumerate() {
+        if i > 0 && (digits - i) % 3 == 0 {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    format!("{sign}{out}{tail}")
+}
+
+fn length(mm: f64, units: shapecraft_doc::Units) -> String {
+    grouped(&shapecraft_doc::format_length(mm, units))
+}
+
 fn plural(n: usize, one: &str) -> String {
     if n == 1 { format!("1 {one}") } else { format!("{n} {one}s") }
 }
@@ -83,7 +118,7 @@ pub fn rows(ws: &mut Workspace) -> Vec<Measured> {
             if let [a, b] = ws.measure_points[..] {
                 out.push(Measured {
                     icon: Icon::MDistance,
-                    value: shapecraft_doc::format_length(a.distance(b), units),
+                    value: length(a.distance(b), units),
                     sub: "Distance - 2 points".into(),
                     anchor: (a + b) / 2.0,
                 });
@@ -95,7 +130,7 @@ pub fn rows(ws: &mut Workspace) -> Vec<Measured> {
             if let [a, o, b] = ws.measure_points[..] {
                 let (u, v) = ((a - o).normalize_or_zero(), (b - o).normalize_or_zero());
                 let deg = u.dot(v).clamp(-1.0, 1.0).acos().to_degrees();
-                out.push(Measured { icon: Icon::MAngle, value: format!("{deg:.2}°"), sub: "Angle - 3 points".into(), anchor: o });
+                out.push(Measured { icon: Icon::MAngle, value: format!("{}°", number(deg)), sub: "Angle - 3 points".into(), anchor: o });
             }
             return out;
         }
@@ -110,7 +145,7 @@ pub fn rows(ws: &mut Workspace) -> Vec<Measured> {
     let Some((_, _, Ok(value))) = ws.measure_cache.clone() else { return out };
     let items = value["items"].as_array().cloned().unwrap_or_default();
     // Faces and edges add up; bodies each give their surface area and volume.
-    let (mut area, mut faces, mut length, mut edges) = (0.0, 0usize, 0.0, 0usize);
+    let (mut area, mut faces, mut length_mm, mut edges) = (0.0, 0usize, 0.0, 0usize);
     let (mut face_at, mut edge_at) = (None, None);
     for item in &items {
         let center = vec3(&item["center"]).unwrap_or(DVec3::ZERO);
@@ -121,7 +156,7 @@ pub fn rows(ws: &mut Workspace) -> Vec<Measured> {
                 if let Some(a) = item["area_mm2"].as_f64() {
                     out.push(Measured {
                         icon: Icon::MArea,
-                        value: format!("{:.4} {suffix}²", a / (k * k)),
+                        value: format!("{} {suffix}²", number(a / (k * k))),
                         sub: format!("Surface Area - {name}"),
                         anchor: center,
                     });
@@ -131,7 +166,7 @@ pub fn rows(ws: &mut Workspace) -> Vec<Measured> {
                     let about = if item["approximate"].as_bool() == Some(true) { "≈ " } else { "" };
                     out.push(Measured {
                         icon: Icon::MVolume,
-                        value: format!("{about}{:.4} {suffix}³", v / (k * k * k)),
+                        value: format!("{about}{} {suffix}³", number(v / (k * k * k))),
                         sub: format!("Volume - {name}"),
                         anchor: center,
                     });
@@ -143,7 +178,7 @@ pub fn rows(ws: &mut Workspace) -> Vec<Measured> {
                 face_at.get_or_insert(center);
             }
             Some(Pick::Edge { .. }) => {
-                length += item["length_mm"].as_f64().unwrap_or(0.0);
+                length_mm += item["length_mm"].as_f64().unwrap_or(0.0);
                 edges += 1;
                 edge_at.get_or_insert(center);
             }
@@ -161,71 +196,85 @@ pub fn rows(ws: &mut Workspace) -> Vec<Measured> {
                 |k: &str| c[k].as_u64().and_then(|i| ws.session.doc.item_name(shapecraft_doc::ItemId(i))).unwrap_or("Body").to_string();
             out.push(Measured {
                 icon: Icon::MVolume,
-                value: format!("{:.4} {suffix}³", c["volume_mm3"].as_f64().unwrap_or(0.0) / (k * k * k)),
+                value: format!("{} {suffix}³", number(c["volume_mm3"].as_f64().unwrap_or(0.0) / (k * k * k))),
                 sub: format!("Interference - {} / {}", name("a"), name("b")),
                 anchor: vec3(&c["center"]).unwrap_or(DVec3::ZERO),
             });
         }
     }
-    if let Some(at) = face_at {
-        out.push(Measured {
-            icon: Icon::MArea,
-            value: format!("{:.4} {suffix}²", area / (k * k)),
-            sub: format!("Surface Area - {}", plural(faces, "face")),
-            anchor: at,
-        });
-    }
-    if let Some(at) = edge_at {
-        out.push(Measured {
-            icon: Icon::MLength,
-            value: shapecraft_doc::format_length(length, units),
-            sub: format!("Length - {}", plural(edges, "edge")),
-            anchor: at,
-        });
-    }
-    if let Some(d) = value["distance"].as_object()
-        && let (Some(mm), Some(a), Some(b)) =
-            (d.get("mm").and_then(Value::as_f64), d.get("from").and_then(vec3), d.get("to").and_then(vec3))
+    // What the picks are called after each value ("Angle - 2 faces"); a mix of kinds is "items".
+    let picked = match (faces, edges) {
+        (n, 0) if n > 0 => plural(n, "face"),
+        (0, n) if n > 0 => plural(n, "edge"),
+        _ => plural(items.len(), "item"),
+    };
+    let span = |key: &str| {
+        let d = value[key].as_object()?;
+        Some((d.get("mm").and_then(Value::as_f64)?, d.get("from").and_then(vec3)?, d.get("to").and_then(vec3)?))
+    };
+    // As observed (Object Measurements, two faces): Angle, Min distance, Max distance, Sum Surface Area; two parallel
+    // faces give Parallel distance in place of the angle and the minimum.
+    let parallel = span("parallel_distance");
+    if parallel.is_none()
+        && let Some(deg) = value["angle_deg"].as_f64()
     {
+        let at = face_at.or(edge_at).unwrap_or(DVec3::ZERO);
+        out.push(Measured { icon: Icon::MAngle, value: format!("{}°", number(deg)), sub: format!("Angle - {picked}"), anchor: at });
+    }
+    if let Some((mm, a, b)) = parallel {
         out.push(Measured {
             icon: Icon::MDistance,
-            value: shapecraft_doc::format_length(mm, units),
-            sub: "Minimum Distance".into(),
+            value: length(mm, units),
+            sub: format!("Parallel distance - {picked}"),
+            anchor: (a + b) / 2.0,
+        });
+        deltas(ws, a, b, &mut out);
+    } else if let Some((mm, a, b)) = span("distance") {
+        out.push(Measured {
+            icon: Icon::MDistance,
+            value: length(mm, units),
+            sub: format!("Min distance - {picked}"),
             anchor: (a + b) / 2.0,
         });
         deltas(ws, a, b, &mut out);
     }
-    if let Some(d) = value["max_distance"].as_object()
-        && let (Some(mm), Some(a), Some(b)) =
-            (d.get("mm").and_then(Value::as_f64), d.get("from").and_then(vec3), d.get("to").and_then(vec3))
-    {
+    if let Some((mm, a, b)) = span("central_distance") {
         out.push(Measured {
             icon: Icon::MDistance,
-            value: shapecraft_doc::format_length(mm, units),
-            sub: "Maximum Distance".into(),
+            value: length(mm, units),
+            sub: format!("Central distance - {picked}"),
             anchor: (a + b) / 2.0,
         });
     }
-    for (key, label) in [("central_distance", "Central Distance"), ("parallel_distance", "Parallel Distance")] {
-        if let Some(d) = value[key].as_object()
-            && let (Some(mm), Some(a), Some(b)) =
-                (d.get("mm").and_then(Value::as_f64), d.get("from").and_then(vec3), d.get("to").and_then(vec3))
-        {
-            out.push(Measured {
-                icon: Icon::MDistance,
-                value: shapecraft_doc::format_length(mm, units),
-                sub: label.into(),
-                anchor: (a + b) / 2.0,
-            });
-        }
+    if let Some((mm, a, b)) = span("max_distance") {
+        out.push(Measured {
+            icon: Icon::MDistance,
+            value: length(mm, units),
+            sub: format!("Max distance - {picked}"),
+            anchor: (a + b) / 2.0,
+        });
+    }
+    if let Some(at) = face_at {
+        let sum = if faces > 1 { "Sum Surface Area" } else { "Surface Area" };
+        out.push(Measured {
+            icon: Icon::MArea,
+            value: format!("{} {suffix}²", number(area / (k * k))),
+            sub: format!("{sum} - {}", plural(faces, "face")),
+            anchor: at,
+        });
+    }
+    if let Some(at) = edge_at {
+        let sum = if edges > 1 { "Sum Length" } else { "Length" };
+        out.push(Measured {
+            icon: Icon::MLength,
+            value: length(length_mm, units),
+            sub: format!("{sum} - {}", plural(edges, "edge")),
+            anchor: at,
+        });
     }
     if let Some(deg) = value["arc_angle_deg"].as_f64() {
         let at = edge_at.unwrap_or(DVec3::ZERO);
-        out.push(Measured { icon: Icon::MAngle, value: format!("{deg:.2}°"), sub: "Central Angle".into(), anchor: at });
-    }
-    if let Some(deg) = value["angle_deg"].as_f64() {
-        let at = face_at.or(edge_at).unwrap_or(DVec3::ZERO);
-        out.push(Measured { icon: Icon::MAngle, value: format!("{deg:.2}°"), sub: "Angle".into(), anchor: at });
+        out.push(Measured { icon: Icon::MAngle, value: format!("{}°", number(deg)), sub: "Central Angle".into(), anchor: at });
     }
     out
 }
@@ -258,12 +307,7 @@ fn deltas(ws: &Workspace, a: DVec3, b: DVec3, out: &mut Vec<Measured>) {
     let units = ws.session.doc.units;
     let d = b - a;
     for (axis, v) in [("X", d.x), ("Y", d.y), ("Z", d.z)] {
-        out.push(Measured {
-            icon: Icon::MDistance,
-            value: shapecraft_doc::format_length(v.abs(), units),
-            sub: format!("{axis} Delta"),
-            anchor: (a + b) / 2.0,
-        });
+        out.push(Measured { icon: Icon::MDistance, value: length(v.abs(), units), sub: format!("{axis} Delta"), anchor: (a + b) / 2.0 });
     }
 }
 
