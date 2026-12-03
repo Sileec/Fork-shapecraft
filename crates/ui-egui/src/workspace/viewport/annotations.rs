@@ -344,7 +344,8 @@ impl Workspace {
                         ui.ctx().data_mut(|d| d.insert_temp(ui.scope_id().with("move-link-pill"), lr));
                     }
                 }
-                if arrow_tip.is_none() && (t.dragging.is_some() || typed.is_some()) {
+                // (A plane handle being dragged shows no value, only the gizmo and Copy: 26.220, s129-planarhold.)
+                if arrow_tip.is_none() && (typed.is_some() || t.dragging.is_some() && !matches!(t.handle, Handle::Plane(_))) {
                     let text = match t.handle {
                         Handle::Plane(_) => format_length(t.planar.length(), units),
                         Handle::Ring(_) => format!("{}°", t.value),
