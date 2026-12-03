@@ -201,7 +201,9 @@ impl Workspace {
         // bodies (same ids), so they stay selected as they move, as observed.
         // A box being dragged shows what it would take.
         let boxed: Option<Vec<Pick>> = self.area.as_ref().map(|a| self.area_picks(a));
-        let kept: Vec<Pick> = if let Some((body, face)) = self.growing_face() {
+        let kept: Vec<Pick> = if matches!(self.tool, Tool::OffsetFace(_)) && self.growing_face().is_some() {
+            Vec::new()
+        } else if let Some((body, face)) = self.growing_face() {
             // The face it grew from stays picked on the part as it was; the new end face isn't.
             vec![Pick::Face { body: Self::before_id(body), face }]
         } else if matches!(&self.tool, Tool::Move(t) if t.dragging.is_some()) {

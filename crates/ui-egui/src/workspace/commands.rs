@@ -187,8 +187,10 @@ impl Workspace {
     /// Recomputes the live result of the running tool when its value changed (at most every 30 ms).
     pub(super) fn update_preview(&mut self) {
         match &self.tool {
-            Tool::Extrude(_) if self.cut_base.is_none() && !self.is_live() => self.cut_base = Some(self.session.doc.clone()),
-            Tool::Extrude(_) => {}
+            Tool::Extrude(_) | Tool::OffsetFace(_) if self.cut_base.is_none() && !self.is_live() => {
+                self.cut_base = Some(self.session.doc.clone())
+            }
+            Tool::Extrude(_) | Tool::OffsetFace(_) => {}
             _ => self.cut_base = None,
         }
         // A live step at rest is already what the preview would show; leave the selection highlighted (the new cap
@@ -285,6 +287,18 @@ impl Workspace {
     /// A body face pushed out (Extrude on a face, not a cut) once it has a result, live or previewed: it shows the
     /// part as it was with the face still picked, and the grown body see-through over it.
     pub(crate) fn growing_face(&self) -> Option<(shapecraft_doc::ItemId, u32)> {
+        // A face pulled out with Offset Face, while its handle is held: the part as it was shows inside the
+        // see-through result (26.220, s129-offsethold).
+        if let Tool::OffsetFace(t) = &self.tool {
+            let face = *t.faces.first()?;
+            return (t.dragging.is_some()
+                && t.fillet.is_none()
+                && t.radius.is_none()
+                && t.distance > 1e-9
+                && (self.is_live() || self.has_live_preview())
+                && self.cut_base.as_ref().is_some_and(|d| d.body(t.body).is_some()))
+            .then_some((t.body, face));
+        }
         let Tool::Extrude(t) = &self.tool else { return None };
         let crate::workspace::tools::Target::Face { body, face } = t.target else { return None };
         let applied = self.is_live() || self.has_live_preview();
@@ -295,7 +309,8 @@ impl Workspace {
 
     /// The stand-in id of the part as it was, drawn under a growing face's see-through result.
     pub(crate) fn before_id(body: shapecraft_doc::ItemId) -> shapecraft_doc::ItemId {
-        shapecraft_doc::ItemId(body.0 | (1 << 62))
+        // (Bit 48: the renderer keys bodies by id × 4, and a higher bit would wrap onto the real body.)
+        shapecraft_doc::ItemId(body.0 | (1 << 48))
     }
 
     pub(crate) fn has_live_preview(&self) -> bool {
