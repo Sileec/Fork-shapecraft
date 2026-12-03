@@ -2,7 +2,7 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
-## 0.13.23-alpha
+## 0.13.24-alpha
 **Primitives with an arrow for every size, a Result badge and face snapping; curvature combs; Fractional inches and
 grids that step in round inches or feet; and menus, popovers and panels closer to how they should look.**
 ### New
@@ -23,7 +23,7 @@ grids that step in round inches or feet; and menus, popovers and panels closer t
   Expand All Folders, in groups.
 - **History has a footer** with a New Group button for the steps you ⌘-clicked.
 ### Changed
-- **A primitive goes on an item or the origin**; a click on nothing ends the tool. While it's being placed it is drawn
+- **A primitive goes on an item or the origin**; a click on nothing ends the tool. Its hint shows the shape being placed. While it's being placed it is drawn
   plain grey, isn't listed in Items until it's applied, and its card opens only when you ask for it (or with Show on
   Tool Start).
 - **The grid in inches or feet** steps in round numbers of that unit (0.05 in, 0.005 ft), not in converted

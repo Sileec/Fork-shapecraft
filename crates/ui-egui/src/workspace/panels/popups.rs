@@ -227,6 +227,8 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
                 Tool::Onto(_) => Icon::ReplaceFace,
                 Tool::Translate { .. } => Icon::Translate,
                 Tool::Revolve(_) => Icon::Revolve,
+                // The shape being placed, as its running button shows it.
+                Tool::Primitive(t) => [Icon::Body, Icon::PrimSphere, Icon::PrimCone, Icon::PrimCylinder][t.kind.min(3)],
                 _ if title.starts_with("Chamfer") => Icon::Fillet,
                 _ => Icon::Extrude,
             };
