@@ -662,7 +662,8 @@ impl Workspace {
         }
     }
 
-    /// The reference selects what you just drew (its dimensions stay up, Delete lights up).
+    /// What you just drew keeps its dimensions up but isn't picked (26.220, s129-line2: Delete stays grey, and the
+    /// second Escape leaves the sketch).
     fn select_new_entity(&mut self, v: &serde_json::Value) {
         let Some(sketch) = v["sketch"].as_u64() else { return };
         // A shape made of several elements (a rectangle's four sides) is selected whole.
@@ -670,9 +671,8 @@ impl Workspace {
             Some(list) => list.iter().filter_map(serde_json::Value::as_u64).collect(),
             None => v["entity"].as_u64().into_iter().collect(),
         };
-        self.session.selection =
-            entities.into_iter().map(|entity| Pick::SketchEntity { sketch: ItemId(sketch), entity: entity as u32 }).collect();
-        self.just_drawn = self.session.selection.clone();
+        self.session.selection.clear();
+        self.just_drawn = entities.into_iter().map(|entity| Pick::SketchEntity { sketch: ItemId(sketch), entity: entity as u32 }).collect();
     }
 
     pub(in crate::workspace) fn add_rectangle(&mut self, a: DVec2, b: DVec2) {
@@ -778,9 +778,9 @@ impl Workspace {
     /// "distance" (a line's length) or "radius"; `pick` chooses among the new elements.
     pub(in crate::workspace) fn drive(&mut self, kind: &str, value: f64, pick: impl Fn(&SketchEntity) -> f64) {
         let Some(sk) = self.session.active_sketch() else { return };
-        let best = self
-            .session
-            .selection
+        // What was just drawn (nothing stays picked after drawing), else what's picked.
+        let picks = if self.session.selection.is_empty() { &self.just_drawn } else { &self.session.selection };
+        let best = picks
             .iter()
             .filter_map(|p| match *p {
                 Pick::SketchEntity { sketch, entity } if sketch == sk.id => sk.entities.get(entity as usize).map(|e| (entity, pick(e))),
@@ -790,7 +790,7 @@ impl Workspace {
         if let Some((entity, score)) = best
             && score > f64::NEG_INFINITY
         {
-            let keep = self.session.selection.clone();
+            let (keep, drawn) = (self.session.selection.clone(), self.just_drawn.clone());
             // One undo takes the shape and its typed sizes together.
             let depth = self.session.undo_depth();
             if self.run("constrain", json!({ "kind": kind, "value": value, "entities": [entity] })).is_some()
@@ -799,6 +799,7 @@ impl Workspace {
                 self.session.join_last_step();
             }
             self.session.selection = keep;
+            self.just_drawn = drawn;
         }
     }
 

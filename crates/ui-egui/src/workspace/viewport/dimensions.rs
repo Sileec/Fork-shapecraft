@@ -473,7 +473,9 @@ impl Workspace {
         let Some(sk) = self.session.active_sketch() else { return out };
         // A side of a rectangle shows the rectangle's width and height (once per rectangle), as observed (426).
         let mut rects_done: Vec<u32> = Vec::new();
-        for pick in &self.session.selection {
+        // Nothing picked: what was just drawn shows its sizes.
+        let picks = if self.session.selection.is_empty() { &self.just_drawn } else { &self.session.selection };
+        for pick in picks {
             let Pick::SketchEntity { sketch, entity } = *pick else { continue };
             if sketch != sk.id {
                 continue;
@@ -495,7 +497,7 @@ impl Workspace {
                 const OFF: f32 = 70.0;
                 let mut width = (tl, tr, OFF);
                 let mut height = (tr, br, OFF);
-                if let [_] = self.session.selection[..]
+                if let [_] = picks[..]
                     && let Some(SketchEntity::Line { a, b }) = sk.entities.get(entity as usize)
                 {
                     let mid = (*a + *b) / 2.0 - f.origin;

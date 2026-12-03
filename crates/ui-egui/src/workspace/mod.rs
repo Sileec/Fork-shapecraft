@@ -1325,6 +1325,13 @@ impl Workspace {
         ui.painter().with_clip_rect(screen).rect_filled(screen, 0.0, Tokens::window());
 
         crate::tablet::set_pen_hold_menu(self.settings.pen_hold_menu);
+        // What was just drawn shows its sizes until something is picked or its sketch closes.
+        if !self.just_drawn.is_empty()
+            && (!self.session.selection.is_empty()
+                || self.just_drawn.iter().any(|p| p.sketch().is_none() || p.sketch() != self.session.active_sketch))
+        {
+            self.just_drawn.clear();
+        }
         self.update_preview();
         // Viewport first so the floating controls drawn after it win the hit test.
         let began = std::time::Instant::now();
