@@ -275,15 +275,20 @@ impl ExtrudeTool {
             return;
         }
         let base = self.normal * self.start_offset.unwrap_or(0.0);
-        out.push(Overlay::Fill {
-            tris: self.tris.iter().map(|t| [t[0] + base, t[1] + base, t[2] + base]).collect(),
-            color: Rgba::hex(0xda8a2e).with_alpha(235),
-        });
-        for (a, b) in &self.outline {
-            out.push(Overlay::Line { a: *a + base, b: *b + base, color: Rgba::hex(0x1d4eff), width: 1.5 });
-        }
+        // Before the pull, the profile stays orange. Pulled, 26.220 shows no orange: the opening is outlined dark
+        // like the far end, and the volume it takes is tinted red (s129-ext1).
         if self.distance.abs() <= 1e-9 {
+            out.push(Overlay::Fill {
+                tris: self.tris.iter().map(|t| [t[0] + base, t[1] + base, t[2] + base]).collect(),
+                color: Rgba::hex(0xda8a2e).with_alpha(235),
+            });
+            for (a, b) in &self.outline {
+                out.push(Overlay::Line { a: *a + base, b: *b + base, color: Rgba::hex(0x1d4eff), width: 1.5 });
+            }
             return;
+        }
+        for (a, b) in &self.outline {
+            out.push(Overlay::Line { a: *a + base, b: *b + base, color: Rgba::hex(0x2a2224).with_alpha(200), width: 1.0 });
         }
         let off = self.normal * self.shown_distance();
         let red = Rgba::hex(0xe8506e);

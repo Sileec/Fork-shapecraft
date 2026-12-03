@@ -523,10 +523,10 @@ impl Workspace {
     }
 
     /// Where Extrude's ↔ draft handle sits on screen, and the screen direction it slides along.
-    /// A body face pushed out has none: just the badges, the value and the ↕.
+    /// Only once the card gave the walls a draft: 26.220 shows none on a fresh pull, hovered or not (s129-ext1).
     pub(super) fn draft_handle(&self) -> Option<(Pos2, egui::Vec2)> {
         let Tool::Extrude(t) = &self.tool else { return None };
-        if matches!(t.target, crate::workspace::tools::Target::Face { .. }) && t.draft == 0.0 {
+        if t.draft == 0.0 {
             return None;
         }
         let (s0, sdir, _) = self.handle_frame(t.origin + t.normal * t.distance, t.normal)?;

@@ -875,39 +875,31 @@ impl Workspace {
             double_arrow(&painter, s0, sdir, 14.0, blue, theme::c(0x5a5d66));
             if let Some(b0) = self.to_screen(t.origin) {
                 let len = (s0 - b0).length();
+                // 26.220 (s129-ext1): a thin white line from the profile to the handle, with a white tip at each end
+                // (out from the profile, in at the handle).
                 if len > 30.0 {
                     let d = (s0 - b0) / len;
-                    let mut x = 18.0;
-                    while x < len - 18.0 {
-                        painter.line_segment(
-                            [b0 + d * x, b0 + d * (x + 6.0).min(len - 18.0)],
-                            Stroke::new(1.2, Color32::from_white_alpha(200)),
-                        );
-                        x += 11.0;
-                    }
-                    // It ends in an arrow tip by the handle (as observed).
-                    let tip = b0 + d * (len - 18.0);
-                    let ink = Stroke::new(1.2, Color32::from_white_alpha(200));
-                    for side in [1.0, -1.0] {
-                        painter.line_segment([tip, tip - d * 6.0 + d.rot90() * 3.5 * side], ink);
+                    let ink = Color32::from_white_alpha(225);
+                    painter.line_segment([b0, s0 - d * 16.0], Stroke::new(1.2, ink));
+                    for (q, w) in [(s0 - d * 16.0, d), (b0, -d)] {
+                        painter.add(egui::Shape::convex_polygon(
+                            vec![q, q - w * 9.0 + w.rot90() * 3.5, q - w * 9.0 - w.rot90() * 3.5],
+                            ink,
+                            Stroke::NONE,
+                        ));
                     }
                 }
-                // Along the arrow with a blue edge: in the dashed line's middle once there's room, else past the
-                // handle ("0 mm" before any pull), as observed.
-                // The badges follow the value outward (Sides, then Result), as observed (s25-017); when the line
-                // can't hold them all, the value and badges wait past the handle instead (s25-005).
+                // From the handle outward: the Result badge, the Sides badge, then the value with a blue edge ("0 mm"
+                // before any pull), as observed (s129-ext1, rest and pulled alike).
                 let text = format_length(shown_len, units);
-                let half = text.chars().count() as f32 * 3.0 + 6.0;
-                let stack = half + 17.0 + 23.0 * self.badges().len() as f32;
-                let pill_at = if len > 2.0 * stack + 40.0 { b0 + (s0 - b0) * 0.5 } else { s0 + sdir * (42.0 + half) };
+                let half = super::paint::pill_half(&text);
+                let reach = crate::workspace::badges::paint_row_back(self, ui, &painter, s0 + sdir * 30.0, sdir);
+                let pill_at = s0 + sdir * (30.0 + reach + if reach > 0.0 { 2.0 } else { -9.0 } + half);
                 if typed.is_none() {
                     axis_pill(&painter, pill_at, sdir, &text, true);
-                } else if len > 2.0 * stack + 40.0 {
-                    field_at = pill_at;
+                } else {
+                    field_at = pill_at + sdir * 40.0;
                 }
-                // Typing swaps the value for the field: the badges go on past it.
-                let start = if typed.is_some() { field_at + sdir * (field_reach - 2.0) } else { pill_at + sdir * (half + 17.0) };
-                crate::workspace::badges::paint_row(self, ui, &painter, start, sdir);
             }
             if let Some(t) = typed {
                 value_field(&painter, field_at - vec2(13.0, 0.0), t);

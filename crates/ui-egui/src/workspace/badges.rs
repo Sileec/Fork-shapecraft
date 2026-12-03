@@ -559,6 +559,25 @@ pub(super) fn paint_row(ws: &Workspace, ui: &Ui, painter: &egui::Painter, start:
     paint_row_after(ws, ui, painter, start, dir, Vec::new());
 }
 
+/// As `paint_row`, the last badge first: Extrude's row runs from its handle outward (Result, Sides), then the value.
+/// Returns how far along `dir` the row reaches.
+pub(super) fn paint_row_back(ws: &Workspace, ui: &Ui, painter: &egui::Painter, start: Pos2, dir: egui::Vec2) -> f32 {
+    let mut rects: Vec<(Badge, Rect)> = Vec::new();
+    let mut at = start;
+    let mut reach = 0.0;
+    for (b, face) in ws.badges().into_iter().rev() {
+        let w = width(painter, face);
+        if let Some((_, last)) = rects.last() {
+            at += dir * (last.width() / 2.0 + 4.0 + w / 2.0);
+        }
+        let open = ws.badge_menu.is_some_and(|(o, _)| o == b);
+        rects.push((b, paint(painter, at, face, open)));
+        reach = (at - start).length() + w / 2.0;
+    }
+    ui.ctx().data_mut(|d| d.insert_temp(ui.scope_id().with(RECTS), rects));
+    reach
+}
+
 /// As `paint_row`, with the badges a tool drew itself (as pills) already in `drawn`.
 pub(super) fn paint_row_after(ws: &Workspace, ui: &Ui, painter: &egui::Painter, start: Pos2, dir: egui::Vec2, drawn: Vec<(Badge, Rect)>) {
     let pills: Vec<Badge> = drawn.iter().map(|d| d.0).collect();
