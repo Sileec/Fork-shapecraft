@@ -49,6 +49,24 @@ impl Workspace {
                 self.flyout = Some((cat, Pos2::ZERO));
                 self.popup_opened_at = self.now;
             }
+            // Curves still picked after their sketch was closed (26.220, s129-curve-out): Move/Rotate works on them
+            // where they are; the column's other tools open their sketch first, the curves kept picked.
+            Action::Tool(kind)
+                if self.session.active_sketch.is_none()
+                    && !matches!(kind, super::toolbar::ToolKind::Move | super::toolbar::ToolKind::Sketch)
+                    && !self.session.selection.is_empty()
+                    && self.session.selection.iter().all(|p| matches!(p, Pick::SketchEntity { .. })) =>
+            {
+                let picks = self.session.selection.clone();
+                let Some(sketch) = picks.first().and_then(Pick::sketch) else { return };
+                self.tool = Tool::Idle;
+                self.predicted = false;
+                // (A sketch with no step of its own, one a Move lifted curves into, can't open: the tool takes the
+                // curves as they are.)
+                self.open_sketch_in_place(sketch);
+                self.session.selection = picks;
+                self.start_tool(kind);
+            }
             Action::Tool(kind) => self.start_tool(kind),
         }
     }
@@ -158,6 +176,10 @@ impl Workspace {
             UiAction::ExitSketching => {
                 self.tool = Tool::Idle;
                 let _ = self.run("exit_sketching", json!({}));
+                // Curves still picked bring up Move/Rotate where they are (26.220).
+                if self.session.selection_kind() == shapecraft_engine::SelectionKind::SketchEntities {
+                    self.predict_tool();
+                }
             }
             UiAction::DeselectAll => {
                 self.session.selection.clear();

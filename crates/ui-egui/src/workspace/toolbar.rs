@@ -343,6 +343,24 @@ pub const REGION: &[ToolDef] = &[
     t(Icon::WrapEmboss, "Wrap & Emboss", "", Tool(ToolKind::WrapEmboss)),
 ];
 
+/// Sketch curves still picked once their sketch is closed (26.220, s129-curve-out: a circle); Move/Rotate comes up
+/// predicted with its gizmo.
+pub const CURVES_OUT: &[ToolDef] = &[
+    t(Icon::Sketch, "Sketch", "", Tool(ToolKind::Sketch)),
+    t(Icon::MoveRotate, "Move/Rotate", "M", Tool(ToolKind::Move)),
+    t(Icon::Scale, "Scale Sketch", "", Tool(ToolKind::Scale)),
+    t(Icon::SketchPattern, "Pattern - Linear", "", Tool(ToolKind::Pattern)),
+    t(Icon::PatternCircular, "Pattern - Circular", "", Tool(ToolKind::CircularPattern)),
+    t(Icon::OffsetEdge, "Offset Edge", "O", Tool(ToolKind::OffsetEdge)),
+    t(Icon::Fillet, "Fillet", "", Tool(ToolKind::SketchFillet)),
+    t(Icon::Plane, "Plane - On Curve at Point", "", Tool(ToolKind::PlaneCurve)),
+    t(Icon::RotateAxis, "Rotate Around Axis", "", Tool(ToolKind::RotateAxis)),
+    t(Icon::Mirror, "Mirror", "", Tool(ToolKind::Mirror)),
+    t(Icon::SplitBody, "Split Body", "", Tool(ToolKind::SplitBody)),
+    t(Icon::ProjectSketch, "Project as Sketch", "P", Tool(ToolKind::Project)),
+    t(Icon::ProjectEdge, "Project as Edge", "", Tool(ToolKind::ProjectEdge)),
+];
+
 // Face, edge and body sets as observed (screens 60, 61, 64).
 /// A flat face picked (26.200, s11-103).
 pub const FACE: &[ToolDef] = &[

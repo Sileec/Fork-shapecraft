@@ -63,6 +63,7 @@ pub(in crate::workspace) fn context_tools(ws: &Workspace) -> (Vec<ToolDef>, Opti
         SelectionKind::Bodies if many => toolbar::BODIES,
         SelectionKind::Bodies => toolbar::BODY,
         SelectionKind::Mixed => toolbar::MIXED,
+        SelectionKind::SketchEntities if ws.session.active_sketch.is_none() => toolbar::CURVES_OUT,
         SelectionKind::SketchEntities => toolbar::SKETCHING,
         SelectionKind::Planes => toolbar::PLANE,
         SelectionKind::Axes | SelectionKind::Images => &[],

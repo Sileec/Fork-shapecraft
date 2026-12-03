@@ -700,7 +700,11 @@ fn exit_sketching(s: &mut Session, _: &Params) -> Result<Value> {
     {
         s.doc.remove_item(id);
     }
-    s.selection.retain(|p| !matches!(p, Pick::SketchEntity { .. }));
+    // Picked curves stay picked outside it (26.220), unless the sketch went away with nothing in it.
+    s.selection.retain(|p| match *p {
+        Pick::SketchEntity { sketch, entity } => s.doc.sketch(sketch).is_some_and(|k| (entity as usize) < k.entities.len()),
+        _ => true,
+    });
     Ok(Value::Null)
 }
 
