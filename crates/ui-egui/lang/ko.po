@@ -978,7 +978,6 @@ msgstr "모따기/필릿(F)"
 msgid "Change"
 msgstr "변경"
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Change the sizes in the card or type the height. Click an empty spot or Done to finish"
 msgstr "카드에서 크기를 바꾸거나 높이를 입력하세요. 빈 곳이나 완료를 클릭해 마칩니다"
 
@@ -1145,7 +1144,6 @@ msgstr "면을 클릭하세요"
 msgid "Click a face to start. Return finishes; Escape cancels."
 msgstr "면을 클릭해 시작하세요. Return은 끝내기, Escape는 취소입니다."
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Click a face, the grid or the origin to place it"
 msgstr "면, 그리드 또는 원점을 클릭해 배치"
 
@@ -1372,6 +1370,10 @@ msgstr "일치"
 #: crates/ui-egui/src/menubar.rs
 msgid "Collapse All"
 msgstr "모두 접기"
+
+#: crates/ui-egui/src/workspace/panels/items.rs
+msgid "Collapse All Folders"
+msgstr "모든 폴더 접기"
 
 #: crates/engine/src/formats/fbx.rs
 #: crates/ui-egui/src/workspace/visual.rs
@@ -1703,7 +1705,7 @@ msgstr "휴대폰을 놓을 홈을 자르세요."
 
 #: crates/engine/src/history.rs
 #: crates/shapr/src/lib.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Cylinder"
 msgstr "원기둥"
 
@@ -2366,6 +2368,10 @@ msgstr "스크린샷 끝내기"
 #: crates/ui-egui/src/workspace/tutorial.rs
 msgid "Exit Sketching"
 msgstr "스케치 종료"
+
+#: crates/ui-egui/src/workspace/panels/items.rs
+msgid "Expand All Folders"
+msgstr "모든 폴더 펼치기"
 
 #: crates/ui-egui/src/workspace/drawings.rs
 #: crates/ui-egui/src/workspace/export.rs
@@ -3203,6 +3209,7 @@ msgid "Invert Body Visibility"
 msgstr "바디 표시 반전"
 
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Invert Sketch Visibility"
 msgstr "스케치 표시 반전"
 
@@ -3995,6 +4002,7 @@ msgstr "새 도면…"
 
 #: crates/engine/src/cmd/edit.rs
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "New Folder"
 msgstr "새 폴더"
 
@@ -4751,7 +4759,6 @@ msgstr "모서리를 하나 이상 선택하세요"
 msgid "Pick bodies that overlap to merge them into one."
 msgstr "겹치는 바디를 골라 하나로 합치세요."
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to cut them back at an angle."
 msgstr "비스듬히 자를 모서리나 면을 고르세요."
 
@@ -4759,7 +4766,6 @@ msgstr "비스듬히 자를 모서리나 면을 고르세요."
 msgid "Pick edges or faces to project, then the face or plane to project them onto."
 msgstr "투영할 모서리나 면을 고른 다음 투영할 면이나 평면을 고르세요."
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to round them off."
 msgstr "둥글게 할 모서리나 면을 고르세요."
 
@@ -5069,8 +5075,8 @@ msgid "Preview"
 msgstr "미리보기"
 
 #: crates/engine/src/cmd/model/mod.rs
-#: crates/ui-egui/src/workspace/start_tool.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/actions.rs
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Primitives"
 msgstr "기본 도형"
 
@@ -5970,6 +5976,22 @@ msgstr "평평한 면이나 평면을 선택하세요"
 msgid "Select a flat face, plane or sketch region to offset from"
 msgstr "오프셋할 평평한 면, 평면 또는 스케치 영역을 선택하세요"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the box."
+msgstr "기존 항목의 점이나 모델 원점을 선택해 상자를 배치하세요."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the cone."
+msgstr "기존 항목의 점이나 모델 원점을 선택해 원뿔를 배치하세요."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the cylinder."
+msgstr "기존 항목의 점이나 모델 원점을 선택해 원기둥를 배치하세요."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the sphere."
+msgstr "기존 항목의 점이나 모델 원점을 선택해 구를 배치하세요."
+
 #: crates/ui-egui/src/landing.rs
 msgid "Select a project or folder to put in a new folder"
 msgstr "새 폴더에 넣을 프로젝트나 폴더를 선택하세요"
@@ -6070,6 +6092,14 @@ msgstr "모서리 또는 곡선 선택..."
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Select edges or faces to create an offset sketch"
 msgstr "오프셋 스케치를 만들 모서리나 면을 선택하세요"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select edges or faces to create angled bevels."
+msgstr "모서리나 면을 선택해 비스듬한 모따기를 만드세요."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select edges to fillet or chamfer"
+msgstr "필렛 또는 모따기할 모서리를 선택하세요"
 
 #: crates/ui-egui/src/workspace/start_tool.rs
 msgid "Select faces to offset"
@@ -6508,6 +6538,7 @@ msgid "Show Hidden Edges"
 msgstr "숨은 모서리 표시"
 
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Show Hidden Sketches"
 msgstr "숨긴 스케치 표시"
 
@@ -8629,6 +8660,10 @@ msgstr "iPhone을 펼치면 “{}”이(가) 열립니다."
 #: crates/ui-egui/src/workspace/area.rs
 msgid "⇥ (Tab)"
 msgstr "⇥(Tab)"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "⌘-click History steps to pick them, then group them here"
+msgstr "⌘-클릭으로 기록 단계를 고른 다음 여기서 그룹으로 묶으세요"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "⌘⌫ deletes the open step"

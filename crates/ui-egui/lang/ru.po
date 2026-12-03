@@ -978,7 +978,6 @@ msgstr "Фаска/Скругление (F)"
 msgid "Change"
 msgstr "Изменить"
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Change the sizes in the card or type the height. Click an empty spot or Done to finish"
 msgstr "Измените размеры в карточке или введите высоту. Щёлкните пустое место или «Готово»"
 
@@ -1145,7 +1144,6 @@ msgstr "Нажмите на грань"
 msgid "Click a face to start. Return finishes; Escape cancels."
 msgstr "Щёлкните грань, чтобы начать. Enter завершает, Escape отменяет."
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Click a face, the grid or the origin to place it"
 msgstr "Щёлкните грань, сетку или начало координат, чтобы разместить"
 
@@ -1372,6 +1370,10 @@ msgstr "Совпадение"
 #: crates/ui-egui/src/menubar.rs
 msgid "Collapse All"
 msgstr "Свернуть всё"
+
+#: crates/ui-egui/src/workspace/panels/items.rs
+msgid "Collapse All Folders"
+msgstr "Свернуть все папки"
 
 #: crates/engine/src/formats/fbx.rs
 #: crates/ui-egui/src/workspace/visual.rs
@@ -1703,7 +1705,7 @@ msgstr "Вырежьте паз, в который встанет телефон
 
 #: crates/engine/src/history.rs
 #: crates/shapr/src/lib.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Cylinder"
 msgstr "Цилиндр"
 
@@ -2366,6 +2368,10 @@ msgstr "Выйти из снимка"
 #: crates/ui-egui/src/workspace/tutorial.rs
 msgid "Exit Sketching"
 msgstr "Выйти из эскиза"
+
+#: crates/ui-egui/src/workspace/panels/items.rs
+msgid "Expand All Folders"
+msgstr "Развернуть все папки"
 
 #: crates/ui-egui/src/workspace/drawings.rs
 #: crates/ui-egui/src/workspace/export.rs
@@ -3203,6 +3209,7 @@ msgid "Invert Body Visibility"
 msgstr "Обратить видимость тел"
 
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Invert Sketch Visibility"
 msgstr "Обратить видимость эскизов"
 
@@ -3995,6 +4002,7 @@ msgstr "Новый чертёж…"
 
 #: crates/engine/src/cmd/edit.rs
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "New Folder"
 msgstr "Новая папка"
 
@@ -4751,7 +4759,6 @@ msgstr "Выберите хотя бы одно ребро"
 msgid "Pick bodies that overlap to merge them into one."
 msgstr "Выберите перекрывающиеся тела, чтобы объединить их."
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to cut them back at an angle."
 msgstr "Выберите рёбра или грани, чтобы срезать их под углом."
 
@@ -4759,7 +4766,6 @@ msgstr "Выберите рёбра или грани, чтобы срезать
 msgid "Pick edges or faces to project, then the face or plane to project them onto."
 msgstr "Выберите рёбра или грани для проекции, затем грань или плоскость."
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to round them off."
 msgstr "Выберите рёбра или грани для скругления."
 
@@ -5069,8 +5075,8 @@ msgid "Preview"
 msgstr "Просмотр"
 
 #: crates/engine/src/cmd/model/mod.rs
-#: crates/ui-egui/src/workspace/start_tool.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/actions.rs
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Primitives"
 msgstr "Примитивы"
 
@@ -5970,6 +5976,22 @@ msgstr "Выберите плоскую грань или плоскость"
 msgid "Select a flat face, plane or sketch region to offset from"
 msgstr "Выберите плоскую грань, плоскость или область эскиза для смещения"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the box."
+msgstr "Выберите точку на существующем элементе или начало координат модели, чтобы разместить параллелепипед."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the cone."
+msgstr "Выберите точку на существующем элементе или начало координат модели, чтобы разместить конус."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the cylinder."
+msgstr "Выберите точку на существующем элементе или начало координат модели, чтобы разместить цилиндр."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the sphere."
+msgstr "Выберите точку на существующем элементе или начало координат модели, чтобы разместить сферу."
+
 #: crates/ui-egui/src/landing.rs
 msgid "Select a project or folder to put in a new folder"
 msgstr "Выберите проект или папку для новой папки"
@@ -6070,6 +6092,14 @@ msgstr "Выберите рёбра или кривые..."
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Select edges or faces to create an offset sketch"
 msgstr "Выберите рёбра или грани для смещённого эскиза"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select edges or faces to create angled bevels."
+msgstr "Выберите рёбра или грани, чтобы создать фаски."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select edges to fillet or chamfer"
+msgstr "Выберите рёбра для скругления или фаски"
 
 #: crates/ui-egui/src/workspace/start_tool.rs
 msgid "Select faces to offset"
@@ -6508,6 +6538,7 @@ msgid "Show Hidden Edges"
 msgstr "Показать невидимые рёбра"
 
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Show Hidden Sketches"
 msgstr "Показать скрытые эскизы"
 
@@ -8629,6 +8660,10 @@ msgstr "«{}» откроется, как только вы раскроете i
 #: crates/ui-egui/src/workspace/area.rs
 msgid "⇥ (Tab)"
 msgstr "⇥ (Tab)"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "⌘-click History steps to pick them, then group them here"
+msgstr "Выберите шаги истории ⌘-щелчком, затем сгруппируйте их здесь"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "⌘⌫ deletes the open step"

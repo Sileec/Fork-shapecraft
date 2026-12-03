@@ -2,6 +2,26 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
+## 0.13.21-alpha
+**Primitives with an arrow for every size and a menu of their own, a fuller Items menu, footers for Items and History,
+and smaller touches to cards and wording.**
+### New
+- **Primitives: an arrow for every size.** A box shows its length and width arrows as well as its height; a cylinder,
+  cone or sphere its diameter across the view (a cone its top too). Pull an arrow, or click it and type; the size
+  typing changes has a blue-edged value.
+- **Tools ▸ Primitives** opens Box, Sphere, Cone and Cylinder, and the running tool shows that shape's name and icon.
+- **The Items ⋯ menu** adds New Folder, Show Hidden Sketches, Invert Sketch Visibility, Collapse All Folders and
+  Expand All Folders, in groups.
+- **History has a footer** with a New Group button for the steps you ⌘-clicked.
+### Changed
+- **A primitive being placed** is drawn plain grey, not picked, and its card opens only when you ask for it (or with
+  Show on Tool Start).
+- **The Items filter menu** opens to the right of its button.
+- **The Items footer** sits a little lower, with a clearer New Folder icon.
+- **Card pull-downs** (Continuity, Overflow…) are as wide as their text.
+- **Fillet and Chamfer** say what to pick in plainer words.
+- **CLI:** axis_along_edge, plane_through_edge and plane_on_curve list their sketch-curve form in their help.
+
 ## 0.13.20-alpha
 **Drag History steps into a new order or into a group, Measure on sketch curves, a Two-Sided extrude in ShapeCraft
 Extras, curves that stay picked when you leave a sketch, clearer Move, Extrude and Fillet handles, and a fix for To

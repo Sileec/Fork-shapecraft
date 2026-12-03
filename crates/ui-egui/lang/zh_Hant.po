@@ -978,7 +978,6 @@ msgstr "倒角/圓角（F）"
 msgid "Change"
 msgstr "更改"
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Change the sizes in the card or type the height. Click an empty spot or Done to finish"
 msgstr "在卡片中更改尺寸或輸入高度。按一下空白處或「完成」結束"
 
@@ -1145,7 +1144,6 @@ msgstr "點按一個面"
 msgid "Click a face to start. Return finishes; Escape cancels."
 msgstr "點選一個面開始。回車鍵完成；Escape 取消。"
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Click a face, the grid or the origin to place it"
 msgstr "按一下面、格線或原點以放置"
 
@@ -1372,6 +1370,10 @@ msgstr "重合"
 #: crates/ui-egui/src/menubar.rs
 msgid "Collapse All"
 msgstr "全部摺疊"
+
+#: crates/ui-egui/src/workspace/panels/items.rs
+msgid "Collapse All Folders"
+msgstr "摺疊所有資料夾"
 
 #: crates/engine/src/formats/fbx.rs
 #: crates/ui-egui/src/workspace/visual.rs
@@ -1703,7 +1705,7 @@ msgstr "切一道放手機的槽。"
 
 #: crates/engine/src/history.rs
 #: crates/shapr/src/lib.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Cylinder"
 msgstr "圓柱"
 
@@ -2366,6 +2368,10 @@ msgstr "退出截圖"
 #: crates/ui-egui/src/workspace/tutorial.rs
 msgid "Exit Sketching"
 msgstr "結束草圖"
+
+#: crates/ui-egui/src/workspace/panels/items.rs
+msgid "Expand All Folders"
+msgstr "展開所有資料夾"
 
 #: crates/ui-egui/src/workspace/drawings.rs
 #: crates/ui-egui/src/workspace/export.rs
@@ -3203,6 +3209,7 @@ msgid "Invert Body Visibility"
 msgstr "反轉實體可見性"
 
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Invert Sketch Visibility"
 msgstr "反轉草圖可見性"
 
@@ -3995,6 +4002,7 @@ msgstr "新建圖紙…"
 
 #: crates/engine/src/cmd/edit.rs
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "New Folder"
 msgstr "新增資料夾"
 
@@ -4751,7 +4759,6 @@ msgstr "至少選擇一條稜邊"
 msgid "Pick bodies that overlap to merge them into one."
 msgstr "選擇重疊的實體，把它們合為一個。"
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to cut them back at an angle."
 msgstr "選擇要斜切的稜邊或面。"
 
@@ -4759,7 +4766,6 @@ msgstr "選擇要斜切的稜邊或面。"
 msgid "Pick edges or faces to project, then the face or plane to project them onto."
 msgstr "選擇要投影的稜邊或面，再選投影到的面或平面。"
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to round them off."
 msgstr "選擇要倒圓的稜邊或面。"
 
@@ -5069,8 +5075,8 @@ msgid "Preview"
 msgstr "預覽"
 
 #: crates/engine/src/cmd/model/mod.rs
-#: crates/ui-egui/src/workspace/start_tool.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/actions.rs
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Primitives"
 msgstr "基本體"
 
@@ -5970,6 +5976,22 @@ msgstr "選擇平的面或平面"
 msgid "Select a flat face, plane or sketch region to offset from"
 msgstr "選擇要偏移的平面、平的面或草圖區域"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the box."
+msgstr "選擇現有項目上的一個點或模型原點來放置長方體。"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the cone."
+msgstr "選擇現有項目上的一個點或模型原點來放置圓錐。"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the cylinder."
+msgstr "選擇現有項目上的一個點或模型原點來放置圓柱。"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the sphere."
+msgstr "選擇現有項目上的一個點或模型原點來放置球體。"
+
 #: crates/ui-egui/src/landing.rs
 msgid "Select a project or folder to put in a new folder"
 msgstr "選擇要放進新資料夾的專案或資料夾"
@@ -6070,6 +6092,14 @@ msgstr "選取邊或曲線..."
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Select edges or faces to create an offset sketch"
 msgstr "選擇稜邊或面來建立偏移草圖"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select edges or faces to create angled bevels."
+msgstr "選擇邊或面來建立斜角倒角。"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select edges to fillet or chamfer"
+msgstr "選擇要圓角或倒角的邊"
 
 #: crates/ui-egui/src/workspace/start_tool.rs
 msgid "Select faces to offset"
@@ -6508,6 +6538,7 @@ msgid "Show Hidden Edges"
 msgstr "顯示隱藏稜邊"
 
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Show Hidden Sketches"
 msgstr "顯示隱藏的草圖"
 
@@ -8629,6 +8660,10 @@ msgstr "展開 iPhone 後會開啟“{}”。"
 #: crates/ui-egui/src/workspace/area.rs
 msgid "⇥ (Tab)"
 msgstr "⇥（Tab）"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "⌘-click History steps to pick them, then group them here"
+msgstr "按住 ⌘ 點按歷史步驟來選擇，然後在此群組"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "⌘⌫ deletes the open step"

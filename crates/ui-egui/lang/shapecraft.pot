@@ -977,7 +977,6 @@ msgstr ""
 msgid "Change"
 msgstr ""
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Change the sizes in the card or type the height. Click an empty spot or Done to finish"
 msgstr ""
 
@@ -1144,7 +1143,6 @@ msgstr ""
 msgid "Click a face to start. Return finishes; Escape cancels."
 msgstr ""
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Click a face, the grid or the origin to place it"
 msgstr ""
 
@@ -1370,6 +1368,10 @@ msgstr ""
 
 #: crates/ui-egui/src/menubar.rs
 msgid "Collapse All"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/panels/items.rs
+msgid "Collapse All Folders"
 msgstr ""
 
 #: crates/engine/src/formats/fbx.rs
@@ -1702,7 +1704,7 @@ msgstr ""
 
 #: crates/engine/src/history.rs
 #: crates/shapr/src/lib.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Cylinder"
 msgstr ""
 
@@ -2364,6 +2366,10 @@ msgstr ""
 #: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 #: crates/ui-egui/src/workspace/tutorial.rs
 msgid "Exit Sketching"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/panels/items.rs
+msgid "Expand All Folders"
 msgstr ""
 
 #: crates/ui-egui/src/workspace/drawings.rs
@@ -3202,6 +3208,7 @@ msgid "Invert Body Visibility"
 msgstr ""
 
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Invert Sketch Visibility"
 msgstr ""
 
@@ -3994,6 +4001,7 @@ msgstr ""
 
 #: crates/engine/src/cmd/edit.rs
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "New Folder"
 msgstr ""
 
@@ -4750,7 +4758,6 @@ msgstr ""
 msgid "Pick bodies that overlap to merge them into one."
 msgstr ""
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to cut them back at an angle."
 msgstr ""
 
@@ -4758,7 +4765,6 @@ msgstr ""
 msgid "Pick edges or faces to project, then the face or plane to project them onto."
 msgstr ""
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to round them off."
 msgstr ""
 
@@ -5068,8 +5074,8 @@ msgid "Preview"
 msgstr ""
 
 #: crates/engine/src/cmd/model/mod.rs
-#: crates/ui-egui/src/workspace/start_tool.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/actions.rs
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Primitives"
 msgstr ""
 
@@ -5969,6 +5975,22 @@ msgstr ""
 msgid "Select a flat face, plane or sketch region to offset from"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the box."
+msgstr ""
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the cone."
+msgstr ""
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the cylinder."
+msgstr ""
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the sphere."
+msgstr ""
+
 #: crates/ui-egui/src/landing.rs
 msgid "Select a project or folder to put in a new folder"
 msgstr ""
@@ -6068,6 +6090,14 @@ msgstr ""
 #: crates/ui-egui/src/workspace/start_tool.rs
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Select edges or faces to create an offset sketch"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select edges or faces to create angled bevels."
+msgstr ""
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select edges to fillet or chamfer"
 msgstr ""
 
 #: crates/ui-egui/src/workspace/start_tool.rs
@@ -6507,6 +6537,7 @@ msgid "Show Hidden Edges"
 msgstr ""
 
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Show Hidden Sketches"
 msgstr ""
 
@@ -8627,6 +8658,10 @@ msgstr ""
 
 #: crates/ui-egui/src/workspace/area.rs
 msgid "⇥ (Tab)"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "⌘-click History steps to pick them, then group them here"
 msgstr ""
 
 #: crates/ui-egui/src/workspace/prefs.rs

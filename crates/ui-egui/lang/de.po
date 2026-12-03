@@ -978,7 +978,6 @@ msgstr "Fase/Verrundung (F)"
 msgid "Change"
 msgstr "Ändern"
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Change the sizes in the card or type the height. Click an empty spot or Done to finish"
 msgstr "Ändern Sie die Maße in der Karte oder tippen Sie die Höhe. Klicken Sie auf eine leere Stelle oder auf Fertig"
 
@@ -1145,7 +1144,6 @@ msgstr "Klicke eine Fläche an"
 msgid "Click a face to start. Return finishes; Escape cancels."
 msgstr "Klick eine Fläche an, um zu beginnen. Eingabe beendet, Escape bricht ab."
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Click a face, the grid or the origin to place it"
 msgstr "Klicken Sie auf eine Fläche, das Raster oder den Ursprung, um ihn zu platzieren"
 
@@ -1372,6 +1370,10 @@ msgstr "Deckungsgleich"
 #: crates/ui-egui/src/menubar.rs
 msgid "Collapse All"
 msgstr "Alles einklappen"
+
+#: crates/ui-egui/src/workspace/panels/items.rs
+msgid "Collapse All Folders"
+msgstr "Alle Ordner zuklappen"
 
 #: crates/engine/src/formats/fbx.rs
 #: crates/ui-egui/src/workspace/visual.rs
@@ -1703,7 +1705,7 @@ msgstr "Schneide einen Schlitz, in dem das Handy liegt."
 
 #: crates/engine/src/history.rs
 #: crates/shapr/src/lib.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Cylinder"
 msgstr "Zylinder"
 
@@ -2366,6 +2368,10 @@ msgstr "Screenshot beenden"
 #: crates/ui-egui/src/workspace/tutorial.rs
 msgid "Exit Sketching"
 msgstr "Skizzieren beenden"
+
+#: crates/ui-egui/src/workspace/panels/items.rs
+msgid "Expand All Folders"
+msgstr "Alle Ordner aufklappen"
 
 #: crates/ui-egui/src/workspace/drawings.rs
 #: crates/ui-egui/src/workspace/export.rs
@@ -3203,6 +3209,7 @@ msgid "Invert Body Visibility"
 msgstr "Sichtbarkeit der Körper umkehren"
 
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Invert Sketch Visibility"
 msgstr "Sichtbarkeit der Skizzen umkehren"
 
@@ -3995,6 +4002,7 @@ msgstr "Neue Zeichnung…"
 
 #: crates/engine/src/cmd/edit.rs
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "New Folder"
 msgstr "Neuer Ordner"
 
@@ -4751,7 +4759,6 @@ msgstr "Wähle mindestens eine Kante"
 msgid "Pick bodies that overlap to merge them into one."
 msgstr "Wähl sich überlappende Körper, um sie zu vereinen."
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to cut them back at an angle."
 msgstr "Wähl Kanten oder Flächen, um sie schräg abzuschneiden."
 
@@ -4759,7 +4766,6 @@ msgstr "Wähl Kanten oder Flächen, um sie schräg abzuschneiden."
 msgid "Pick edges or faces to project, then the face or plane to project them onto."
 msgstr "Wähl Kanten oder Flächen zum Projizieren, dann die Fläche oder Ebene dafür."
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to round them off."
 msgstr "Wähl Kanten oder Flächen zum Abrunden."
 
@@ -5069,8 +5075,8 @@ msgid "Preview"
 msgstr "Vorschau"
 
 #: crates/engine/src/cmd/model/mod.rs
-#: crates/ui-egui/src/workspace/start_tool.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/actions.rs
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Primitives"
 msgstr "Grundkörper"
 
@@ -5970,6 +5976,22 @@ msgstr "Wähle eine ebene Fläche oder Ebene"
 msgid "Select a flat face, plane or sketch region to offset from"
 msgstr "Wähle eine ebene Fläche, Ebene oder einen Skizzenbereich als Ausgang"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the box."
+msgstr "Wähle einen Punkt auf einem vorhandenen Element oder den Modellursprung, um den Quader zu platzieren."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the cone."
+msgstr "Wähle einen Punkt auf einem vorhandenen Element oder den Modellursprung, um den Kegel zu platzieren."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the cylinder."
+msgstr "Wähle einen Punkt auf einem vorhandenen Element oder den Modellursprung, um den Zylinder zu platzieren."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the sphere."
+msgstr "Wähle einen Punkt auf einem vorhandenen Element oder den Modellursprung, um die Kugel zu platzieren."
+
 #: crates/ui-egui/src/landing.rs
 msgid "Select a project or folder to put in a new folder"
 msgstr "Wähle ein Projekt oder einen Ordner für einen neuen Ordner"
@@ -6070,6 +6092,14 @@ msgstr "Kanten oder Kurven wählen..."
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Select edges or faces to create an offset sketch"
 msgstr "Wähle Kanten oder Flächen für eine versetzte Skizze"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select edges or faces to create angled bevels."
+msgstr "Wähle Kanten oder Flächen, um schräge Fasen zu erzeugen."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select edges to fillet or chamfer"
+msgstr "Kanten zum Abrunden oder Anfasen wählen"
 
 #: crates/ui-egui/src/workspace/start_tool.rs
 msgid "Select faces to offset"
@@ -6508,6 +6538,7 @@ msgid "Show Hidden Edges"
 msgstr "Verdeckte Kanten zeigen"
 
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Show Hidden Sketches"
 msgstr "Verborgene Skizzen zeigen"
 
@@ -8629,6 +8660,10 @@ msgstr "„{}“ öffnet sich, sobald du dein iPhone aufklappst."
 #: crates/ui-egui/src/workspace/area.rs
 msgid "⇥ (Tab)"
 msgstr "⇥ (Tab)"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "⌘-click History steps to pick them, then group them here"
+msgstr "Klicke mit ⌘ auf Verlaufsschritte, um sie auszuwählen, und gruppiere sie dann hier"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "⌘⌫ deletes the open step"

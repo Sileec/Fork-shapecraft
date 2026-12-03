@@ -978,7 +978,6 @@ msgstr "面取り/フィレット（F）"
 msgid "Change"
 msgstr "変更"
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Change the sizes in the card or type the height. Click an empty spot or Done to finish"
 msgstr "カードでサイズを変えるか高さを入力。空いた場所か完了をクリックして終了"
 
@@ -1145,7 +1144,6 @@ msgstr "面をクリック"
 msgid "Click a face to start. Return finishes; Escape cancels."
 msgstr "面をクリックして始めます。Returnで終了、Escapeでキャンセル。"
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Click a face, the grid or the origin to place it"
 msgstr "面、グリッド、または原点をクリックして配置"
 
@@ -1372,6 +1370,10 @@ msgstr "一致"
 #: crates/ui-egui/src/menubar.rs
 msgid "Collapse All"
 msgstr "すべて折りたたむ"
+
+#: crates/ui-egui/src/workspace/panels/items.rs
+msgid "Collapse All Folders"
+msgstr "すべてのフォルダを折りたたむ"
 
 #: crates/engine/src/formats/fbx.rs
 #: crates/ui-egui/src/workspace/visual.rs
@@ -1703,7 +1705,7 @@ msgstr "スマホを置く溝を切りましょう。"
 
 #: crates/engine/src/history.rs
 #: crates/shapr/src/lib.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Cylinder"
 msgstr "円柱"
 
@@ -2366,6 +2368,10 @@ msgstr "スクリーンショットを終了"
 #: crates/ui-egui/src/workspace/tutorial.rs
 msgid "Exit Sketching"
 msgstr "スケッチを終了"
+
+#: crates/ui-egui/src/workspace/panels/items.rs
+msgid "Expand All Folders"
+msgstr "すべてのフォルダを展開"
 
 #: crates/ui-egui/src/workspace/drawings.rs
 #: crates/ui-egui/src/workspace/export.rs
@@ -3203,6 +3209,7 @@ msgid "Invert Body Visibility"
 msgstr "ボディの表示を反転"
 
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Invert Sketch Visibility"
 msgstr "スケッチの表示を反転"
 
@@ -3995,6 +4002,7 @@ msgstr "新規図面…"
 
 #: crates/engine/src/cmd/edit.rs
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "New Folder"
 msgstr "新規フォルダ"
 
@@ -4751,7 +4759,6 @@ msgstr "エッジを1つ以上選択"
 msgid "Pick bodies that overlap to merge them into one."
 msgstr "重なるボディを選んで1つにします。"
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to cut them back at an angle."
 msgstr "エッジか面を選んで斜めに切り取ります。"
 
@@ -4759,7 +4766,6 @@ msgstr "エッジか面を選んで斜めに切り取ります。"
 msgid "Pick edges or faces to project, then the face or plane to project them onto."
 msgstr "投影するエッジか面、次に投影先の面か平面を選択します。"
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to round them off."
 msgstr "丸めるエッジか面を選択します。"
 
@@ -5069,8 +5075,8 @@ msgid "Preview"
 msgstr "プレビュー"
 
 #: crates/engine/src/cmd/model/mod.rs
-#: crates/ui-egui/src/workspace/start_tool.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/actions.rs
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Primitives"
 msgstr "プリミティブ"
 
@@ -5970,6 +5976,22 @@ msgstr "平らな面か平面を選択"
 msgid "Select a flat face, plane or sketch region to offset from"
 msgstr "オフセット元の平らな面、平面、スケッチ領域を選択"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the box."
+msgstr "既存のアイテム上の点、またはモデルの原点を選択して直方体を配置します。"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the cone."
+msgstr "既存のアイテム上の点、またはモデルの原点を選択して円錐を配置します。"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the cylinder."
+msgstr "既存のアイテム上の点、またはモデルの原点を選択して円柱を配置します。"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the sphere."
+msgstr "既存のアイテム上の点、またはモデルの原点を選択して球を配置します。"
+
 #: crates/ui-egui/src/landing.rs
 msgid "Select a project or folder to put in a new folder"
 msgstr "新しいフォルダに入れるプロジェクトかフォルダを選択"
@@ -6070,6 +6092,14 @@ msgstr "エッジまたはカーブを選択..."
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Select edges or faces to create an offset sketch"
 msgstr "オフセットスケッチを作るエッジか面を選択"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select edges or faces to create angled bevels."
+msgstr "エッジまたは面を選択して、斜めの面取りを作成します。"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select edges to fillet or chamfer"
+msgstr "フィレットまたは面取りするエッジを選択"
 
 #: crates/ui-egui/src/workspace/start_tool.rs
 msgid "Select faces to offset"
@@ -6508,6 +6538,7 @@ msgid "Show Hidden Edges"
 msgstr "隠れたエッジを表示"
 
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Show Hidden Sketches"
 msgstr "非表示のスケッチを表示"
 
@@ -8629,6 +8660,10 @@ msgstr "iPhoneを開くと「{}」が開きます。"
 #: crates/ui-egui/src/workspace/area.rs
 msgid "⇥ (Tab)"
 msgstr "⇥（Tab）"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "⌘-click History steps to pick them, then group them here"
+msgstr "⌘クリックで履歴のステップを選び、ここでグループにします"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "⌘⌫ deletes the open step"

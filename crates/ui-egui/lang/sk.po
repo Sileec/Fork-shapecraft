@@ -978,7 +978,6 @@ msgstr "Skosenie/Zaoblenie (F)"
 msgid "Change"
 msgstr "Zmeniť"
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Change the sizes in the card or type the height. Click an empty spot or Done to finish"
 msgstr "Zmeňte rozmery v karte alebo zadajte výšku. Kliknite na prázdne miesto alebo Hotovo"
 
@@ -1145,7 +1144,6 @@ msgstr "Kliknite na plochu"
 msgid "Click a face to start. Return finishes; Escape cancels."
 msgstr "Začnite kliknutím na plochu. Enter dokončí; Escape zruší."
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Click a face, the grid or the origin to place it"
 msgstr "Kliknite na plochu, mriežku alebo počiatok a umiestnite ho"
 
@@ -1372,6 +1370,10 @@ msgstr "Totožné"
 #: crates/ui-egui/src/menubar.rs
 msgid "Collapse All"
 msgstr "Zbaliť všetko"
+
+#: crates/ui-egui/src/workspace/panels/items.rs
+msgid "Collapse All Folders"
+msgstr "Zbaliť všetky priečinky"
 
 #: crates/engine/src/formats/fbx.rs
 #: crates/ui-egui/src/workspace/visual.rs
@@ -1703,7 +1705,7 @@ msgstr "Vyrežte drážku, do ktorej sa telefón oprie."
 
 #: crates/engine/src/history.rs
 #: crates/shapr/src/lib.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Cylinder"
 msgstr "Valec"
 
@@ -2366,6 +2368,10 @@ msgstr "Ukončiť snímku obrazovky"
 #: crates/ui-egui/src/workspace/tutorial.rs
 msgid "Exit Sketching"
 msgstr "Ukončiť náčrt"
+
+#: crates/ui-egui/src/workspace/panels/items.rs
+msgid "Expand All Folders"
+msgstr "Rozbaliť všetky priečinky"
 
 #: crates/ui-egui/src/workspace/drawings.rs
 #: crates/ui-egui/src/workspace/export.rs
@@ -3203,6 +3209,7 @@ msgid "Invert Body Visibility"
 msgstr "Obrátiť viditeľnosť telies"
 
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Invert Sketch Visibility"
 msgstr "Obrátiť viditeľnosť náčrtov"
 
@@ -3995,6 +4002,7 @@ msgstr "Nový výkres..."
 
 #: crates/engine/src/cmd/edit.rs
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "New Folder"
 msgstr "Nový priečinok"
 
@@ -4751,7 +4759,6 @@ msgstr "Vyberte aspoň jednu hranu"
 msgid "Pick bodies that overlap to merge them into one."
 msgstr "Vyberte prekrývajúce sa telesá a zlúčte ich do jedného."
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to cut them back at an angle."
 msgstr "Vyberte hrany alebo plochy a zrežte ich pod uhlom."
 
@@ -4759,7 +4766,6 @@ msgstr "Vyberte hrany alebo plochy a zrežte ich pod uhlom."
 msgid "Pick edges or faces to project, then the face or plane to project them onto."
 msgstr "Vyberte hrany alebo plochy na premietnutie a potom plochu či rovinu, na ktorú sa premietnu."
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to round them off."
 msgstr "Vyberte hrany alebo plochy na zaoblenie."
 
@@ -5069,8 +5075,8 @@ msgid "Preview"
 msgstr "Náhľad"
 
 #: crates/engine/src/cmd/model/mod.rs
-#: crates/ui-egui/src/workspace/start_tool.rs
-#: crates/ui-egui/src/workspace/toolbar.rs
+#: crates/ui-egui/src/workspace/actions.rs
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Primitives"
 msgstr "Primitíva"
 
@@ -5970,6 +5976,22 @@ msgstr "Vyberte rovinnú plochu alebo rovinu"
 msgid "Select a flat face, plane or sketch region to offset from"
 msgstr "Vyberte rovinnú plochu, rovinu alebo oblasť náčrtu na odsadenie"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the box."
+msgstr "Vyberte bod na existujúcej položke alebo počiatok modelu, kam sa umiestni kváder."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the cone."
+msgstr "Vyberte bod na existujúcej položke alebo počiatok modelu, kam sa umiestni kužeľ."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the cylinder."
+msgstr "Vyberte bod na existujúcej položke alebo počiatok modelu, kam sa umiestni valec."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select a point on an existing item or the model origin to place the sphere."
+msgstr "Vyberte bod na existujúcej položke alebo počiatok modelu, kam sa umiestni guľu."
+
 #: crates/ui-egui/src/landing.rs
 msgid "Select a project or folder to put in a new folder"
 msgstr "Vyberte projekt alebo priečinok, ktorý sa vloží do nového priečinka"
@@ -6070,6 +6092,14 @@ msgstr "Vyberte hrany alebo krivky..."
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Select edges or faces to create an offset sketch"
 msgstr "Vyberte hrany alebo plochy a vytvorte odsadený náčrt"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select edges or faces to create angled bevels."
+msgstr "Vyberte hrany alebo plochy na vytvorenie skosení."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select edges to fillet or chamfer"
+msgstr "Vyberte hrany na zaoblenie alebo skosenie"
 
 #: crates/ui-egui/src/workspace/start_tool.rs
 msgid "Select faces to offset"
@@ -6508,6 +6538,7 @@ msgid "Show Hidden Edges"
 msgstr "Zobraziť skryté hrany"
 
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Show Hidden Sketches"
 msgstr "Zobraziť skryté náčrty"
 
@@ -8629,6 +8660,10 @@ msgstr "„{}“ sa otvorí, len čo rozložíte iPhone."
 #: crates/ui-egui/src/workspace/area.rs
 msgid "⇥ (Tab)"
 msgstr "⇥ (Tab)"
+
+#: crates/ui-egui/src/workspace/history.rs
+msgid "⌘-click History steps to pick them, then group them here"
+msgstr "Kliknutím s ⌘ vyberte kroky histórie a potom ich tu zoskupte"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "⌘⌫ deletes the open step"
