@@ -916,7 +916,7 @@ mod tests {
         let session = shapecraft_engine::Session::new(Arc::new(shapecraft_kernel_occt::OcctKernel::new()), "B");
         let mut ws = Workspace::new(session, crate::settings::Settings::default());
         let mut bodies = Vec::new();
-        for x in [0, 30] {
+        for x in [0, 15] {
             ws.session.execute("sketch", &json!({"plane": "xy"})).unwrap();
             ws.session.execute("rectangle", &json!({"corner": [x, 0], "opposite": [x + 20, 20]})).unwrap();
             let k = ws.session.active_sketch.unwrap().0;
