@@ -18,6 +18,7 @@ fn searchable(id: &str) -> bool {
         "paste_bodies",
         "group_steps",
         "ungroup_steps",
+        "move_step",
         "rename_group",
         "delete_group",
         "inspect",

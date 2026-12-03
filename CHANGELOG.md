@@ -2,6 +2,29 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
+## 0.13.18-alpha
+**Drag History steps into a new order or into a group, Measure on sketch curves, Measure's rows as the reference
+lists them, Extrude's handle row and pulled cut as in the reference, and a fix for To Object on faces with a sketch.**
+### New
+- **Drag a History step to move it.** A blue line shows where it lands; drop it on a group's row to put it in that
+  group as its last step. The model is rebuilt in the new order (one undo step); a step that now comes before what it
+  needs is marked as failing. (jon-daemon, #118)
+- **Measure a sketch curve**: its Length, and a circle's Diameter.
+### Changed
+- **Measure's rows** read Angle, Parallel distance or Min distance, Central distance, Max distance, then Sum Surface
+  Area or Sum Length (and Diameter for one circle), each with what was picked ("2 faces"); values show up to four
+  decimals.
+- **Clicks in Measure stay in Measure**: a sketch's curve or point no longer opens the sketch, and no tool is offered.
+- **The value field** you type a number into is a see-through grey.
+- **Extrude's handle row**: from the arrow outward, Result, then Sides, then the value, on a thin line with a tip at
+  each end. The draft handle shows once the card gives the walls a Draft Angle.
+- **A cut being pulled** shows its opening outlined, no longer covered in orange.
+- **A picked profile keeps its tools** in the left column, Extrude lit, while Extrude's card is open; Result reads
+  New Body until the profile is pulled.
+- **The sidebar you last clicked in** has a blue rim.
+### Fixed
+- **Extrude To Object**: a face with a sketch on it can be picked as the object. (jon-daemon, #115)
+
 ## 0.13.17-alpha
 **Primitives (Box, Sphere, Cone, Cylinder), History groups, an Accent Color, Edit ▸ Cut, Thread for 3D printing or machining, option
 cards for Union, Subtract, Intersect and Move, sketch constraints that keep joined corners and put a tangent line's end

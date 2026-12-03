@@ -153,7 +153,8 @@ impl Workspace {
     /// open (s24 matrix), or Extrude picked by its key or once pulled (s24-007; side by side 2026-11-02).
     pub(super) fn idle_column(&self) -> bool {
         matches!(self.tool, Tool::Await { kind: super::toolbar::ToolKind::Move, .. })
-            || self.card_tool() && self.options_menu.is_some()
+            // (A predicted Extrude keeps the selection's set with its card open, Extrude lit: s129-r34.)
+            || self.card_tool() && self.options_menu.is_some() && !(self.predicted && matches!(self.tool, Tool::Extrude(_)))
             || self.tool_from_nothing && matches!(self.tool, Tool::Loft(_) | Tool::Sweep(_) | Tool::Fill(_))
             // Sweep with its path picked waits under the idle set.
             || matches!(&self.tool, Tool::Sweep(t) if !t.path.is_empty())

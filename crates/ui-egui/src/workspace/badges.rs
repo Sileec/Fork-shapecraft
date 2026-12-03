@@ -86,8 +86,11 @@ impl Workspace {
                 let side = self.extrude_auto_side(t);
                 // A typed depth counts before Return, so the cut shows while the value is typed.
                 let d = self.numeric.as_deref().and_then(|t| self.eval_typed(t)).unwrap_or(t.distance);
+                // A profile not pulled yet reads New Body (s129: "New Body - Auto" on a face's circle at 0 mm).
+                let unpulled = d.abs() < 1e-9 && matches!(t.target, Target::Region { .. });
                 let auto = match side {
                     None => 0,
+                    Some(_) if unpulled => 0,
                     Some(side) if d * side > 0.0 => 3,
                     Some(_) => 1,
                 };
