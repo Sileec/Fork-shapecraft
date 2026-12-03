@@ -2,6 +2,26 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
+## 0.13.22-alpha
+**Curvature combs, inch and foot grids that step in round numbers, Fractional inches, and popovers and menus closer
+to how they should look.**
+### New
+- **Display Modes ▸ Curve Analysis ▸ Show Curvature Combs**: every curved sketch curve shown gets a comb, its teeth
+  as long as the curve bends, with a red line along their tips.
+- **Fractional inches**: in inches, Units ▸ Foot & Inch Format ▸ Fractional shows lengths to the nearest sixteenth
+  (16 1/2 in).
+### Changed
+- **The grid in inches or feet** steps in round numbers of that unit (0.05 in, 0.005 ft), not in converted
+  millimetres.
+- **The Units popover** shows Foot & Inch Format only in inches or feet, before Degree Format.
+- **The Snapping popover** has bold titles, a picture before each switch and a rule under each row.
+- **The right column's popovers** sit closer to their button with a rounded arrow, their switches a deeper blue, and
+  the column's labels hide while one is open.
+- **Right-clicking an item in Items** offers New Folder with Item, Show/Hide, Isolate and Rename, then Delete, Zoom to
+  and New Drawing..., in groups.
+- **A column cut to fit the window** starts a little lower under the line below Items.
+- **A primitive being placed** isn't listed in Items until it's applied.
+
 ## 0.13.21-alpha
 **Primitives with an arrow for every size and a menu of their own, a fuller Items menu, footers for Items and History,
 and smaller touches to cards and wording.**
