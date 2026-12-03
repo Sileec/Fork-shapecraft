@@ -63,7 +63,17 @@ pub(in crate::workspace) fn context_tools(ws: &Workspace) -> (Vec<ToolDef>, Opti
         SelectionKind::Bodies if many => toolbar::BODIES,
         SelectionKind::Bodies => toolbar::BODY,
         SelectionKind::Mixed => toolbar::MIXED,
-        SelectionKind::SketchEntities if ws.session.active_sketch.is_none() => toolbar::CURVES_OUT,
+        SelectionKind::SketchEntities if ws.session.active_sketch.is_none() => match ws.session.selection[..] {
+            [Pick::SketchEntity { sketch, entity }]
+                if matches!(
+                    ws.session.doc.sketch(sketch).and_then(|k| k.entities.get(entity as usize)),
+                    Some(shapecraft_doc::SketchEntity::Line { .. })
+                ) =>
+            {
+                toolbar::CURVE_LINE_OUT
+            }
+            _ => toolbar::CURVES_OUT,
+        },
         SelectionKind::SketchEntities => toolbar::SKETCHING,
         SelectionKind::Planes => toolbar::PLANE,
         SelectionKind::Axes | SelectionKind::Images => &[],

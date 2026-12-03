@@ -295,7 +295,7 @@ impl Workspace {
                     t.value = v;
                     t.dragging = None;
                     // The edge stays selected, as observed (345), not the plane.
-                    self.session.selection = vec![Pick::Edge { body: t.body, edge: t.edge }];
+                    self.session.selection = vec![t.pick()];
                     self.tool = Tool::EdgePlane(t);
                 }
             }

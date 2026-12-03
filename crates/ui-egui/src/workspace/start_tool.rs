@@ -284,14 +284,16 @@ impl Workspace {
                 None => self.await_selection(ToolKind::Move, "Select bodies or sketch curves to move or rotate"),
             },
             ToolKind::PlaneEdge | ToolKind::PlaneCurve => {
+                // A body edge, or a sketch's curve picked outside its sketch.
                 let edge = self.session.selection.iter().find_map(|p| match *p {
-                    Pick::Edge { body, edge } => Some((body, edge)),
+                    Pick::Edge { body, edge } => Some((body, edge, None)),
+                    Pick::SketchEntity { sketch, entity } => Some((ItemId(0), 0, Some((sketch, entity)))),
                     _ => None,
                 });
                 match edge {
-                    Some((body, edge)) => {
+                    Some((body, edge, curve)) => {
                         let through = kind == ToolKind::PlaneEdge;
-                        let mut t = tools::EdgePlaneTool { body, edge, through, value: 0.0, dragging: None };
+                        let mut t = tools::EdgePlaneTool { body, edge, curve, through, value: 0.0, dragging: None };
                         // On a curve it starts at the end nearer where the edge was clicked (346).
                         if !through
                             && let (Some(hit), Some(a), Some(b)) =
@@ -304,7 +306,7 @@ impl Workspace {
                         // Made at once, as observed; the handle then changes the same step.
                         let (id, params) = t.request(t.value);
                         if self.run_live(id, params, false) {
-                            self.session.selection = vec![Pick::Edge { body, edge }];
+                            self.session.selection = vec![t.pick()];
                             self.tool = Tool::EdgePlane(t);
                         }
                     }

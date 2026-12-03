@@ -524,6 +524,8 @@ fn seg_point_dist(p: DVec3, a: DVec3, b: DVec3) -> f64 {
 pub struct EdgePlaneTool {
     pub body: ItemId,
     pub edge: u32,
+    /// A sketch's curve (sketch, entity) instead of the body edge.
+    pub curve: Option<(ItemId, u32)>,
     /// Through the edge (turned by `value` degrees), or square to it at `value` (0..1 along it).
     pub through: bool,
     pub value: f64,
@@ -532,6 +534,13 @@ pub struct EdgePlaneTool {
 
 impl EdgePlaneTool {
     pub fn request(&self, v: f64) -> (&'static str, serde_json::Value) {
+        if let Some((sketch, entity)) = self.curve {
+            return if self.through {
+                ("plane_through_edge", json!({ "sketch": sketch.0, "entity": entity, "angle": v }))
+            } else {
+                ("plane_on_curve", json!({ "sketch": sketch.0, "entity": entity, "at": v }))
+            };
+        }
         if self.through {
             ("plane_through_edge", json!({ "body": self.body.0, "edge": self.edge, "angle": v }))
         } else {
@@ -541,6 +550,14 @@ impl EdgePlaneTool {
 
     /// The edge's points, start to end.
     pub fn line(&self, s: &Session) -> Vec<DVec3> {
+        if let Some((sketch, entity)) = self.curve {
+            let Some(sk) = s.doc.sketch(sketch) else { return Vec::new() };
+            return sk
+                .entities
+                .get(entity as usize)
+                .map(|e| e.outline().into_iter().map(|q| sk.plane.to_world(q)).collect())
+                .unwrap_or_default();
+        }
         let Some(b) = s.doc.body(self.body) else { return Vec::new() };
         b.mesh
             .edge_ids
@@ -549,6 +566,14 @@ impl EdgePlaneTool {
             .and_then(|k| b.mesh.edges.get(k))
             .map(|l| l.iter().map(|p| v3(*p)).collect())
             .unwrap_or_default()
+    }
+
+    /// What it was made from, picked again once the plane is made.
+    pub fn pick(&self) -> Pick {
+        match self.curve {
+            Some((sketch, entity)) => Pick::SketchEntity { sketch, entity },
+            None => Pick::Edge { body: self.body, edge: self.edge },
+        }
     }
 
     /// The point `at` (0..1) of the way along the edge.

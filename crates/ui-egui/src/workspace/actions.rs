@@ -53,7 +53,13 @@ impl Workspace {
             // where they are; the column's other tools open their sketch first, the curves kept picked.
             Action::Tool(kind)
                 if self.session.active_sketch.is_none()
-                    && !matches!(kind, super::toolbar::ToolKind::Move | super::toolbar::ToolKind::Sketch)
+                    && !matches!(
+                        kind,
+                        super::toolbar::ToolKind::Move
+                            | super::toolbar::ToolKind::Sketch
+                            | super::toolbar::ToolKind::PlaneCurve
+                            | super::toolbar::ToolKind::PlaneEdge
+                    )
                     && !self.session.selection.is_empty()
                     && self.session.selection.iter().all(|p| matches!(p, Pick::SketchEntity { .. })) =>
             {

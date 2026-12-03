@@ -234,6 +234,27 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             modifies: true,
             enabled: always,
             run: |s, p| {
+                // A sketch's line runs the axis along it, a circle or arc through its center, square to the sketch.
+                if let Some((sketch, entity, pts)) = sketch_curve(s, p)? {
+                    let sk = s.doc.sketch(sketch).ok_or_else(|| EngineError::BadParams(format!("no sketch {}", sketch.0)))?;
+                    let (origin, dir, len) = match sk.entities.get(entity as usize) {
+                        Some(shapecraft_doc::SketchEntity::Line { a, b }) => {
+                            let (a, b) = (sk.plane.to_world(*a), sk.plane.to_world(*b));
+                            ((a + b) / 2.0, b - a, a.distance(b))
+                        }
+                        Some(shapecraft_doc::SketchEntity::Circle { center, radius }) => {
+                            (sk.plane.to_world(*center), sk.plane.normal(), 4.0 * radius)
+                        }
+                        Some(shapecraft_doc::SketchEntity::Arc { a, mid, b }) => {
+                            let (c, r) = shapecraft_doc::circle_through(*a, *mid, *b)
+                                .ok_or_else(|| EngineError::NotAvailable("that arc is straight".into()))?;
+                            (sk.plane.to_world(c), sk.plane.normal(), 4.0 * r)
+                        }
+                        _ => return Err(EngineError::NotAvailable(format!("pick a line, circle or arc ({} points)", pts.len()))),
+                    };
+                    let dir = dir.try_normalize().ok_or_else(|| EngineError::NotAvailable("that line has no length".into()))?;
+                    return add_axis(s, origin, dir, (len * 1.3).max(10.0));
+                }
                 let (body, edge) = if p.has("body") {
                     (p.id("body")?, p.f64("edge")? as u32)
                 } else {
@@ -473,6 +494,31 @@ fn plane_3points(s: &mut Session, p: &Params) -> Result<Value> {
 }
 
 /// The edge named in the params (or the selected one) and its points, start to end.
+/// A sketch curve named by `sketch` and `entity`, or the first one picked: its sketch, its entity, and its points in
+/// world space, start to end. None when neither is given.
+fn sketch_curve(s: &Session, p: &Params) -> Result<Option<(ItemId, u32, Vec<DVec3>)>> {
+    let (sketch, entity) = if p.has("sketch") {
+        (p.id("sketch")?, p.f64("entity")? as u32)
+    } else if p.has("body") {
+        return Ok(None);
+    } else {
+        match s.selection.iter().find_map(|pk| match *pk {
+            Pick::SketchEntity { sketch, entity } => Some((sketch, entity)),
+            _ => None,
+        }) {
+            Some(k) => k,
+            None => return Ok(None),
+        }
+    };
+    let sk = s.doc.sketch(sketch).ok_or_else(|| EngineError::BadParams(format!("no sketch {}", sketch.0)))?;
+    let e = sk.entities.get(entity as usize).ok_or_else(|| EngineError::BadParams(format!("no curve {entity}")))?;
+    let pts: Vec<DVec3> = e.outline().into_iter().map(|q| sk.plane.to_world(q)).collect();
+    if pts.len() < 2 {
+        return Err(EngineError::NotAvailable("that curve has no length".into()));
+    }
+    Ok(Some((sketch, entity, pts)))
+}
+
 fn edge_line(s: &Session, p: &Params) -> Result<(ItemId, u32, Vec<DVec3>)> {
     let (body, edge) = if p.has("body") {
         (p.id("body")?, p.f64("edge")? as u32)
@@ -496,11 +542,24 @@ fn edge_line(s: &Session, p: &Params) -> Result<(ItemId, u32, Vec<DVec3>)> {
 }
 
 fn plane_through_edge(s: &mut Session, p: &Params) -> Result<Value> {
-    let (body, edge, pts) = edge_line(s, p)?;
     let angle = p.f64_or("angle", 0.0)?;
     if !angle.is_finite() {
         return Err(EngineError::BadParams("angle must be a finite number".into()));
     }
+    // A sketch line: at 0° the plane stands square to its sketch, through the line.
+    if let Some((sketch, _, pts)) = sketch_curve(s, p)? {
+        let (a, e) = (pts[0], pts[pts.len() - 1]);
+        if pts.len() != 2 {
+            return Err(EngineError::NotAvailable("pick a straight line".into()));
+        }
+        let x = (e - a).try_normalize().ok_or_else(|| EngineError::NotAvailable("that line has no length".into()))?;
+        let n = s.doc.sketch(sketch).map(|k| k.plane.normal()).unwrap_or(DVec3::Z);
+        let y = glam::DQuat::from_axis_angle(x, angle.to_radians()) * n;
+        let len = a.distance(e);
+        let id = add_plane(s, SketchPlane { origin: (a + e) / 2.0, x, y }, (len * 1.3).max(10.0))?;
+        return Ok(json!({ "plane": id.0 }));
+    }
+    let (body, edge, pts) = edge_line(s, p)?;
     let b = s.doc.body(body).ok_or_else(|| EngineError::BadParams(format!("no body {}", body.0)))?;
     let axis = s
         .kernel
@@ -553,7 +612,10 @@ fn plane_perp_edge(s: &mut Session, p: &Params) -> Result<Value> {
 }
 
 fn plane_on_curve(s: &mut Session, p: &Params) -> Result<Value> {
-    let (_, _, pts) = edge_line(s, p)?;
+    let pts = match sketch_curve(s, p)? {
+        Some((_, _, pts)) => pts,
+        None => edge_line(s, p)?.2,
+    };
     let at = p.f64_or("at", 0.0)?;
     if !at.is_finite() {
         return Err(EngineError::BadParams("at must be a number from 0 to 1".into()));
