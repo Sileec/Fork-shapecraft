@@ -705,6 +705,17 @@ pub struct HistoryStep {
     /// The History group the step is listed under (New Group with Selection), if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<StepGroup>,
+    /// The first item id the step made when it first ran. Once steps are reordered (dragged in History) each one
+    /// replays from its own id again, so the items it makes keep their ids and the steps that use them still find
+    /// them. 0: the next free id, as usual.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub first_id: u64,
+    /// The name counters after the step ran (bodies, sketches, planes, axes), and, once steps were reordered, the
+    /// ones it starts from, so what it makes keeps its name ("Sketch 02" stays "Sketch 02").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub counters: Option<[u32; 4]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_counters: Option<[u32; 4]>,
 }
 
 /// A History group as its member steps carry it: every member holds the same id and name.
@@ -1156,6 +1167,17 @@ impl Document {
             || self.image(id).is_some()
     }
 
+    /// Whether no item (folders included) has an id in `from..to`: a moved step's own ids are still free.
+    pub fn ids_free(&self, from: u64, to: u64) -> bool {
+        let taken = |id: ItemId| id.0 >= from && id.0 < to;
+        !(self.bodies.iter().any(|b| taken(b.id))
+            || self.sketches.iter().any(|k| taken(k.id))
+            || self.planes.iter().any(|p| taken(p.id))
+            || self.axes.iter().any(|a| taken(a.id))
+            || self.images.iter().any(|i| taken(i.id))
+            || self.folders.iter().any(|f| taken(f.id)))
+    }
+
     pub fn image(&self, id: ItemId) -> Option<&RefImage> {
         self.images.iter().find(|i| i.id == id)
     }
@@ -1239,6 +1261,21 @@ impl Document {
     /// The id the next new item gets.
     pub fn next_id(&self) -> u64 {
         self.next_id
+    }
+
+    /// Puts the id counter at `next` exactly (a moved History step replays with the ids it had, see `first_id`).
+    pub fn set_next_id(&mut self, next: u64) {
+        self.next_id = next.max(1);
+    }
+
+    /// The counters that name new bodies, sketches, planes and axes ("Body 03" …).
+    pub fn name_counters(&self) -> [u32; 4] {
+        [self.body_counter, self.sketch_counter, self.plane_counter, self.axis_counter]
+    }
+
+    /// Puts the name counters back (a moved History step names what it makes as it did, see `first_counters`).
+    pub fn set_name_counters(&mut self, [bodies, sketches, planes, axes]: [u32; 4]) {
+        (self.body_counter, self.sketch_counter, self.plane_counter, self.axis_counter) = (bodies, sketches, planes, axes);
     }
 
     /// Makes sure no id below `next` is handed out again (a skipped history step had used them).

@@ -163,6 +163,25 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             },
         },
         CommandSpec {
+            id: "move_step",
+            label: "Move Step",
+            menu: "",
+            shortcut: None,
+            help: "Move a History step to another place (as dragging it in History does): before the step now at `before` (past the last: to the end), into `group` or out of any; the model is rebuilt",
+            params: r#"{"step": n, "before": n, "group": n|null?}"#,
+            modifies: true,
+            enabled: |s| s.all_steps().len() > 1,
+            run: |s, p| {
+                let cap = |v: f64| v.clamp(0.0, 1e9) as usize;
+                let group = match p.raw("group") {
+                    Some(Value::Number(n)) => n.as_u64().map(|g| g.min(u32::MAX as u64) as u32),
+                    _ => None,
+                };
+                let at = s.move_step(cap(p.f64("step")?), cap(p.f64("before")?), group)?;
+                Ok(json!({ "step": at }))
+            },
+        },
+        CommandSpec {
             id: "ungroup_steps",
             label: "Ungroup",
             menu: "",

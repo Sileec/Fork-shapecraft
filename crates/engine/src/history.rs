@@ -127,6 +127,7 @@ pub(crate) const UNLOGGED: &[&str] = &[
     "rename_step",
     "group_steps",
     "ungroup_steps",
+    "move_step",
     "rename_group",
     "delete_group",
     "set_breakpoint",
@@ -242,11 +243,13 @@ impl Session {
         if let Some(sk) = sketch {
             // Only the latest step grows: replaying in a different order could hand out different ids.
             let next = self.doc.next_id();
+            let names = self.doc.name_counters();
             if let Some(last) = self.doc.history.last_mut()
                 && last.sketch == Some(sk)
             {
                 last.entries.push(entry);
                 last.ids = next;
+                last.counters = Some(names);
                 return;
             }
             let name = self.doc.sketch(sk).map_or_else(|| label.to_string(), |s| s.name.clone());
@@ -257,6 +260,7 @@ impl Session {
                 sketch: Some(sk),
                 entries: vec![entry],
                 ids,
+                counters: Some(self.doc.name_counters()),
                 ..Default::default()
             });
             return;
@@ -304,6 +308,7 @@ impl Session {
             entries: vec![entry],
             ids,
             shapr_steps,
+            counters: Some(self.doc.name_counters()),
             ..Default::default()
         });
     }
@@ -403,6 +408,46 @@ impl Session {
             }
         });
         Ok(id)
+    }
+
+    /// Moves a step (dragged in History): it goes in before the step now at `before` (past the last one: to the end),
+    /// in `group` or out of any. Every step keeps the item ids it had, so the steps after it still find what they
+    /// use; a step that now runs before what it needs fails and is marked, as any failing step is. Returns the
+    /// step's new index.
+    pub(crate) fn move_step(&mut self, from: usize, before: usize, group: Option<u32>) -> Result<usize> {
+        self.check_not_editing_past()?;
+        let mut all = self.all_steps();
+        let step = all.get(from).ok_or_else(|| EngineError::BadParams(format!("no step {from}")))?;
+        if step.kind == BREAKPOINT {
+            return Err(EngineError::NotAvailable("drag the breakpoint by its bar".into()));
+        }
+        let group = match group {
+            Some(id) => Some(
+                all.iter()
+                    .find_map(|h| h.group.clone().filter(|g| g.id == id))
+                    .ok_or_else(|| EngineError::BadParams(format!("no group {id}")))?,
+            ),
+            None => None,
+        };
+        // Pin every step to the ids it had in the order they ran.
+        let start = Session::new(self.kernel.clone(), "").doc;
+        let (mut next, mut names) = (start.next_id(), Some(start.name_counters()));
+        for h in &mut all {
+            if h.first_id == 0 {
+                h.first_id = next;
+            }
+            if h.first_counters.is_none() {
+                h.first_counters = names;
+            }
+            next = next.max(h.ids).max(h.first_id);
+            names = h.counters.or(names);
+        }
+        let mut step = all.remove(from);
+        step.group = group;
+        let at = if before > from { before - 1 } else { before }.min(all.len());
+        all.insert(at, step);
+        self.rebuild(all, Strict::No)?;
+        Ok(at)
     }
 
     /// Takes the group away; its steps stay where they are.
@@ -708,8 +753,15 @@ impl Session {
             fresh.doc = last.doc.clone();
             fresh.active_sketch = last.active_sketch;
         }
+        // The highest id handed out so far: a step with no id of its own starts there.
+        let mut high = fresh.doc.next_id();
+        let mut names = fresh.doc.name_counters();
         for step in &mut steps[kept.len()..] {
             step.error = None;
+            // (Unless an item made upstream took them meanwhile: then from the next free id, as usual.)
+            let own = step.first_id > 0 && fresh.doc.ids_free(step.first_id, step.ids.max(step.first_id + 1));
+            fresh.doc.set_next_id(if own { step.first_id } else { high });
+            fresh.doc.set_name_counters(step.first_counters.filter(|_| own).unwrap_or(names));
             if !step.suppressed {
                 let saved = (fresh.doc.clone(), fresh.active_sketch);
                 // A sketch step on a face saved before it kept its plane (#112): take it from the sketch as it stands.
@@ -739,6 +791,12 @@ impl Session {
                 step.ids = step.ids.max(fresh.doc.next_id());
             }
             fresh.doc.reserve_ids(step.ids);
+            high = high.max(fresh.doc.next_id());
+            let now = fresh.doc.name_counters();
+            if step.error.is_none() && !step.suppressed {
+                step.counters = Some(now);
+            }
+            names = std::array::from_fn(|k| names[k].max(now[k]));
             // Kept for the next rebuild, keyed on the step as it ran (its picks pointed at what they found).
             if kept.len() < REPLAYS_KEPT {
                 key = step_key(key, step);
@@ -752,6 +810,9 @@ impl Session {
             }
         }
         self.replayed = std::sync::Arc::new(kept);
+        fresh.doc.set_next_id(high.max(fresh.doc.next_id()));
+        let now = fresh.doc.name_counters();
+        fresh.doc.set_name_counters(std::array::from_fn(|k| names[k].max(now[k])));
         let mut doc = fresh.doc;
         doc.history = steps;
         doc.name = self.doc.name.clone();
@@ -791,6 +852,7 @@ fn step_key(before: u64, step: &HistoryStep) -> u64 {
     before.hash(&mut h);
     serde_json::to_string(&step.entries).unwrap_or_default().hash(&mut h);
     step.suppressed.hash(&mut h);
+    (step.first_id, step.first_counters).hash(&mut h);
     h.finish()
 }
 
@@ -837,7 +899,11 @@ impl Session {
         fresh.doc.legacy_face_axes = self.doc.legacy_face_axes;
         fresh.doc.variables = self.doc.variables.clone();
         let mut touches = Vec::with_capacity(steps.len());
+        let mut high = fresh.doc.next_id();
         for step in steps {
+            // (Unless an item made upstream took them meanwhile: then from the next free id, as usual.)
+            let own = step.first_id > 0 && fresh.doc.ids_free(step.first_id, step.ids.max(step.first_id + 1));
+            fresh.doc.set_next_id(if own { step.first_id } else { high });
             // By the display mesh, which every change makes anew (a mesh body's shape is empty and never changes).
             let before: std::collections::HashMap<ItemId, std::sync::Arc<shapecraft_kernel::Mesh>> =
                 fresh.doc.bodies.iter().map(|b| (b.id, b.mesh.clone())).collect();
@@ -849,6 +915,7 @@ impl Session {
                 }
             }
             fresh.doc.reserve_ids(step.ids);
+            high = high.max(fresh.doc.next_id());
             touches.push(
                 fresh
                     .doc

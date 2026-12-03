@@ -36,6 +36,8 @@ pub struct HistoryUi {
     pub search: String,
     /// The breakpoint is being dragged.
     bp_drag: bool,
+    /// The step being dragged to another place (or into a group).
+    step_drag: Option<usize>,
     /// The Import step whose Shapr3D steps are listed out.
     shapr_open: Option<usize>,
     /// The filter picked from the filter button's menu (Related to Selection also comes on by itself with a selection).
@@ -543,6 +545,10 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     // How many steps (without the breakpoint) come before the one at `i`.
     let plain = |i: usize| i - usize::from(bp_index.is_some_and(|b| b < i));
     let mut gaps: Vec<(f32, usize)> = Vec::new();
+    // Where a dragged step can land: the line's height, the step it goes before, and the group it goes into.
+    let mut drops: Vec<(f32, usize, Option<u32>)> = Vec::new();
+    // Group rows a dragged step can be dropped on (it goes in last).
+    let mut group_rows: Vec<(Rect, u32)> = Vec::new();
     // In a sketch (26.202, s37): its step isn't listed until something is drawn in it; then every step is dimmed
     // and the sketch's own row is lit grey.
     let sketching = ws.session.active_sketch;
@@ -688,9 +694,11 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
             if !groups_seen.contains(&g.id) {
                 groups_seen.push(g.id);
                 let row = Rect::from_min_size(pos2(left, y), vec2(right - left, ROW_H));
+                drops.push((y - 1.0, i, None));
+                group_rows.push((row, g.id));
                 let gopen = ws.history.open_groups.contains(&g.id);
                 let resp = ui.interact(row, ui.scope_id().with(("history-group", g.id)), Sense::click());
-                if resp.hovered() || ws.history.group_menu.is_some_and(|(id, _)| id == g.id) {
+                if (resp.hovered() && ws.history.step_drag.is_none()) || ws.history.group_menu.is_some_and(|(id, _)| id == g.id) {
                     p.rect_filled(row, radius(6), theme::c(0x343334));
                 }
                 let ink = if future || busy || sketching.is_some() { Tokens::text_faint() } else { Tokens::text_strong() };
@@ -753,6 +761,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         }
         let indent = if step.group.is_some() { 16.0 } else { 0.0 };
         gaps.push((y - 1.0, plain(i)));
+        drops.push((y - 1.0, i, step.group.as_ref().map(|g| g.id)));
         // While a sketch is edited in the past the steps after it can't be touched.
         let locked = future && !at_bp;
         if locked && !marked {
@@ -769,7 +778,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         let (row_top, row_from) = (y, crate::motion::row_begin(ui));
         let open = ws.history.open == Some(i) && !future;
         let lit = sketching.is_some() && step.kind == "sketch" && step.sketch == sketching;
-        let dim = future || step.suppressed || busy || sketching.is_some();
+        let dim = future || step.suppressed || busy || sketching.is_some() || ws.history.step_drag == Some(i);
         let text_color = if lit {
             theme::c(0x919094)
         } else if dim {
@@ -788,8 +797,15 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
             row.min,
             vec2(row.width(), ROW_H + err_h + if body_rows > 0 { body_rows as f32 * FIELD_PITCH + 18.0 } else { 0.0 }),
         );
-        let resp = ui.interact(row, ui.scope_id().with(("history-row", i)), Sense::click());
-        let hovered = (resp.hovered() || ui.rect_contains_pointer(row)) && !locked && !ws.history.bp_drag;
+        // Steps are dragged to another place, or onto a group (observed: the step goes in last).
+        let draggable = !locked && !future && !busy && sketching.is_none() && ws.history.renaming.is_none();
+        let sense = if draggable { Sense::click_and_drag() } else { Sense::click() };
+        let resp = ui.interact(row, ui.scope_id().with(("history-row", i)), sense);
+        if draggable && resp.drag_started() {
+            ws.history.step_drag = Some(i);
+            ws.history.menu = None;
+        }
+        let hovered = (resp.hovered() || ui.rect_contains_pointer(row)) && !locked && !ws.history.bp_drag && ws.history.step_drag.is_none();
         if hovered && !future && !step.suppressed && step.error.is_none() {
             ws.history.hovered = Some((i, ws.now));
             let rev = ws.session.revision;
@@ -1081,6 +1097,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     }
     hidden_run(&mut hidden, &mut y);
     gaps.push((y - 1.0, plain(all_count)));
+    drops.push((y - 1.0, all_count, None));
     // The bar that closes the list: there even with nothing in History, dragged up it becomes a breakpoint.
     if !steps.iter().any(|(_, h)| h.kind == BREAKPOINT) && y <= r.bottom() - ROW_H && !ws.history.bp_drag {
         let row = Rect::from_min_size(pos2(r.left() + 10.0, y + (ROW_H - BP_H) / 2.0), vec2(r.width() - 20.0, BP_H));
@@ -1088,6 +1105,9 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     }
     if ws.history.bp_drag {
         drag_breakpoint(ws, ui, &p, &gaps, left, right, plain(all_count));
+    }
+    if let Some(from) = ws.history.step_drag {
+        drag_step(ws, ui, &p, from, &drops, &group_rows, (r.left(), left, right));
     }
     // The ⋯ menu, as observed (s14-004).
     if let Some((step, at)) = ws.history.menu {
@@ -1246,6 +1266,70 @@ fn drag_breakpoint(ws: &mut Workspace, ui: &mut Ui, p: &egui::Painter, gaps: &[(
         ws.history.bp_drag = false;
         let params = if before >= total { json!({}) } else { json!({ "before": before }) };
         let _ = ws.run("set_breakpoint", params);
+    }
+}
+
+/// Dragging a step: the row it left is dimmed and a see-through copy follows the pointer; a blue line shows where it
+/// lands, or a group's row is outlined blue when it's dropped there (it then goes in as the group's last step).
+/// Dropped, the history is rebuilt in the new order (one undo step).
+fn drag_step(
+    ws: &mut Workspace,
+    ui: &mut Ui,
+    p: &egui::Painter,
+    from: usize,
+    drops: &[(f32, usize, Option<u32>)],
+    group_rows: &[(Rect, u32)],
+    (x0, left, right): (f32, f32, f32),
+) {
+    let all = ws.session.all_steps();
+    let Some(step) = all.get(from) else {
+        ws.history.step_drag = None;
+        return;
+    };
+    let Some(at) = ui.input(|i| i.pointer.interact_pos()) else { return };
+    // Onto a group's row (its middle): outlined, the step goes in last.
+    let onto = group_rows.iter().find(|(row, _)| row.shrink2(vec2(0.0, ROW_H * 0.22)).contains(at)).map(|(row, id)| (*row, *id));
+    let target = if let Some((row, id)) = onto {
+        p.rect_stroke(row.shrink(1.0), radius(6), Stroke::new(2.0, Tokens::accent()), StrokeKind::Inside);
+        let last = all.iter().rposition(|h| h.group.as_ref().is_some_and(|g| g.id == id));
+        last.map(|l| (l + 1, Some(id)))
+    } else if let Some(&(gy, before, group)) = drops.iter().min_by(|a, b| (a.0 - at.y).abs().total_cmp(&(b.0 - at.y).abs())) {
+        let indent = if group.is_some() { 16.0 } else { 0.0 };
+        p.line_segment([pos2(left + indent, gy), pos2(right, gy)], Stroke::new(2.0, Tokens::accent()));
+        Some((before, group))
+    } else {
+        None
+    };
+    let ghost = Rect::from_center_size(pos2((left + right) / 2.0, at.y), vec2(right - left, ROW_H));
+    p.rect_filled(ghost, radius(6), theme::c(0x343334).gamma_multiply(0.6));
+    icons::paint(
+        p,
+        Rect::from_center_size(pos2(x0 + ICON_X, ghost.center().y), vec2(15.0, 15.0)),
+        icon_for(step),
+        Tokens::text().gamma_multiply(0.8),
+    );
+    p.text(
+        pos2(x0 + TEXT_X, ghost.center().y),
+        Align2::LEFT_CENTER,
+        &step.label,
+        theme::strong(13.0),
+        Tokens::text_strong().gamma_multiply(0.8),
+    );
+    ui.ctx().request_repaint();
+    if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+        ws.history.step_drag = None;
+        return;
+    }
+    if !ui.input(|i| i.pointer.primary_down()) {
+        ws.history.step_drag = None;
+        let Some((before, group)) = target else { return };
+        let same_group = step.group.as_ref().map(|g| g.id) == group;
+        if same_group && (before == from || before == from + 1) {
+            return;
+        }
+        let _ = ws.run("move_step", json!({ "step": from, "before": before, "group": group }));
+        ws.history.open = None;
+        ws.history.picked.clear();
     }
 }
 

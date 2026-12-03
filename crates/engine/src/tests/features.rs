@@ -1479,3 +1479,59 @@ fn a_sketch_curve_measures_its_length_and_a_circle_its_diameter() {
     assert!((items[1]["length_mm"].as_f64().unwrap() - 5.0).abs() < 1e-9);
     assert!(items[1].get("diameter_mm").is_none());
 }
+
+#[test]
+fn a_moved_history_step_keeps_what_it_uses() {
+    // Sketch A + Extrude A (20×10×5), Sketch B + Extrude B (a circle, r 3, 10 tall), apart.
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("rectangle", &json!({"corner": [0, 0], "opposite": [20, 10]})).unwrap();
+    let a = s.active_sketch.unwrap();
+    s.execute("extrude", &json!({"sketch": a.0, "region": 0, "distance": 5})).unwrap();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("circle", &json!({"center": [50, 0], "radius": 3})).unwrap();
+    let b = s.active_sketch.unwrap();
+    s.execute("extrude", &json!({"sketch": b.0, "region": 0, "distance": 10})).unwrap();
+    let want = 1000.0 + std::f64::consts::PI * 90.0;
+    assert!((volume(&mut s) - want).abs() < 1e-6);
+    let labels = |s: &crate::Session| s.all_steps().iter().map(|h| h.label.clone()).collect::<Vec<_>>();
+    let before = labels(&s);
+    // Items keep their names too, whatever order the steps run in.
+    let names = |s: &crate::Session| {
+        let mut n: Vec<(u64, String)> = s.doc.sketches.iter().map(|k| (k.id.0, k.name.clone())).collect();
+        n.extend(s.doc.bodies.iter().map(|b| (b.id.0, b.name.clone())));
+        n.sort();
+        n
+    };
+    let named = names(&s);
+    // Sketch B to the very start: Extrude B still pulls the circle, Extrude A the rectangle.
+    s.execute("move_step", &json!({"step": 2, "before": 0})).unwrap();
+    let after = labels(&s);
+    assert_eq!(after[0], before[2]);
+    assert!(s.all_steps().iter().all(|h| h.error.is_none()), "{:?}", s.all_steps().iter().map(|h| &h.error).collect::<Vec<_>>());
+    assert!((volume(&mut s) - want).abs() < 1e-6, "{}", volume(&mut s));
+    assert_eq!(names(&s), named);
+    // Extrude A (now third) to the end.
+    s.execute("move_step", &json!({"step": 2, "before": 4})).unwrap();
+    assert_eq!(labels(&s)[3], before[1]);
+    assert!(s.all_steps().iter().all(|h| h.error.is_none()));
+    assert!((volume(&mut s) - want).abs() < 1e-6);
+    // A step that now comes before what it needs fails and is marked; moving it back mends it.
+    s.execute("move_step", &json!({"step": 3, "before": 0})).unwrap();
+    assert!(s.all_steps()[0].error.is_some());
+    s.execute("move_step", &json!({"step": 0, "before": 4})).unwrap();
+    assert!(s.all_steps().iter().all(|h| h.error.is_none()));
+    assert!((volume(&mut s) - want).abs() < 1e-6);
+    // Into a group and out again.
+    s.execute("group_steps", &json!({"steps": [0, 1]})).unwrap();
+    s.execute("move_step", &json!({"step": 3, "before": 2, "group": 1})).unwrap();
+    assert_eq!(s.all_steps()[2].group.as_ref().map(|g| g.id), Some(1));
+    s.execute("move_step", &json!({"step": 2, "before": 4})).unwrap();
+    assert!(s.all_steps()[3].group.is_none());
+    assert!((volume(&mut s) - want).abs() < 1e-6);
+    assert_eq!(names(&s), named);
+    // A step added after the moves is named on from the highest count.
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("circle", &json!({"center": [-50, 0], "radius": 3})).unwrap();
+    assert_eq!(s.doc.sketch(s.active_sketch.unwrap()).unwrap().name, "Sketch 03");
+}
