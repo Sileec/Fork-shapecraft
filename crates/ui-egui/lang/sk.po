@@ -4748,10 +4748,6 @@ msgid "Pick at least one edge"
 msgstr "Vyberte aspoň jednu hranu"
 
 #: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Pick bodies that overlap to merge them into one."
-msgstr "Vyberte prekrývajúce sa telesá a zlúčte ich do jedného."
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to cut them back at an angle."
 msgstr "Vyberte hrany alebo plochy a zrežte ich pod uhlom."
 
@@ -6086,6 +6082,10 @@ msgstr "Vyberte položky na posun"
 #: crates/ui-egui/src/tutorials.rs
 msgid "Select one corner, then the opposite one"
 msgstr "Vyberte jeden roh, potom protiľahlý"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select overlapping bodies to merge them into one."
+msgstr "Vyberte prekrývajúce sa telesá a zlúčte ich do jedného."
 
 #: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Select plane..."

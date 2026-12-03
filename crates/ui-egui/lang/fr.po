@@ -4748,10 +4748,6 @@ msgid "Pick at least one edge"
 msgstr "Choisissez au moins une arête"
 
 #: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Pick bodies that overlap to merge them into one."
-msgstr "Choisissez des corps qui se chevauchent pour les réunir."
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to cut them back at an angle."
 msgstr "Choisissez des arêtes ou des faces à couper en biais."
 
@@ -6086,6 +6082,10 @@ msgstr "Sélectionnez des éléments à déplacer"
 #: crates/ui-egui/src/tutorials.rs
 msgid "Select one corner, then the opposite one"
 msgstr "Sélectionnez un coin, puis le coin opposé"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select overlapping bodies to merge them into one."
+msgstr "Choisissez des corps qui se chevauchent pour les réunir."
 
 #: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Select plane..."

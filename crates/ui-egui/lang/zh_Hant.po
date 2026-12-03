@@ -4748,10 +4748,6 @@ msgid "Pick at least one edge"
 msgstr "至少選擇一條稜邊"
 
 #: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Pick bodies that overlap to merge them into one."
-msgstr "選擇重疊的實體，把它們合為一個。"
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to cut them back at an angle."
 msgstr "選擇要斜切的稜邊或面。"
 
@@ -6086,6 +6082,10 @@ msgstr "選擇要平移的條目"
 #: crates/ui-egui/src/tutorials.rs
 msgid "Select one corner, then the opposite one"
 msgstr "選擇一個角，再選擇對角"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select overlapping bodies to merge them into one."
+msgstr "選擇重疊的實體，把它們合為一個。"
 
 #: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Select plane..."

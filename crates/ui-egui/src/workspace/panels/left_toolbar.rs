@@ -86,9 +86,10 @@ fn context_tools(ws: &Workspace) -> (Vec<ToolDef>, Option<String>) {
     if open_mesh {
         v.retain(|d| !matches!(d.label, "Union" | "Subtract" | "Intersect"));
     }
-    // Bodies that don't overlap at all: Subtract and Intersect are left out, Union stays. Judged by their boxes, so bodies that only might overlap keep both.
+    // Bodies that don't overlap at all: no booleans (26.220, s129-apart; 26.200 kept Union). Judged by their boxes,
+    // so bodies that only might overlap keep them. Union from the menu still runs and joins nothing.
     if !open_mesh && !bodies_overlap(ws) {
-        v.retain(|d| !matches!(d.label, "Subtract" | "Intersect"));
+        v.retain(|d| !matches!(d.label, "Union" | "Subtract" | "Intersect"));
     }
     // Faces that aren't all flat can't be extruded, lofted, revolved or swept (s24 matrix: Shell on a cylinder).
     if many && ws.session.selection_kind() == SelectionKind::Faces {

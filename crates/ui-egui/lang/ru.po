@@ -4748,10 +4748,6 @@ msgid "Pick at least one edge"
 msgstr "Выберите хотя бы одно ребро"
 
 #: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Pick bodies that overlap to merge them into one."
-msgstr "Выберите перекрывающиеся тела, чтобы объединить их."
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to cut them back at an angle."
 msgstr "Выберите рёбра или грани, чтобы срезать их под углом."
 
@@ -6086,6 +6082,10 @@ msgstr "Выберите элементы для переноса"
 #: crates/ui-egui/src/tutorials.rs
 msgid "Select one corner, then the opposite one"
 msgstr "Выберите один угол, затем противоположный"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Select overlapping bodies to merge them into one."
+msgstr "Выберите перекрывающиеся тела, чтобы объединить их."
 
 #: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Select plane..."
