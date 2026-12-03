@@ -2,7 +2,7 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
-## 0.13.19-alpha
+## 0.13.20-alpha
 **Drag History steps into a new order or into a group, Measure on sketch curves, Measure's rows as the reference
 lists them, Extrude's handle row and pulled cut as in the reference, and a fix for To Object on faces with a sketch.**
 ### New
@@ -37,6 +37,16 @@ lists them, Extrude's handle row and pulled cut as in the reference, and a fix f
 - **In Items, an item partly picked** (a face or edge of a body) gets a dim blue-grey row.
 - **A body picked in Items** keeps its tools in the column, Move/Rotate lit.
 - **Turning with Move/Rotate** traces the turn so far as a solid arc on the ring.
+- **While a Move/Rotate handle is held** the bodies show plain grey, and a plane handle shows no value.
+- **Pulling a face out** with Offset Face (or Extrude on a face) shows the part as it was inside the see-through
+  result.
+- **A sketch line picked outside its sketch** offers Axis - Along Edge, Plane - Through Edge and Plane - On Curve at
+  Point, and all three now work on sketch curves.
+- **What you draw in a sketch isn't left picked.** It keeps its dimension; Escape ends the tool and the next Escape
+  leaves the sketch.
+- **Sketch dimensions** show the unit smaller, after the number; in a sketch the length at the bottom reads grey.
+- **Fillet** shows a dashed lead from the edge to its handle, which runs square to the edge. One picked edge no
+  longer offers Split Body.
 ### Fixed
 - **Extrude To Object**: a face with a sketch on it can be picked as the object. (jon-daemon, #115)
 
