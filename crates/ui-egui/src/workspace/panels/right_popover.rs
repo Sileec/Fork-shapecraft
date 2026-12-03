@@ -101,17 +101,20 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
         }
         RightPop::Snap => {
             let o = ws.snap_opts;
+            use crate::workspace::popover::SnapIcon as I;
+            // Bold titles, a picture before each switch, a rule under every row.
             let rows = [
-                Row::Header("Snap to"),
-                Row::Switch { label: "Grid", on: o.grid },
-                Row::Switch { label: "Sketch Guide Lines", on: o.guide_lines },
-                Row::Switch { label: "Sketch Guide Points", on: o.guide_points },
-                Row::Switch { label: "3D Guide Points", on: o.points_3d },
-                Row::Switch { label: "Distant Edges", on: o.distant_edges },
-                Row::Separator,
-                Row::Header("Show"),
-                Row::Switch { label: "Guide Points", on: o.show_guide_points },
-                Row::Switch { label: "Snapping Hints", on: o.hints },
+                Row::Group("Snap to"),
+                Row::IconSwitch { label: "Grid", on: o.grid, icon: I::Grid },
+                Row::IconSwitch { label: "Sketch Guide Lines", on: o.guide_lines, icon: I::GuideLines },
+                Row::IconSwitch { label: "Sketch Guide Points", on: o.guide_points, icon: I::GuidePoints },
+                Row::IconSwitch { label: "3D Guide Points", on: o.points_3d, icon: I::Points3d },
+                Row::IconSwitch { label: "Distant Edges", on: o.distant_edges, icon: I::DistantEdges },
+                Row::Paragraph("", 0),
+                Row::Group("Show"),
+                Row::IconSwitch { label: "Guide Points", on: o.show_guide_points, icon: I::ShowGuidePoints },
+                Row::IconSwitch { label: "Snapping Hints", on: o.hints, icon: I::Hints },
+                Row::Paragraph("", 1),
             ];
             let (c, r) = crate::workspace::popover::show(ui, "pop-snap", top_right, bounds, &rows);
             let s = &mut ws.snap_opts;

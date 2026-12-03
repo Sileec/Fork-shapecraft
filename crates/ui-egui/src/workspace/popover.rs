@@ -58,6 +58,90 @@ pub enum Row<'a> {
     Title(&'a str),
     /// Grey wrapped text over the given number of lines.
     Paragraph(&'a str, u8),
+    /// A bold white group title with a rule under it (Snapping).
+    Group(&'a str),
+    /// A switch with a small picture before its label and a rule under it (Snapping).
+    IconSwitch {
+        label: &'a str,
+        on: bool,
+        icon: SnapIcon,
+    },
+}
+
+/// The Snapping popover's pictures: white line art with violet accents.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum SnapIcon {
+    Grid,
+    GuideLines,
+    GuidePoints,
+    Points3d,
+    DistantEdges,
+    ShowGuidePoints,
+    Hints,
+}
+
+fn snap_icon(p: &egui::Painter, c: Pos2, icon: SnapIcon) {
+    let white = Stroke::new(1.3, theme::c(0xe6e6e6));
+    let violet = theme::c(0xb36bff);
+    let vs = Stroke::new(1.3, violet);
+    let at = |x: f32, y: f32| c + vec2(x, y);
+    // A cube in outline, its near corner at the middle (3D Guide Points, Distant Edges).
+    let cube = |p: &egui::Painter| {
+        let top = [at(0.0, -7.5), at(6.5, -4.0), at(0.0, -0.5), at(-6.5, -4.0)];
+        p.add(egui::Shape::closed_line(top.to_vec(), white));
+        p.line_segment([at(-6.5, -4.0), at(-6.5, 4.0)], white);
+        p.line_segment([at(6.5, -4.0), at(6.5, 4.0)], white);
+        p.line_segment([at(0.0, -0.5), at(0.0, 7.5)], white);
+        p.line_segment([at(-6.5, 4.0), at(0.0, 7.5)], white);
+        p.line_segment([at(6.5, 4.0), at(0.0, 7.5)], white);
+    };
+    match icon {
+        SnapIcon::Grid => {
+            p.line_segment([c, at(0.0, -8.0)], white);
+            p.line_segment([c, at(-7.0, 5.0)], vs);
+            p.line_segment([c, at(7.0, 5.0)], vs);
+        }
+        SnapIcon::GuideLines => {
+            let r = Rect::from_center_size(c, vec2(16.0, 12.0));
+            p.rect_stroke(r, radius(2), vs, StrokeKind::Middle);
+            p.line_segment([at(-8.0, 0.0), at(8.0, 0.0)], white);
+            p.line_segment([at(0.0, -6.0), at(0.0, 6.0)], white);
+        }
+        SnapIcon::GuidePoints => {
+            let r = Rect::from_center_size(c, vec2(16.0, 12.0));
+            for (a, b) in [(r.left_top(), r.right_top()), (r.left_bottom(), r.right_bottom())] {
+                for k in 0..4 {
+                    let t0 = 0.1 + k as f32 * 0.25;
+                    p.line_segment([a + (b - a) * t0, a + (b - a) * (t0 + 0.13)], white);
+                }
+            }
+            for (a, b) in [(r.left_top(), r.left_bottom()), (r.right_top(), r.right_bottom())] {
+                p.line_segment([a + (b - a) * 0.3, a + (b - a) * 0.7], white);
+            }
+            for q in [r.left_top(), r.right_top(), r.left_bottom(), r.right_bottom()] {
+                p.circle_filled(q, 1.6, violet);
+            }
+        }
+        SnapIcon::Points3d => {
+            cube(p);
+            p.circle_filled(at(0.0, -4.0), 1.7, violet);
+        }
+        SnapIcon::DistantEdges => {
+            cube(p);
+            p.line_segment([at(-3.5, 1.5), at(-3.5, 4.5)], vs);
+            p.circle_filled(at(-3.5, 1.5), 1.5, violet);
+        }
+        SnapIcon::ShowGuidePoints => {
+            p.line_segment([at(-7.0, 7.0), at(7.0, -7.0)], white);
+            p.circle_filled(at(-2.5, 2.5), 1.8, violet);
+        }
+        SnapIcon::Hints => {
+            let r = Rect::from_min_max(at(-8.0, -5.0), at(8.0, 0.0));
+            p.rect_filled(r, radius(1), theme::c(0xe6e6e6));
+            p.add(egui::Shape::convex_polygon(vec![at(-2.0, 0.0), at(2.0, 0.0), at(0.0, 3.0)], theme::c(0xe6e6e6), Stroke::NONE));
+            p.circle_filled(at(0.0, 5.0), 1.7, violet);
+        }
+    }
 }
 
 /// Where a popover sits: left of a button (arrow pointing right at it) or under a header (arrow pointing up).
@@ -86,6 +170,9 @@ fn height(r: &Row) -> f32 {
         Row::Scale { .. } => 56.0,
         Row::Title(_) => 24.0,
         Row::Paragraph(_, lines) => 15.0 * *lines as f32 + 6.0,
+        // Snapping: 31 pt rows, the first title 25 under the top.
+        Row::Group(_) => 25.0,
+        Row::IconSwitch { .. } => 31.0,
     }
 }
 
@@ -100,7 +187,16 @@ pub fn show(ui: &mut Ui, id: &str, anchor: Pos2, bounds: Rect, rows: &[Row]) -> 
 pub fn show_at(ui: &mut Ui, id: &str, place: Place, bounds: Rect, rows: &[Row]) -> (Option<(usize, usize)>, Rect) {
     // A phone gets the same rows as a sheet from the bottom of the screen, in grouped lists.
     if crate::tablet::small_screen() {
-        return sheet(ui, id, rows);
+        // The phone's grouped lists have their own look: plain titles and switches.
+        let plain: Vec<Row> = rows
+            .iter()
+            .map(|r| match *r {
+                Row::Group(t) => Row::Header(t),
+                Row::IconSwitch { label, on, .. } => Row::Switch { label, on },
+                ref other => other.clone(),
+            })
+            .collect();
+        return sheet(ui, id, &plain);
     }
     // Measured (L10): 5 px above the first row, 4 below the last.
     let h: f32 = rows.iter().map(height).sum::<f32>() + 9.0;
@@ -284,6 +380,38 @@ pub fn show_at(ui: &mut Ui, id: &str, place: Place, bounds: Rect, rows: &[Row]) 
                         theme::strong(12.0),
                         Tokens::text_strong(),
                     );
+                }
+                Row::Group(t) => {
+                    p.text(
+                        pos2(r.left() + 6.0, r.center().y + 1.0),
+                        Align2::LEFT_CENTER,
+                        crate::i18n::tr_s(*t),
+                        theme::strong(13.5),
+                        Tokens::text_strong(),
+                    );
+                    let ry = r.bottom().round() - 0.5;
+                    p.hline((rect.left() + 8.0)..=(rect.right() - 8.0), ry, Stroke::new(1.0, theme::c(0x474647)));
+                }
+                Row::IconSwitch { label, on, icon } => {
+                    let resp = ui.interact(r, ui.scope_id().with((id, i)), Sense::click());
+                    snap_icon(&p, pos2(r.left() + 14.0, r.center().y), *icon);
+                    p.text(
+                        pos2(r.left() + 28.0, r.center().y),
+                        Align2::LEFT_CENTER,
+                        crate::i18n::tr_s(*label),
+                        theme::body(13.5),
+                        Tokens::text(),
+                    );
+                    let track = Rect::from_center_size(pos2(r.right() - 22.0, r.center().y), vec2(38.0, 22.0));
+                    let on_blue = if theme::is_light() { Tokens::accent() } else { theme::c(0x2443c4) };
+                    p.rect_filled(track, radius(11), if *on { on_blue } else { theme::c(0x5a5a5e) });
+                    let knob = if *on { track.right() - 11.0 } else { track.left() + 11.0 };
+                    p.circle_filled(pos2(knob, track.center().y), 9.0, theme::c(0xd8d8da));
+                    let ry = r.bottom().round() - 0.5;
+                    p.hline((rect.left() + 8.0)..=(rect.right() - 8.0), ry, Stroke::new(1.0, theme::c(0x474647)));
+                    if resp.clicked() {
+                        clicked = Some((i, 0));
+                    }
                 }
                 Row::Paragraph(t, _) => {
                     let g = p.layout(crate::i18n::tr_s(t), theme::body(10.5), Tokens::text_dim(), r.width() - 10.0);
@@ -850,6 +978,8 @@ fn sheet(ui: &mut Ui, id: &str, rows: &[Row]) -> (Option<(usize, usize)>, Rect) 
                     Row::Title(t) => {
                         p.text(pos2(tx, r.center().y), Align2::LEFT_CENTER, *t, theme::strong(17.0), ink);
                     }
+                    // Turned into plain titles and switches before the sheet is drawn (show_at).
+                    Row::Group(_) | Row::IconSwitch { .. } => {}
                     Row::Paragraph(t, _) => {
                         let g = p.layout(t.to_string(), theme::body(14.0), dim, w - 2.0 * INSET);
                         p.galley(pos2(tx, r.top() + 4.0), g, dim);
