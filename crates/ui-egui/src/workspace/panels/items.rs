@@ -141,7 +141,16 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
         4 => k == ItemKind::Image,
         _ => false,
     };
-    for b in ws.session.doc.bodies.iter().rev() {
+    // A primitive still being placed isn't listed until it's applied: bodies the live step made
+    // have ids from the step before it on.
+    let placing = matches!(ws.tool, crate::workspace::tools::Tool::Primitive(_)) && ws.is_live();
+    let hist = &ws.session.doc.history;
+    let fresh_from = match hist.len() {
+        n if placing && n >= 2 && hist[n - 2].ids > 0 => Some(hist[n - 2].ids),
+        1 if placing => Some(0),
+        _ => None,
+    };
+    for b in ws.session.doc.bodies.iter().rev().filter(|b| fresh_from.is_none_or(|f| b.id.0 < f)) {
         rows.push((b.id, b.name.clone(), b.visible, ItemKind::Body));
     }
     for s in ws.session.doc.sketches.iter().rev().filter(|s| !s.entities.is_empty()) {
@@ -1164,8 +1173,10 @@ mod rename_tests {
             let at = row(&ws, i);
             click(&ctx, &mut ws, at, PointerButton::Secondary);
             assert!(ws.item_menu.is_some(), "row {i}: the row's menu opens");
-            // Rename is the first entry: 4 px in, 28 px rows.
-            click(&ctx, &mut ws, at + vec2(20.0, 4.0 + 14.0), PointerButton::Primary);
+            // Rename follows New Folder with Item, Show/Hide and (for a body) Isolate: 24 px rows from the pointer.
+            let id = ws.item_menu.unwrap().0;
+            let k = if ws.session.doc.body(id).is_some() { 3.0 } else { 2.0 };
+            click(&ctx, &mut ws, at + vec2(20.0, 24.0 * k + 12.0), PointerButton::Primary);
             assert!(ws.renaming.is_some(), "row {i}: renaming started");
             type_name(&ctx, &mut ws, "Lid");
             assert!(names(&ws).iter().any(|n| n == "Lid"), "row {i}: renamed, names now {:?}", names(&ws));

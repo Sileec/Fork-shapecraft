@@ -1714,8 +1714,8 @@ impl Tool {
                 ("Extrude - One-Sided (E)", "Pick a sketch profile or a flat face, then pull it out to the depth you want.")
             }
             // Chamfer picked from the column, else the Fillet an edge predicts.
-            Tool::Fillet(t) if t.chamfer => ("Chamfer/Fillet (F)", "Select edges or faces to create angled bevels."),
-            Tool::Fillet(_) => ("Chamfer/Fillet (F)", "Select edges to fillet or chamfer"),
+            Tool::Fillet(t) if t.chamfer => ("Chamfer/Fillet (F)", "Pick edges or faces to cut them back at an angle."),
+            Tool::Fillet(_) => ("Chamfer/Fillet (F)", "Pick edges or faces to round them off."),
             Tool::Shell(_) => {
                 ("Shell (H)", "Pick the faces to take away and hollow the body out; pull the arrow or type the wall thickness.")
             }
@@ -1783,10 +1783,10 @@ impl Tool {
             Tool::Boolean(t) => (t.title(), "Pick bodies that overlap to merge them into one."),
             // The same hint, placed or not.
             Tool::Primitive(t) => match t.kind {
-                0 => ("Box", "Select a point on an existing item or the model origin to place the box."),
-                1 => ("Sphere", "Select a point on an existing item or the model origin to place the sphere."),
-                2 => ("Cone", "Select a point on an existing item or the model origin to place the cone."),
-                _ => ("Cylinder", "Select a point on an existing item or the model origin to place the cylinder."),
+                0 => ("Box", "Click a point on an item, or the origin, to put the box there."),
+                1 => ("Sphere", "Click a point on an item, or the origin, to put the sphere there."),
+                2 => ("Cone", "Click a point on an item, or the origin, to put the cone there."),
+                _ => ("Cylinder", "Click a point on an item, or the origin, to put the cylinder there."),
             },
             // 26.200 keeps the pick hint while the arrows show (s24 matrix), as for a face.
             Tool::BodyEdgeOffset(_) => ("Offset Edge (O)", "Select edges or faces to create an offset sketch"),

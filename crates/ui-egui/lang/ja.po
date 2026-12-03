@@ -1151,6 +1151,22 @@ msgstr "面、グリッド、または原点をクリックして配置"
 msgid "Click a line or an arc near an end to grow it to the next curve. Return keeps it; Escape takes it all back."
 msgstr "線か円弧の端の近くをクリックすると次の曲線まで延びます。Returnで確定、Escapeですべて戻します。"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Click a point on an item, or the origin, to put the box there."
+msgstr "アイテム上の点か原点をクリックして、そこに直方体を置きます。"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Click a point on an item, or the origin, to put the cone there."
+msgstr "アイテム上の点か原点をクリックして、そこに円錐を置きます。"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Click a point on an item, or the origin, to put the cylinder there."
+msgstr "アイテム上の点か原点をクリックして、そこに円柱を置きます。"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Click a point on an item, or the origin, to put the sphere there."
+msgstr "アイテム上の点か原点をクリックして、そこに球を置きます。"
+
 #: crates/ui-egui/src/workspace/annotate.rs
 msgid "Click a point, the corner, then another point"
 msgstr "点、角、もう1つの点をクリック"
@@ -3213,7 +3229,6 @@ msgstr "ボディの表示を反転"
 msgid "Invert Sketch Visibility"
 msgstr "スケッチの表示を反転"
 
-#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Invert Visibility"
 msgstr "表示を反転"
 
@@ -3997,6 +4012,7 @@ msgid "New Drawing"
 msgstr "新規図面"
 
 #: crates/ui-egui/src/workspace/panels/items.rs
+#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "New Drawing..."
 msgstr "新規図面…"
 
@@ -4006,9 +4022,12 @@ msgstr "新規図面…"
 msgid "New Folder"
 msgstr "新規フォルダ"
 
+#: crates/ui-egui/src/workspace/panels/popups.rs
+msgid "New Folder with Item"
+msgstr "アイテムを含む新規フォルダ"
+
 #: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/menubar.rs
-#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "New Folder with Selection"
 msgstr "選択項目で新規フォルダ"
 
@@ -4759,6 +4778,7 @@ msgstr "エッジを1つ以上選択"
 msgid "Pick bodies that overlap to merge them into one."
 msgstr "重なるボディを選んで1つにします。"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to cut them back at an angle."
 msgstr "エッジか面を選んで斜めに切り取ります。"
 
@@ -4766,6 +4786,7 @@ msgstr "エッジか面を選んで斜めに切り取ります。"
 msgid "Pick edges or faces to project, then the face or plane to project them onto."
 msgstr "投影するエッジか面、次に投影先の面か平面を選択します。"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to round them off."
 msgstr "丸めるエッジか面を選択します。"
 
@@ -5976,22 +5997,6 @@ msgstr "平らな面か平面を選択"
 msgid "Select a flat face, plane or sketch region to offset from"
 msgstr "オフセット元の平らな面、平面、スケッチ領域を選択"
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select a point on an existing item or the model origin to place the box."
-msgstr "既存のアイテム上の点、またはモデルの原点を選択して直方体を配置します。"
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select a point on an existing item or the model origin to place the cone."
-msgstr "既存のアイテム上の点、またはモデルの原点を選択して円錐を配置します。"
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select a point on an existing item or the model origin to place the cylinder."
-msgstr "既存のアイテム上の点、またはモデルの原点を選択して円柱を配置します。"
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select a point on an existing item or the model origin to place the sphere."
-msgstr "既存のアイテム上の点、またはモデルの原点を選択して球を配置します。"
-
 #: crates/ui-egui/src/landing.rs
 msgid "Select a project or folder to put in a new folder"
 msgstr "新しいフォルダに入れるプロジェクトかフォルダを選択"
@@ -6092,14 +6097,6 @@ msgstr "エッジまたはカーブを選択..."
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Select edges or faces to create an offset sketch"
 msgstr "オフセットスケッチを作るエッジか面を選択"
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select edges or faces to create angled bevels."
-msgstr "エッジまたは面を選択して、斜めの面取りを作成します。"
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select edges to fillet or chamfer"
-msgstr "フィレットまたは面取りするエッジを選択"
 
 #: crates/ui-egui/src/workspace/start_tool.rs
 msgid "Select faces to offset"

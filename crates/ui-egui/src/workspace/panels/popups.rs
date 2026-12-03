@@ -616,45 +616,29 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
         let is_sketch = ws.session.doc.sketch(id).is_some();
         let is_body = ws.session.doc.body(id).is_some();
         let is_image = ws.session.doc.image(id).is_some();
-        let mut entries: Vec<&str> = vec!["Rename", "Show/Hide"];
+        // A body's row: New Folder with Item, Show/Hide, Isolate, Rename | Delete | Zoom to |
+        // New Drawing...; "" is a divider.
+        let mut entries: Vec<&str> = vec!["New Folder with Item", "Show/Hide"];
         if is_body {
-            entries.extend(["Zoom to", "Isolate", "Invert Visibility"]);
+            entries.push("Isolate");
         }
+        entries.push("Rename");
         if is_sketch {
             entries.push("Edit Sketch");
         }
         // A reference picture's see-through-ness, in steps.
         if is_image {
-            entries.extend(["Opacity 100%", "Opacity 75%", "Opacity 50%", "Opacity 25%"]);
+            entries.extend(["", "Opacity 100%", "Opacity 75%", "Opacity 50%", "Opacity 25%"]);
         }
-        entries.push("New Folder with Selection");
-        entries.push("Delete");
-        let mut chosen = None;
-        let shown = egui::Area::new(ui.scope_id().with("item-menu")).fixed_pos(at).order(egui::Order::Foreground).show(ui.ctx(), |ui| {
-            let (rect, _) = ui.allocate_exact_size(vec2(180.0, 28.0 * entries.len() as f32 + 8.0), Sense::hover());
-            ui.painter().rect_filled(rect, radius(8), Tokens::banner());
-            ui.painter().rect_stroke(rect, radius(8), Stroke::new(1.0, Tokens::chip_border()), StrokeKind::Inside);
-            for (i, label) in entries.iter().enumerate() {
-                let row = Rect::from_min_size(rect.min + vec2(4.0, 4.0 + 28.0 * i as f32), vec2(172.0, 28.0));
-                let r = ui.interact(row, ui.scope_id().with(("item-menu", i)), Sense::click());
-                if r.hovered() {
-                    ui.painter().rect_filled(row, radius(6), Tokens::accent());
-                }
-                let col = if *label == "Delete" && !r.hovered() { Tokens::danger() } else { Tokens::text() };
-                ui.painter().text(
-                    pos2(row.left() + 10.0, row.center().y),
-                    Align2::LEFT_CENTER,
-                    crate::i18n::tr_s(*label),
-                    theme::body(12.5),
-                    col,
-                );
-                if r.clicked() {
-                    chosen = Some(*label);
-                }
-            }
-        });
-        let outside = !ws.just_opened()
-            && ui.input(|i| i.pointer.any_click() && i.pointer.interact_pos().is_some_and(|p| !shown.response.rect.contains(p)));
+        entries.extend(["", "Delete"]);
+        if is_body {
+            entries.extend(["", "Zoom to", "", "New Drawing..."]);
+        }
+        let rows: Vec<(&str, Option<crate::icons::Icon>, bool)> = entries.iter().map(|l| (*l, None, false)).collect();
+        let (picked, menu_rect) = crate::workspace::popover::pull_down(ui, "item-menu", at + vec2(0.0, -5.0), 160.0, &rows);
+        let chosen = picked.and_then(|i| entries.get(i).copied());
+        let outside =
+            !ws.just_opened() && ui.input(|i| i.pointer.any_click() && i.pointer.interact_pos().is_some_and(|p| !menu_rect.contains(p)));
         match chosen {
             Some("Rename") => {
                 let name = ws.session.doc.item_name(id).unwrap_or_default().to_string();
@@ -674,7 +658,7 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
                 }
                 ws.item_menu = None;
             }
-            Some("New Folder with Selection") => {
+            Some("New Folder with Item") => {
                 ws.new_folder_with_selection(Some(id));
                 ws.item_menu = None;
             }
@@ -690,12 +674,9 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
                 ws.isolated = Some(vec![id]);
                 ws.item_menu = None;
             }
-            Some("Invert Visibility") => {
-                // Everything else swaps: shown bodies hide, hidden ones show; this one stays shown.
-                let others: Vec<u64> = ws.session.doc.bodies.iter().filter(|b| b.id != id).map(|b| b.id.0).collect();
-                if !others.is_empty() {
-                    let _ = ws.run("show_hide", json!({ "items": others }));
-                }
+            Some("New Drawing...") => {
+                ws.session.selection = vec![shapecraft_doc::Pick::Body { body: id }];
+                ws.ui_action(crate::workspace::toolbar::UiAction::CreateDrawing);
                 ws.item_menu = None;
             }
             Some(label) if label.starts_with("Opacity ") => {

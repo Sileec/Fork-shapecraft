@@ -19,7 +19,6 @@ and smaller touches to cards and wording.**
 - **The Items filter menu** opens to the right of its button.
 - **The Items footer** sits a little lower, with a clearer New Folder icon.
 - **Card pull-downs** (Continuity, Overflow…) are as wide as their text.
-- **Fillet and Chamfer** say what to pick in plainer words.
 - **CLI:** axis_along_edge, plane_through_edge and plane_on_curve list their sketch-curve form in their help.
 
 ## 0.13.20-alpha

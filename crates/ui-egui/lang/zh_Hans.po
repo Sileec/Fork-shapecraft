@@ -1151,6 +1151,22 @@ msgstr "单击面、网格或原点以放置"
 msgid "Click a line or an arc near an end to grow it to the next curve. Return keeps it; Escape takes it all back."
 msgstr "在线或圆弧的端点附近点击，把它延长到下一条曲线。回车键保留，Escape 全部撤回。"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Click a point on an item, or the origin, to put the box there."
+msgstr "点按项目上的一点或原点，把长方体放在那里。"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Click a point on an item, or the origin, to put the cone there."
+msgstr "点按项目上的一点或原点，把圆锥放在那里。"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Click a point on an item, or the origin, to put the cylinder there."
+msgstr "点按项目上的一点或原点，把圆柱放在那里。"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Click a point on an item, or the origin, to put the sphere there."
+msgstr "点按项目上的一点或原点，把球体放在那里。"
+
 #: crates/ui-egui/src/workspace/annotate.rs
 msgid "Click a point, the corner, then another point"
 msgstr "依次点击一点、顶点和另一点"
@@ -3213,7 +3229,6 @@ msgstr "反转实体可见性"
 msgid "Invert Sketch Visibility"
 msgstr "反转草图可见性"
 
-#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Invert Visibility"
 msgstr "反转可见性"
 
@@ -3997,6 +4012,7 @@ msgid "New Drawing"
 msgstr "新建图纸"
 
 #: crates/ui-egui/src/workspace/panels/items.rs
+#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "New Drawing..."
 msgstr "新建图纸…"
 
@@ -4006,9 +4022,12 @@ msgstr "新建图纸…"
 msgid "New Folder"
 msgstr "新建文件夹"
 
+#: crates/ui-egui/src/workspace/panels/popups.rs
+msgid "New Folder with Item"
+msgstr "用此项目新建文件夹"
+
 #: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/menubar.rs
-#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "New Folder with Selection"
 msgstr "用所选内容新建文件夹"
 
@@ -4759,6 +4778,7 @@ msgstr "至少选择一条棱边"
 msgid "Pick bodies that overlap to merge them into one."
 msgstr "选择重叠的实体，把它们合为一个。"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to cut them back at an angle."
 msgstr "选择要斜切的棱边或面。"
 
@@ -4766,6 +4786,7 @@ msgstr "选择要斜切的棱边或面。"
 msgid "Pick edges or faces to project, then the face or plane to project them onto."
 msgstr "选择要投影的棱边或面，再选投影到的面或平面。"
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to round them off."
 msgstr "选择要倒圆的棱边或面。"
 
@@ -5976,22 +5997,6 @@ msgstr "选择平的面或平面"
 msgid "Select a flat face, plane or sketch region to offset from"
 msgstr "选择要偏移的平面、平的面或草图区域"
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select a point on an existing item or the model origin to place the box."
-msgstr "选择现有项目上的一个点或模型原点来放置长方体。"
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select a point on an existing item or the model origin to place the cone."
-msgstr "选择现有项目上的一个点或模型原点来放置圆锥。"
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select a point on an existing item or the model origin to place the cylinder."
-msgstr "选择现有项目上的一个点或模型原点来放置圆柱。"
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select a point on an existing item or the model origin to place the sphere."
-msgstr "选择现有项目上的一个点或模型原点来放置球体。"
-
 #: crates/ui-egui/src/landing.rs
 msgid "Select a project or folder to put in a new folder"
 msgstr "选择要放进新文件夹的项目或文件夹"
@@ -6092,14 +6097,6 @@ msgstr "选择边或曲线..."
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Select edges or faces to create an offset sketch"
 msgstr "选择棱边或面来创建偏移草图"
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select edges or faces to create angled bevels."
-msgstr "选择边或面来创建斜角倒角。"
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select edges to fillet or chamfer"
-msgstr "选择要圆角或倒角的边"
 
 #: crates/ui-egui/src/workspace/start_tool.rs
 msgid "Select faces to offset"

@@ -1151,6 +1151,22 @@ msgstr "Fai clic su una faccia, sulla griglia o sull’origine per posizionarlo"
 msgid "Click a line or an arc near an end to grow it to the next curve. Return keeps it; Escape takes it all back."
 msgstr "Fai clic su una linea o un arco vicino a un'estremità per allungarlo fino alla curva successiva. Invio conferma, Esc annulla tutto."
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Click a point on an item, or the origin, to put the box there."
+msgstr "Fai clic su un punto di un elemento, o sull'origine, per metterci il parallelepipedo."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Click a point on an item, or the origin, to put the cone there."
+msgstr "Fai clic su un punto di un elemento, o sull'origine, per metterci il cono."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Click a point on an item, or the origin, to put the cylinder there."
+msgstr "Fai clic su un punto di un elemento, o sull'origine, per metterci il cilindro."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Click a point on an item, or the origin, to put the sphere there."
+msgstr "Fai clic su un punto di un elemento, o sull'origine, per metterci la sfera."
+
 #: crates/ui-egui/src/workspace/annotate.rs
 msgid "Click a point, the corner, then another point"
 msgstr "Fai clic su un punto, il vertice, poi un altro punto"
@@ -3213,7 +3229,6 @@ msgstr "Inverti visibilità corpi"
 msgid "Invert Sketch Visibility"
 msgstr "Inverti visibilità schizzi"
 
-#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Invert Visibility"
 msgstr "Inverti visibilità"
 
@@ -3997,6 +4012,7 @@ msgid "New Drawing"
 msgstr "Nuovo disegno"
 
 #: crates/ui-egui/src/workspace/panels/items.rs
+#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "New Drawing..."
 msgstr "Nuovo disegno…"
 
@@ -4006,9 +4022,12 @@ msgstr "Nuovo disegno…"
 msgid "New Folder"
 msgstr "Nuova cartella"
 
+#: crates/ui-egui/src/workspace/panels/popups.rs
+msgid "New Folder with Item"
+msgstr "Nuova cartella con l'elemento"
+
 #: crates/ui-egui/src/landing.rs
 #: crates/ui-egui/src/menubar.rs
-#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "New Folder with Selection"
 msgstr "Nuova cartella con selezione"
 
@@ -4759,6 +4778,7 @@ msgstr "Scegli almeno uno spigolo"
 msgid "Pick bodies that overlap to merge them into one."
 msgstr "Scegli corpi che si sovrappongono per unirli."
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to cut them back at an angle."
 msgstr "Scegli spigoli o facce da tagliare in obliquo."
 
@@ -4766,6 +4786,7 @@ msgstr "Scegli spigoli o facce da tagliare in obliquo."
 msgid "Pick edges or faces to project, then the face or plane to project them onto."
 msgstr "Scegli spigoli o facce da proiettare, poi la faccia o il piano su cui proiettarli."
 
+#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to round them off."
 msgstr "Scegli spigoli o facce da arrotondare."
 
@@ -5976,22 +5997,6 @@ msgstr "Seleziona una faccia piana o un piano"
 msgid "Select a flat face, plane or sketch region to offset from"
 msgstr "Seleziona una faccia piana, un piano o una regione di schizzo da cui distanziare"
 
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select a point on an existing item or the model origin to place the box."
-msgstr "Seleziona un punto su un elemento esistente o l'origine del modello per posizionare il parallelepipedo."
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select a point on an existing item or the model origin to place the cone."
-msgstr "Seleziona un punto su un elemento esistente o l'origine del modello per posizionare il cono."
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select a point on an existing item or the model origin to place the cylinder."
-msgstr "Seleziona un punto su un elemento esistente o l'origine del modello per posizionare il cilindro."
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select a point on an existing item or the model origin to place the sphere."
-msgstr "Seleziona un punto su un elemento esistente o l'origine del modello per posizionare la sfera."
-
 #: crates/ui-egui/src/landing.rs
 msgid "Select a project or folder to put in a new folder"
 msgstr "Seleziona un progetto o una cartella da mettere in una nuova cartella"
@@ -6092,14 +6097,6 @@ msgstr "Seleziona spigoli o curve..."
 #: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Select edges or faces to create an offset sketch"
 msgstr "Seleziona spigoli o facce per uno schizzo distanziato"
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select edges or faces to create angled bevels."
-msgstr "Seleziona spigoli o facce per creare smussi inclinati."
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select edges to fillet or chamfer"
-msgstr "Seleziona gli spigoli da raccordare o smussare"
 
 #: crates/ui-egui/src/workspace/start_tool.rs
 msgid "Select faces to offset"

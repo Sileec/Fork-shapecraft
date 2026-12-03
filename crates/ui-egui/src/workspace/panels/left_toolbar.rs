@@ -671,7 +671,8 @@ impl Workspace {
             + if has_head { toolbar::group_height(head_rows) + gap } else { 0.0 }
             + tail_groups.iter().map(|g| toolbar::group_height(g.len()) + gap).sum::<f32>();
         let height = fixed + toolbar::group_height(tools.len());
-        let top_min = sep_y + 10.0;
+        // A packed column starts 18 under the line, not 9.
+        let top_min = sep_y + 19.0;
         // Measured (L05 at 680 and 900 px): the middle stops 10–27 px above the bottom group.
         let limit = if drawing { vp.bottom() - 9.0 } else { by_middle - 16.0 };
         let mut y = (vp.center().y - height / 2.0).max(top_min);
