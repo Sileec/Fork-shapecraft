@@ -2,7 +2,7 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
-## 0.13.18-alpha
+## 0.13.19-alpha
 **Drag History steps into a new order or into a group, Measure on sketch curves, Measure's rows as the reference
 lists them, Extrude's handle row and pulled cut as in the reference, and a fix for To Object on faces with a sketch.**
 ### New
@@ -10,6 +10,12 @@ lists them, Extrude's handle row and pulled cut as in the reference, and a fix f
   group as its last step. The model is rebuilt in the new order (one undo step); a step that now comes before what it
   needs is marked as failing. (jon-daemon, #118)
 - **Measure a sketch curve**: its Length, and a circle's Diameter.
+- **Extrude: Two-Sided** pulls each side its own distance, with an arrow per side and a Distance 2 row in the card.
+  It's one of the new **ShapeCraft Extras** (Preferences ▸ ShapeCraft), tool options a .shapr file can't hold;
+  they're off by default. (jon-daemon, #115)
+- **Preferences ▸ Tutorials ▸ Show every tool in the column**: the lessons show the whole left column, not just the
+  tools the step needs. (#48)
+- **Click a History group's name** to pick the group; its chevron opens and closes it.
 ### Changed
 - **Measure's rows** read Angle, Parallel distance or Min distance, Central distance, Max distance, then Sum Surface
   Area or Sum Length (and Diameter for one circle), each with what was picked ("2 faces"); values show up to four
@@ -22,6 +28,15 @@ lists them, Extrude's handle row and pulled cut as in the reference, and a fix f
 - **A picked profile keeps its tools** in the left column, Extrude lit, while Extrude's card is open; Result reads
   New Body until the profile is pulled.
 - **The sidebar you last clicked in** has a blue rim.
+- **Curves picked when you leave a sketch stay picked**, with their own tools in the column and Move/Rotate ready;
+  a tool that works inside the sketch opens it first.
+- **A picked circle** shows its diameter after its length at the bottom.
+- **Bodies that don't touch** no longer offer Union, Subtract or Intersect. (#92)
+- **Two flat faces** offer Loft.
+- **A closed History group** shows a warning when a step inside it fails.
+- **In Items, an item partly picked** (a face or edge of a body) gets a dim blue-grey row.
+- **A body picked in Items** keeps its tools in the column, Move/Rotate lit.
+- **Turning with Move/Rotate** traces the turn so far as a solid arc on the ring.
 ### Fixed
 - **Extrude To Object**: a face with a sketch on it can be picked as the object. (jon-daemon, #115)
 
