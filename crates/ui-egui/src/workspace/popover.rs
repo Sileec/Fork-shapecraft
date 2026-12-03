@@ -164,8 +164,9 @@ fn height(r: &Row) -> f32 {
         Row::Button(_) => 30.0,
         Row::Tip(_) => 20.0,
         Row::Separator => 12.0,
-        Row::Segments(..) => 34.0,
-        Row::Slider { .. } => 66.0,
+        // View: a 22 pt track at the very top, the next row 11 under it.
+        Row::Segments(..) => 33.0,
+        Row::Slider { .. } => 84.0,
         Row::Select { .. } => 30.0,
         Row::Scale { .. } => 56.0,
         Row::Title(_) => 24.0,
@@ -358,7 +359,7 @@ pub fn show_at(ui: &mut Ui, id: &str, place: Place, bounds: Rect, rows: &[Row]) 
                     );
                 }
                 Row::Segments(labels, sel) => {
-                    let b = r.shrink2(vec2(0.0, 4.0));
+                    let b = Rect::from_min_size(r.min, vec2(r.width(), 22.0));
                     p.rect_filled(b, radius(7), theme::c(0x1f1f21));
                     let w = b.width() / labels.len().max(1) as f32;
                     for (k, l) in labels.iter().enumerate() {
@@ -459,11 +460,12 @@ pub fn show_at(ui: &mut Ui, id: &str, place: Place, bounds: Rect, rows: &[Row]) 
                 }
                 Row::Slider { left, right, value, min, max } => {
                     let v = value.get();
-                    let ly = r.top() + 12.0;
+                    // Labels 16 under the row top, the track at 49, the ends at 67.
+                    let ly = r.top() + 16.0;
                     p.text(pos2(r.left() + 6.0, ly), Align2::LEFT_CENTER, crate::i18n::tr_s(*left), theme::body(13.0), Tokens::text());
                     p.text(pos2(r.right() - 4.0, ly), Align2::RIGHT_CENTER, crate::i18n::tr_s(*right), theme::body(13.0), Tokens::text());
                     p.text(pos2(r.center().x - 10.0, ly), Align2::CENTER_CENTER, format!("{v:.0}"), theme::body(13.0), Tokens::accent());
-                    let track = Rect::from_min_max(pos2(r.left() + 6.0, r.top() + 34.0), pos2(r.right() - 4.0, r.top() + 38.0));
+                    let track = Rect::from_min_max(pos2(r.left() + 6.0, r.top() + 47.0), pos2(r.right() - 4.0, r.top() + 51.0));
                     let t = ((v - min) / (max - min).max(1e-9)).clamp(0.0, 1.0) as f32;
                     let kx = track.left() + track.width() * t;
                     p.rect_filled(track, radius(2), theme::c(0x5a5a5e));
@@ -478,19 +480,19 @@ pub fn show_at(ui: &mut Ui, id: &str, place: Place, bounds: Rect, rows: &[Row]) 
                         value.set((min + (max - min) * f).round());
                         clicked = Some((i, 0));
                     }
-                    let ty = r.top() + 54.0;
+                    let ty = r.top() + 67.0;
                     p.text(
                         pos2(r.left() + 6.0, ty),
                         Align2::LEFT_CENTER,
                         crate::i18n::tr_s(format!("{min:.1}°")),
-                        theme::body(11.5),
+                        theme::body(13.0),
                         Tokens::text(),
                     );
                     p.text(
                         pos2(r.right() - 4.0, ty),
                         Align2::RIGHT_CENTER,
                         crate::i18n::tr_s(format!("{max:.1}°")),
-                        theme::body(11.5),
+                        theme::body(13.0),
                         Tokens::text(),
                     );
                 }

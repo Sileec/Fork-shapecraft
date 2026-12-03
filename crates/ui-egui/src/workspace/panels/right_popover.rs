@@ -195,6 +195,9 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
                 Row::Separator,
                 Row::Switch { label: "Show Grid", on: ws.view_opts.grid },
                 Row::Switch { label: "Show World Axes", on: ws.view_opts.axes },
+                // The pinned measurements' switch, under its own rule.
+                Row::Separator,
+                Row::Switch { label: "Show Pinned Measurements", on: ws.view_opts.pinned },
             ];
             let (c, r) = crate::workspace::popover::show(ui, "pop-view", top_right, bounds, &rows);
             match c {
@@ -207,6 +210,7 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
                 }
                 Some((5, _)) => ws.view_opts.grid = !ws.view_opts.grid,
                 Some((6, _)) => ws.view_opts.axes = !ws.view_opts.axes,
+                Some((8, _)) => ws.view_opts.pinned = !ws.view_opts.pinned,
                 _ => {}
             }
             (c, r)

@@ -106,6 +106,8 @@ impl Workspace {
             Tool::CircularPattern(t) if !t.items.is_empty() => Some((t.result, 0)),
             Tool::Sweep(t) => Some((t.result, 0)),
             Tool::Fill(t) => Some((t.result, 0)),
+            // A primitive is a new body unless picked otherwise, as the engine makes it.
+            Tool::Primitive(t) if t.at.is_some() => Some((t.result, 0)),
             _ => None,
         }
     }
@@ -215,6 +217,17 @@ impl Workspace {
             }
         }
         match &self.tool {
+            // A primitive placed where it meets other bodies: its Result after the size being changed.
+            // (A union or cut has taken in the body it met, so a result picked keeps it shown.)
+            Tool::Primitive(t)
+                if t.at.is_some()
+                    && (t.result != "new"
+                        || self.session.doc.bodies.iter().filter(|b| b.visible).count() > usize::from(self.is_live())) =>
+            {
+                if let Some(i) = self.badge_current(Badge::Result) {
+                    out.push((Badge::Result, Face::Icon(RESULTS[i].2)));
+                }
+            }
             // After the pull, the pattern's Result badge follows its quantity.
             Tool::Pattern(t) if t.spacing.abs() > 1e-9 || self.numeric.is_some() => {
                 if let Some(i) = self.badge_current(Badge::Result) {
@@ -493,6 +506,12 @@ impl Workspace {
                     t.result = r.1;
                 }
             }
+            (Badge::Result, Tool::Primitive(t)) => {
+                if let Some(r) = RESULTS.get(i) {
+                    t.result = r.1;
+                    t.applied = None;
+                }
+            }
             // The same spread either way: switching keeps the copies where they are, the value shown changes.
             (Badge::Definition, Tool::CircularPattern(t)) => {
                 let total = t.total_angle(t.angle);
@@ -545,6 +564,15 @@ impl Workspace {
         {
             let t = t.clone();
             self.apply_extrude(&t);
+        }
+        // A primitive being placed is redone with its new Result, as its card does.
+        if let Tool::Primitive(t) = &self.tool
+            && t.applied.is_none()
+            && let Some((id, params)) = t.request()
+            && self.run_live(id, params.clone(), false)
+            && let Tool::Primitive(t) = &mut self.tool
+        {
+            t.applied = Some(params);
         }
     }
 

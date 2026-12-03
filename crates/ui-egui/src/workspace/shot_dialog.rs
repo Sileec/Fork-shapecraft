@@ -37,7 +37,8 @@ pub(super) fn dialog(ws: &mut Workspace, ui: &mut Ui, full: Rect) {
     let top = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, ui.scope_id().with("shot-menus")));
     p.rect_filled(full, 0.0, Color32::from_black_alpha(110));
     // The panel: most of the window, as observed (about 76 % wide, a little shorter than the window).
-    let panel = Rect::from_center_size(full.center() + vec2(0.0, 10.0), vec2(full.width() * 0.76, full.height() * 0.83));
+    // 76% by 83% of the window (1400×1100 in a 1840×1324 one), centred on it.
+    let panel = Rect::from_center_size(full.center(), vec2(full.width() * 0.761, full.height() * 0.831));
     let _ = ui.interact(panel, ui.scope_id().with("shot-panel"), Sense::click());
     p.rect_filled(panel, radius(12), theme::c(0x1e1e20));
     p.rect_stroke(panel, radius(12), Stroke::new(1.0, theme::c(0x3a3a3c)), StrokeKind::Inside);

@@ -886,7 +886,7 @@ impl Workspace {
             self.draw_circular(ui, &painter, t, typed);
         }
         if let Tool::Primitive(t) = &self.tool {
-            self.draw_primitive(&painter, t, typed, units);
+            self.draw_primitive(ui, &painter, t, typed, units);
         }
         if let Tool::Extrude(t) = &self.tool
             && let Some((s0, sdir, _)) = self.handle_frame(t.origin + t.normal * t.distance, t.normal)
@@ -1325,6 +1325,7 @@ impl Workspace {
     /// dot on the base point.
     fn draw_primitive(
         &self,
+        ui: &Ui,
         painter: &egui::Painter,
         t: &crate::workspace::tools::PrimitiveTool,
         typed: Option<&str>,
@@ -1411,6 +1412,11 @@ impl Workspace {
                 }
                 _ => {
                     axis_pill(painter, center, sdir, &text, size == t.active);
+                    // The Result badge follows the active size's pill.
+                    if size == t.active {
+                        let after = center + sdir * (super::paint::pill_half(&text) + 8.0);
+                        crate::workspace::badges::paint_row(self, ui, painter, after, sdir);
+                    }
                 }
             }
         }

@@ -1168,46 +1168,49 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         } else {
             crate::i18n::tr("New Group with Selection ({n} Items)").replace("{n}", &group_these.len().to_string())
         };
-        let rows = [
+        // A primitive's or a sketch's step offers no Duplicate or Zoom To.
+        let kind = all.get(step).map(|h| h.kind.as_str()).unwrap_or("");
+        let extras = !matches!(kind, "primitive" | "sketch");
+        let mut rows = vec![
             ("Move Breakpoint Here", Some(Icon::Breakpoint)),
             ("", None),
             (group_label.as_str(), Some(Icon::NewFolder)),
             (if suppressed { "Unsuppress" } else { "Suppress" }, Some(if suppressed { Icon::Unsuppress } else { Icon::Suppress })),
             ("Rename", Some(Icon::Pencil)),
-            ("Duplicate", Some(Icon::Pattern)),
-            ("Zoom To", Some(Icon::Search)),
-            ("", None),
-            ("Delete", Some(Icon::Delete)),
         ];
+        if extras {
+            rows.extend([("Duplicate", Some(Icon::Pattern)), ("Zoom To", Some(Icon::Search))]);
+        }
+        rows.extend([("", None), ("Delete", Some(Icon::Delete))]);
         let (picked, rect) = super::popover::native_menu(ui, "history-step-menu", at, 230.0, ui.ctx().content_rect(), &rows);
         let outside =
             !ws.just_opened() && ui.input(|i| i.pointer.any_click() && i.pointer.interact_pos().is_some_and(|p| !rect.contains(p)));
         if picked.is_some() || outside || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
             ws.history.menu = None;
         }
-        match picked {
-            Some(0) => {
+        match picked.and_then(|i| rows.get(i)).map(|r| r.0) {
+            Some("Move Breakpoint Here") => {
                 let _ = ws.run("set_breakpoint", json!({ "before": plain(step) + 1 }));
             }
-            Some(2) => {
-                let _ = ws.run("group_steps", json!({ "steps": group_these }));
-                ws.history.picked.clear();
-            }
-            Some(3) => {
+            Some("Suppress" | "Unsuppress") => {
                 let _ = ws.run("suppress_step", json!({ "step": step }));
             }
-            Some(4) => ws.history.renaming = Some((step, label, true)),
-            Some(5) => duplicate_step(ws, step),
-            Some(6) => {
+            Some("Rename") => ws.history.renaming = Some((step, label, true)),
+            Some("Duplicate") => duplicate_step(ws, step),
+            Some("Zoom To") => {
                 if let Some((min, max)) = step_bounds(ws, step) {
                     let mut c = ws.camera;
                     c.fit(min, max);
                     ws.animate_to(c);
                 }
             }
-            Some(8) => {
+            Some("Delete") => {
                 ws.history.open = None;
                 let _ = ws.run("delete_step", json!({ "step": step }));
+            }
+            Some(l) if l == group_label => {
+                let _ = ws.run("group_steps", json!({ "steps": group_these }));
+                ws.history.picked.clear();
             }
             _ => {}
         }

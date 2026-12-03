@@ -390,30 +390,32 @@ pub(super) fn properties(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
 
 /// The workspace switcher sliding in from the left (everything else dimmed), as observed.
 pub(super) fn switcher(ws: &mut Workspace, ui: &mut Ui, full: Rect) {
+    // The panel runs up over the title bar (the window's buttons sit on it), 220 wide; rows of 50
+    // from the title bar's foot, the highlight 10 in, a 40 pt icon cell, the label 64 in.
     let top = full.top() + Tokens::TITLEBAR_H;
     let dim = Rect::from_min_max(pos2(full.left(), top), full.max);
     let p = ui.painter().clone();
-    let panel = Rect::from_min_max(pos2(full.left(), top), pos2(full.left() + 220.0, full.bottom()));
+    let panel = Rect::from_min_max(full.min, pos2(full.left() + 220.0, full.bottom()));
     p.rect_filled(dim, 0.0, Color32::from_black_alpha(110));
     p.rect_filled(panel, 0.0, theme::c(0x2b2b2d));
     p.line_segment([panel.right_top(), panel.right_bottom()], Stroke::new(1.0, theme::c(0x1a1a1a)));
-    let mut y = panel.top() + 14.0;
+    let mut y = top;
     let row = |ui: &mut Ui, y: f32, icon: Icon, label: &str, on: bool, id: (&str, u64)| -> bool {
-        let r = Rect::from_min_size(pos2(panel.left() + 8.0, y), vec2(panel.width() - 16.0, 36.0));
+        let r = Rect::from_min_size(pos2(panel.left() + 10.0, y), vec2(panel.width() - 20.0, 50.0));
         let resp = ui.interact(r, ui.scope_id().with(id), Sense::click());
         if on {
             ui.painter().rect_filled(r, radius(6), theme::c(0x48484b));
         } else if resp.hovered() {
             ui.painter().rect_filled(r, radius(6), theme::c(0x3a3a3c));
         }
-        let cell = Rect::from_center_size(pos2(r.left() + 18.0, r.center().y), vec2(28.0, 28.0));
+        let cell = Rect::from_center_size(pos2(r.left() + 26.0, r.center().y), vec2(40.0, 40.0));
         ui.painter().rect_filled(cell, radius(6), theme::c(0x3d3d3f));
-        icons::paint(ui.painter(), cell.shrink(4.0), icon, Tokens::icon());
+        icons::paint(ui.painter(), cell.shrink(5.0), icon, Tokens::icon());
         ui.painter().text(
-            pos2(r.left() + 42.0, r.center().y),
+            pos2(r.left() + 54.0, r.center().y),
             Align2::LEFT_CENTER,
             crate::i18n::tr_s(label),
-            theme::body(12.5),
+            theme::body(13.5),
             Tokens::text(),
         );
         resp.clicked()
@@ -424,22 +426,22 @@ pub(super) fn switcher(ws: &mut Workspace, ui: &mut Ui, full: Rect) {
         ws.visualizing = false;
         ws.switcher = false;
     }
-    y += 40.0;
+    y += 50.0;
     if row(ui, y, Icon::Visualization, "Visualization", ws.visualizing, ("sw", 1)) {
         ws.drawings = None;
         ws.visualizing = true;
         ws.switcher = false;
     }
-    y += 48.0;
-    p.text(pos2(panel.left() + 16.0, y), Align2::LEFT_CENTER, crate::i18n::tr("Drawings"), theme::strong(10.5), Tokens::text_faint());
-    y += 14.0;
+    y += 64.0;
+    p.text(pos2(panel.left() + 18.0, y), Align2::LEFT_CENTER, crate::i18n::tr("Drawings"), theme::strong(11.5), Tokens::text_faint());
+    y += 9.0;
     let list: Vec<(ItemId, String)> = ws.session.doc.drawings.iter().map(|d| (d.id, d.name.clone())).collect();
     for (id, name) in list {
         let open = ws.drawings.as_ref().is_some_and(|d| d.id == id);
         if row(ui, y, Icon::Drawings, &name, open, ("sw-dw", id.0)) {
             ws.open_drawing(id);
         }
-        y += 40.0;
+        y += 50.0;
     }
     if row(ui, y, Icon::Plus, "Create Drawing", false, ("sw", 2)) {
         ws.begin_create_drawing();
