@@ -287,6 +287,21 @@ impl Workspace {
         }
     }
 
+    /// The body face under a screen point, looking through what's drawn on faces (a sketch's regions, curves and
+    /// points): for tools that want a face, where a face with a sketch on it would otherwise give the sketch (#115).
+    pub(in crate::workspace) fn face_under(&self, cursor: Pos2) -> Option<(shapecraft_doc::ItemId, u32)> {
+        match self.pick_at(cursor)?.0 {
+            Pick::Face { body, face } => Some((body, face)),
+            Pick::Region { .. } | Pick::SketchEntity { .. } | Pick::SketchPoint { .. } => {
+                self.picks_through(cursor).into_iter().find_map(|p| match p {
+                    Pick::Face { body, face } => Some((body, face)),
+                    _ => None,
+                })
+            }
+            _ => None,
+        }
+    }
+
     /// Everything under a screen point, nearest first (for "Select Through This Point…").
     pub(in crate::workspace) fn picks_through(&self, cursor: Pos2) -> Vec<Pick> {
         let doc = self.pick_doc();

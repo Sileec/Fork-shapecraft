@@ -2,7 +2,7 @@
 
 use glam::{DVec2, DVec3};
 use serde_json::json;
-use shapecraft_doc::{ItemId, Pick, SketchPlane};
+use shapecraft_doc::{ItemId, SketchPlane};
 use shapecraft_render::{Camera, StandardView};
 
 use super::{Anim, Workspace};
@@ -300,7 +300,7 @@ impl Workspace {
     /// A finger's double tap on a touch screen: turns to look straight at the face under the
     /// point and frames it. A flat face is exact; a curved one is faced along its average normal.
     pub(crate) fn zoom_to_face(&mut self, at: egui::Pos2) -> bool {
-        let Some((Pick::Face { body, face }, _)) = self.pick_at(at) else { return false };
+        let Some((body, face)) = self.face_under(at) else { return false };
         let Some(b) = self.session.doc.body(body) else { return false };
         let m = &b.mesh;
         let (mut weighted, mut sum, mut area) = (DVec3::ZERO, DVec3::ZERO, 0.0);

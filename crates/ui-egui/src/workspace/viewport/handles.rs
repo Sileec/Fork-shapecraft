@@ -641,7 +641,7 @@ impl Workspace {
         if !Self::off_axis(p, s0, sdir) {
             return None;
         }
-        let Some((shapecraft_doc::Pick::Face { body, face }, _)) = self.pick_at(p) else { return None };
+        let (body, face) = self.face_under(p)?;
         if own == Some((body, face)) {
             return None;
         }

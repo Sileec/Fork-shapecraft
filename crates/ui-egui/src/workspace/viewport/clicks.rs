@@ -138,7 +138,7 @@ impl Workspace {
         if self.section_pick.is_some() {
             let (o, n) = if let Some(i) = self.tile_under(c) {
                 (DVec3::ZERO, [DVec3::Z, DVec3::Y, DVec3::X].get(i).copied().unwrap_or(DVec3::Z))
-            } else if let Some((Pick::Face { body, face }, _)) = self.pick_at(c)
+            } else if let Some((body, face)) = self.face_under(c)
                 && let Some(fp) = self.session.doc.body(body).and_then(|b| self.session.kernel.face_plane(&b.shape, face).ok().flatten())
             {
                 (fp.origin, fp.normal)
@@ -646,12 +646,14 @@ impl Workspace {
         if let Tool::Extrude(t) = &self.tool
             && let Some(which) = t.picking
         {
-            let target = match self.pick_at(c).map(|(p, _)| p) {
-                Some(Pick::Face { body, face }) => Some(json!({ "body": body.0, "face": face })),
-                Some(Pick::Plane { plane }) => Some(json!({ "plane": plane.0 })),
-                Some(Pick::Body { body }) if which == "to" => Some(json!({ "body": body.0 })),
+            // A sketch drawn on the face covers it with regions: look through them (and its curves and points) to
+            // the face below (#115: a wall with a circle sketched on it couldn't be picked).
+            let target = self.picks_through(c).into_iter().find_map(|p| match p {
+                Pick::Face { body, face } => Some(json!({ "body": body.0, "face": face })),
+                Pick::Plane { plane } => Some(json!({ "plane": plane.0 })),
+                Pick::Body { body } if which == "to" => Some(json!({ "body": body.0 })),
                 _ => None,
-            };
+            });
             if let Some(target) = target {
                 // The way it goes is the target's side of the profile, so Result's Auto shows what it'll do (#115).
                 let level = match &self.tool {
