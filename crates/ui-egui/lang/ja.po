@@ -4748,6 +4748,10 @@ msgid "Pick at least one edge"
 msgstr "エッジを1つ以上選択"
 
 #: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Pick bodies that overlap to merge them into one."
+msgstr "重なるボディを選んで1つにします。"
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to cut them back at an angle."
 msgstr "エッジか面を選んで斜めに切り取ります。"
 
@@ -6082,10 +6086,6 @@ msgstr "移動する項目を選択"
 #: crates/ui-egui/src/tutorials.rs
 msgid "Select one corner, then the opposite one"
 msgstr "1つの角を選び、次に反対の角を選択"
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select overlapping bodies to merge them into one."
-msgstr "重なるボディを選んで1つにします。"
 
 #: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Select plane..."

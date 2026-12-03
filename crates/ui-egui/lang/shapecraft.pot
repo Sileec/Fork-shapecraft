@@ -4747,6 +4747,10 @@ msgid "Pick at least one edge"
 msgstr ""
 
 #: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Pick bodies that overlap to merge them into one."
+msgstr ""
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to cut them back at an angle."
 msgstr ""
 
@@ -6080,10 +6084,6 @@ msgstr ""
 
 #: crates/ui-egui/src/tutorials.rs
 msgid "Select one corner, then the opposite one"
-msgstr ""
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select overlapping bodies to merge them into one."
 msgstr ""
 
 #: crates/ui-egui/src/workspace/panels/left_toolbar.rs

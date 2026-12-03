@@ -4748,6 +4748,10 @@ msgid "Pick at least one edge"
 msgstr "모서리를 하나 이상 선택하세요"
 
 #: crates/ui-egui/src/workspace/tools/mod.rs
+msgid "Pick bodies that overlap to merge them into one."
+msgstr "겹치는 바디를 골라 하나로 합치세요."
+
+#: crates/ui-egui/src/workspace/tools/mod.rs
 msgid "Pick edges or faces to cut them back at an angle."
 msgstr "비스듬히 자를 모서리나 면을 고르세요."
 
@@ -6082,10 +6086,6 @@ msgstr "옮길 항목을 선택하세요"
 #: crates/ui-egui/src/tutorials.rs
 msgid "Select one corner, then the opposite one"
 msgstr "한 꼭짓점을 선택한 다음 반대쪽을 선택하세요"
-
-#: crates/ui-egui/src/workspace/tools/mod.rs
-msgid "Select overlapping bodies to merge them into one."
-msgstr "겹치는 바디를 골라 하나로 합치세요."
 
 #: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 msgid "Select plane..."

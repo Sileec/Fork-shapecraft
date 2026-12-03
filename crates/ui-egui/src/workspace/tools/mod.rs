@@ -1658,7 +1658,7 @@ impl Tool {
             Tool::OffsetEdge(_) => ("Offset Edge (O)", "Pull the arrow or type a distance. Return applies"),
             Tool::Boolean(t) if t.op == "subtract" => (t.title(), "Select bodies to remove from, then select bodies to subtract"),
             Tool::Boolean(t) if t.op == "intersect" => (t.title(), "Select intersecting bodies to keep what they share"),
-            Tool::Boolean(t) => (t.title(), "Select overlapping bodies to merge them into one."),
+            Tool::Boolean(t) => (t.title(), "Pick bodies that overlap to merge them into one."),
             Tool::Primitive(t) if t.at.is_none() => ("Primitives", "Click a face, the grid or the origin to place it"),
             Tool::Primitive(_) => ("Primitives", "Change the sizes in the card or type the height. Click an empty spot or Done to finish"),
             // 26.200 keeps the pick hint while the arrows show (s24 matrix), as for a face.
