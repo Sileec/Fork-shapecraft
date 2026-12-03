@@ -1462,3 +1462,20 @@ fn extrude_to_object_across_a_tray() {
         }
     }
 }
+
+#[test]
+fn a_sketch_curve_measures_its_length_and_a_circle_its_diameter() {
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("circle", &json!({"center": [0, 0], "radius": 4})).unwrap();
+    s.execute("line", &json!({"a": [10, 0], "b": [13, 4]})).unwrap();
+    let sk = s.active_sketch.unwrap();
+    s.execute("exit_sketching", &json!({})).unwrap();
+    let picks = json!([{"kind": "sketch_entity", "sketch": sk.0, "entity": 0}, {"kind": "sketch_entity", "sketch": sk.0, "entity": 1}]);
+    let v = s.execute("measure", &json!({"picks": picks})).unwrap().value;
+    let items = v["items"].as_array().unwrap();
+    assert!((items[0]["length_mm"].as_f64().unwrap() - std::f64::consts::TAU * 4.0).abs() < 1e-9);
+    assert!((items[0]["diameter_mm"].as_f64().unwrap() - 8.0).abs() < 1e-9);
+    assert!((items[1]["length_mm"].as_f64().unwrap() - 5.0).abs() < 1e-9);
+    assert!(items[1].get("diameter_mm").is_none());
+}

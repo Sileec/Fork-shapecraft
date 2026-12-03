@@ -147,6 +147,7 @@ pub fn rows(ws: &mut Workspace) -> Vec<Measured> {
     // Faces and edges add up; bodies each give their surface area and volume.
     let (mut area, mut faces, mut length_mm, mut edges) = (0.0, 0usize, 0.0, 0usize);
     let (mut face_at, mut edge_at) = (None, None);
+    let mut diameter: Vec<f64> = Vec::new();
     for item in &items {
         let center = vec3(&item["center"]).unwrap_or(DVec3::ZERO);
         let pick: Option<Pick> = serde_json::from_value(item["pick"].clone()).ok();
@@ -177,10 +178,13 @@ pub fn rows(ws: &mut Workspace) -> Vec<Measured> {
                 faces += 1;
                 face_at.get_or_insert(center);
             }
-            Some(Pick::Edge { .. }) => {
+            Some(Pick::Edge { .. } | Pick::SketchEntity { .. }) => {
                 length_mm += item["length_mm"].as_f64().unwrap_or(0.0);
                 edges += 1;
                 edge_at.get_or_insert(center);
+                if let Some(d) = item["diameter_mm"].as_f64() {
+                    diameter.push(d);
+                }
             }
             _ => {}
         }
@@ -271,6 +275,9 @@ pub fn rows(ws: &mut Workspace) -> Vec<Measured> {
             sub: format!("{sum} - {}", plural(edges, "edge")),
             anchor: at,
         });
+    }
+    if let ([d], Some(at)) = (diameter.as_slice(), edge_at) {
+        out.push(Measured { icon: Icon::MDiameter, value: length(*d, units), sub: format!("Diameter - {picked}"), anchor: at });
     }
     if let Some(deg) = value["arc_angle_deg"].as_f64() {
         let at = edge_at.unwrap_or(DVec3::ZERO);

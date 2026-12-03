@@ -113,6 +113,7 @@ pub enum Icon {
     MArea,
     MVolume,
     MLength,
+    MDiameter,
     MDistance,
     MAngle,
     Pin,
@@ -942,11 +943,15 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             painter.add(Shape::ellipse_filled(pen.at(12.0, 17.5), vec2(6.0, 2.4) * pen.s, grey));
             painter.add(Shape::ellipse_filled(pen.at(12.0, 8.0), vec2(6.0, 2.4) * pen.s, light));
         }
+        // A small wave, as the Measure card shows a length now (26.220).
         MLength => {
-            pen.line(&[(4.0, 16.0), (20.0, 8.0)]);
-            for (x, y) in [(4.0, 16.0), (20.0, 8.0)] {
-                pen.dot(x, y, 1.6);
-            }
+            let wave: Vec<(f32, f32)> = (0..=16).map(|k| (4.0 + k as f32, 12.0 - (k as f32 * 0.42).sin() * 3.0)).collect();
+            pen.line(&wave);
+        }
+        // A circle struck through corner to corner (⌀).
+        MDiameter => {
+            pen.arc(12.0, 12.0, 6.0, 0.0, 360.0);
+            pen.line(&[(5.0, 19.0), (19.0, 5.0)]);
         }
         MDistance => {
             pen.line(&[(6.5, 12.0), (17.5, 12.0)]);

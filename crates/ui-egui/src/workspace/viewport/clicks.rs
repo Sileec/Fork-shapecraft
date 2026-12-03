@@ -1371,6 +1371,7 @@ impl Workspace {
                 // Outside a sketch, a shown sketch's key point opens that sketch with the point picked.
                 if matches!(self.tool, Tool::Idle | Tool::Extrude(_) | Tool::OffsetFace(_) | Tool::Fillet(_) | Tool::Move(_))
                     && (matches!(self.tool, Tool::Idle) || self.predicted)
+                    && !self.measuring
                     && self.tutorial.as_deref().is_none_or(|t| t.sketches())
                     && let Some(pt @ Pick::SketchPoint { sketch, .. }) = self.shown_sketch_point_at(c)
                 {
@@ -1384,9 +1385,10 @@ impl Workspace {
                 }
                 let hit = self.pick_at(c);
                 // Outside a sketch, a plain click on a shown sketch's curve opens that sketch with the curve picked, so
-                // its tools (Move/Rotate and the rest) act on it.
+                // its tools (Move/Rotate and the rest) act on it. Measure only picks it (as observed).
                 if let Some((p @ Pick::SketchEntity { sketch, .. }, _)) = hit
                     && !shift
+                    && !self.measuring
                     && self.session.active_sketch.is_none()
                     && (matches!(self.tool, Tool::Idle) || self.predicted)
                     && self.tutorial.as_deref().is_none_or(|t| t.sketches())

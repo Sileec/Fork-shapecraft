@@ -156,6 +156,20 @@ fn measure(s: &mut Session, p: &Params) -> Result<Value> {
     let picks: Vec<Pick> = if p.has("picks") { p.parse("picks")? } else { s.selection.clone() };
     let mut items = Vec::new();
     for pick in &picks {
+        // A sketch curve picked outside its sketch (Measure mode): its length, and a circle's diameter (as observed).
+        if let Pick::SketchEntity { sketch, entity } = *pick
+            && let Some(sk) = s.doc.sketch(sketch)
+            && let Some(e) = sk.entities.get(entity as usize)
+        {
+            let (length, round) = sketch_curve_length(e);
+            let mid = e.outlines().first().and_then(|o| o.get(o.len() / 2).copied()).unwrap_or_default();
+            let mut v = json!({ "pick": pick, "center": sk.plane.to_world(mid).to_array(), "length_mm": length });
+            if let Some(d) = round {
+                v["diameter_mm"] = json!(d);
+            }
+            items.push(v);
+            continue;
+        }
         let Some((body, sub)) = sub_of(pick) else { continue };
         let Some(b) = measurable(s, body) else { continue };
         // A whole body is measured within a few seconds, from its triangles when exact integration would take
@@ -184,7 +198,12 @@ fn measure(s: &mut Session, p: &Params) -> Result<Value> {
                     v["normal"] = json!(fp.normal.to_array());
                 }
             }
-            SubShape::Edge(_) => v["length_mm"] = json!(value),
+            SubShape::Edge(e) => {
+                v["length_mm"] = json!(value);
+                if let Ok(shapecraft_kernel::EdgeCurve::Circle { radius, .. }) = s.kernel.edge_curve(&b.shape, e) {
+                    v["diameter_mm"] = json!(radius * 2.0);
+                }
+            }
         }
         items.push(v);
     }
@@ -277,6 +296,25 @@ fn measure(s: &mut Session, p: &Params) -> Result<Value> {
         out["arc_angle_deg"] = json!(deg);
     }
     Ok(out)
+}
+
+/// A sketch curve's length (exact for lines, circles, arcs and the straight-sided shapes; along its drawn outline for
+/// the rest), and a circle's diameter.
+fn sketch_curve_length(e: &shapecraft_doc::SketchEntity) -> (f64, Option<f64>) {
+    use shapecraft_doc::SketchEntity as E;
+    let along = |pts: &[glam::DVec2]| pts.windows(2).map(|w| w[0].distance(w[1])).sum::<f64>();
+    match e {
+        E::Line { a, b } => (a.distance(*b), None),
+        E::Circle { radius, .. } => (std::f64::consts::TAU * radius, Some(radius * 2.0)),
+        E::Arc { a, mid, b } => {
+            let (a3, m3, b3) = (a.extend(0.0), mid.extend(0.0), b.extend(0.0));
+            match (arc_center(a3, m3, b3), arc_sweep(a3, m3, b3)) {
+                (Some(c), Some(deg)) => (c.distance(a3) * deg.to_radians(), None),
+                _ => (e.outlines().iter().map(|o| along(o)).sum(), None),
+            }
+        }
+        _ => (e.outlines().iter().map(|o| along(o)).sum(), None),
+    }
 }
 
 /// What a pick measures from: a point, a line (an axis or a straight edge) or a plane, and whether it is a center
