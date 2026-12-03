@@ -1345,6 +1345,10 @@ fn native_extrude(
     if !distance.is_finite() || distance.abs() < 1e-9 || !draft.is_finite() || draft.abs() >= 89.0 {
         return None;
     }
+    // A Two-Sided extrude (ShapeCraft Extras) has no .shapr form: its body goes out fixed.
+    if p.get("sides").and_then(Value::as_str) == Some("two") {
+        return None;
+    }
     let symmetric = p.get("sides").and_then(Value::as_str) == Some("symmetric");
     let sk = s.doc.sketch(sketch)?;
     let reg = sk.regions().iter().find(|r| r.index == region)?;

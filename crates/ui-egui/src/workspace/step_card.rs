@@ -331,6 +331,8 @@ const EXTENTS: &[(&str, &str, bool)] =
     &[("Distance", "distance", true), ("To Object", "to_object", true), ("Through All", "through_all", true)];
 const STARTS: &[(&str, &str, bool)] = &[("From Profile", "profile", true), ("Offset", "offset", true), ("From Plane", "plane", true)];
 const SIDES: &[&str] = &["one", "symmetric"];
+/// With ShapeCraft Extras: Two-Sided too.
+const SIDES3: &[&str] = &["one", "symmetric", "two"];
 const RESULTS: &[&str] = &["new", "union", "subtract", "intersect"];
 const POSITIONS: &[(&str, &str, bool)] = &[
     ("Auto", "auto", true),
@@ -469,6 +471,10 @@ fn result_index(result: &str, side: Option<f64>, distance: f64) -> (usize, bool)
 struct Extrude {
     profile: usize,
     symmetric: bool,
+    /// Two-Sided: the other side's length.
+    two: Option<f64>,
+    /// ShapeCraft Extras is on (Sides offers Two-Sided).
+    extras: bool,
     through_all: bool,
     to_object: bool,
     from_plane: bool,
@@ -491,14 +497,31 @@ fn extrude_rows(e: &Extrude) -> (Vec<Row>, String) {
     let result_sub = format!("{}{}", ["New Body", "Union", "Subtract", "Intersect"][lit], if auto { " - Auto" } else { "" });
     let mut rows = vec![
         Row::Picks("Profile", "face", e.profile),
-        Row::Segments(
-            "Sides",
-            if e.symmetric { "Symmetric" } else { "One-Sided" },
-            &[Icon::Extrude, Icon::ExtrudeSymmetric],
-            usize::from(e.symmetric),
-            "sides",
-            SIDES,
-        ),
+        if e.extras || e.two.is_some() {
+            Row::Segments(
+                "Sides",
+                if e.two.is_some() {
+                    "Two-Sided"
+                } else if e.symmetric {
+                    "Symmetric"
+                } else {
+                    "One-Sided"
+                },
+                &[Icon::Extrude, Icon::ExtrudeSymmetric, Icon::ExtrudeTwoSided],
+                if e.two.is_some() { 2 } else { usize::from(e.symmetric) },
+                "sides",
+                SIDES3,
+            )
+        } else {
+            Row::Segments(
+                "Sides",
+                if e.symmetric { "Symmetric" } else { "One-Sided" },
+                &[Icon::Extrude, Icon::ExtrudeSymmetric],
+                usize::from(e.symmetric),
+                "sides",
+                SIDES,
+            )
+        },
         Row::Choice(
             "Extent",
             "extent",
@@ -514,6 +537,9 @@ fn extrude_rows(e: &Extrude) -> (Vec<Row>, String) {
     ];
     if !e.through_all && !e.to_object {
         rows.push(Row::Number("Distance", "distance", FieldKind::Length, e.distance, e.exprs[0].clone()));
+    }
+    if let Some(d2) = e.two {
+        rows.push(Row::Number("Distance 2", "distance2", FieldKind::Length, d2, None));
     }
     if e.to_object
         && let Some(n) = e.to_picks
@@ -555,6 +581,8 @@ fn tool_extrude(ws: &Workspace, t: &ExtrudeTool) -> Extrude {
     Extrude {
         profile: 1 + t.more.len(),
         symmetric: t.symmetric,
+        two: t.two,
+        extras: ws.settings.extras,
         through_all: t.through_all,
         to_object: t.to.is_some() || t.picking == Some("to"),
         from_plane: t.start_plane.is_some() || t.picking == Some("start"),
@@ -589,6 +617,8 @@ fn step_extrude(ws: &Workspace, i: usize) -> Option<Extrude> {
     Some(Extrude {
         profile: history::profile_count(step).unwrap_or(1),
         symmetric: get("sides").and_then(Value::as_str) == Some("symmetric"),
+        two: (get("sides").and_then(Value::as_str) == Some("two")).then(|| get("distance2").and_then(Value::as_f64)).flatten(),
+        extras: ws.settings.extras,
         through_all: get("extent").and_then(Value::as_str) == Some("through_all"),
         to_object: get("extent").and_then(Value::as_str) == Some("to_object"),
         from_plane: get("start_plane").is_some_and(|v| !v.is_null()),
@@ -1488,7 +1518,11 @@ fn apply(ws: &mut Workspace, source: Source, key: &'static str, value: Value) {
         Source::Tool(t) => {
             let mut t = *t;
             match key {
-                "sides" => t.symmetric = value.as_str() == Some("symmetric"),
+                "sides" => {
+                    t.symmetric = value.as_str() == Some("symmetric");
+                    t.two = (value.as_str() == Some("two")).then(|| t.two.unwrap_or_else(|| t.distance.abs().max(1.0)));
+                }
+                "distance2" => t.two = value.as_f64().map(|d| d.abs().clamp(0.01, 1e6)).or(t.two),
                 "extent" => {
                     t.through_all = value.as_str() == Some("through_all");
                     // To Object waits for the face or plane to be clicked.
@@ -1602,6 +1636,13 @@ fn apply(ws: &mut Workspace, source: Source, key: &'static str, value: Value) {
             };
             if key == "start" {
                 params.insert("start_plane".into(), Value::Null);
+            }
+            // Two-Sided starts its other side as long as the first; the other Sides drop it.
+            if key == "sides" {
+                let all = ws.session.all_steps();
+                let first = all.get(i).and_then(|h| h.entries.first()).and_then(|e| e.params.get("distance")).and_then(Value::as_f64);
+                let d2 = (value.as_str() == Some("two")).then(|| json!(first.unwrap_or(1.0).abs().max(1.0)));
+                params.insert("distance2".into(), d2.unwrap_or(Value::Null));
             }
             // Periodic and Ruled lofts have no tangent ends, nor each other.
             let not_with: &[&str] = match key {
@@ -1825,6 +1866,7 @@ fn step_tool(ws: &mut Workspace) {
     let Some(mut t) = made else { return };
     t.distance = distance;
     t.symmetric = get("sides").and_then(Value::as_str) == Some("symmetric");
+    t.two = (get("sides").and_then(Value::as_str) == Some("two")).then(|| get("distance2").and_then(Value::as_f64)).flatten();
     t.start_offset = get("start_offset").and_then(Value::as_f64);
     t.step = Some((i, ws.session.undo_depth()));
     ws.predicted = false;

@@ -60,6 +60,8 @@ pub enum Icon {
     Extrude,
     /// Extrude's Symmetric side: a slab with arrows both ways.
     ExtrudeSymmetric,
+    /// Sides ▸ Two-Sided: a long arrow one way, a short one the other.
+    ExtrudeTwoSided,
     /// Section View's edit column (s16-021): a frame with a filled panel, and two bars.
     Section2D,
     SectionOnly,
@@ -838,6 +840,13 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             pen.fill(&[(4.0, 12.0), (12.0, 8.0), (20.0, 12.0), (12.0, 16.0)], light);
             arrow(&pen, (12.0, 10.5), (12.0, 2.0), light);
             arrow(&pen, (12.0, 13.5), (12.0, 22.0), light);
+        }
+        ExtrudeTwoSided => {
+            let (light, _) = two_tone(color);
+            pen.fill(&[(4.0, 13.0), (12.0, 9.0), (20.0, 13.0), (12.0, 17.0)], light);
+            arrow(&pen, (12.0, 11.5), (12.0, 2.0), light);
+            arrow(&pen, (12.0, 14.5), (12.0, 22.0), light);
+            pen.with(light).line(&[(16.5, 19.5), (20.5, 19.5)]);
         }
         Section2D => {
             let (light, _) = two_tone(color);

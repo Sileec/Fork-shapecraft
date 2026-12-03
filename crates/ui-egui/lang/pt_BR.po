@@ -947,7 +947,6 @@ msgstr "Centímetro"
 msgid "Central Angle"
 msgstr "Ângulo central"
 
-#: crates/ui-egui/src/workspace/measure.rs
 msgid "Central Distance"
 msgstr "Distância entre centros"
 
@@ -1963,6 +1962,10 @@ msgstr "Distância nº 2"
 msgid "Distance - 2 points"
 msgstr "Distância - 2 pontos"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Distance 2"
+msgstr "Distância 2"
+
 #: crates/ui-egui/src/workspace/badges.rs
 #: crates/ui-egui/src/workspace/mod.rs
 #: crates/ui-egui/src/workspace/panels/context_menu.rs
@@ -2418,6 +2421,10 @@ msgstr "Extensão"
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Extra Clearance"
 msgstr "Folga extra"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Extras:"
+msgstr "Extras:"
 
 #: crates/engine/src/history.rs
 #: crates/shapr/src/json_nodes.rs
@@ -3432,11 +3439,10 @@ msgstr "À esquerda desfaz, à direita refaz."
 
 #: crates/doc/src/expr.rs
 #: crates/engine/src/history.rs
-#: crates/ui-egui/src/workspace/panels/popups.rs
+#: crates/ui-egui/src/workspace/measure.rs
 msgid "Length"
 msgstr "Comprimento"
 
-#: crates/ui-egui/src/workspace/measure.rs
 msgid "Length - {}"
 msgstr "Comprimento - {}"
 
@@ -3683,7 +3689,6 @@ msgstr "Propriedades do material"
 msgid "Matte"
 msgstr "Fosco"
 
-#: crates/ui-egui/src/workspace/measure.rs
 msgid "Maximum Distance"
 msgstr "Distância máxima"
 
@@ -3799,8 +3804,6 @@ msgstr "Milímetro"
 msgid "Min-Max Distance"
 msgstr "Distância mín-máx"
 
-#: crates/ui-egui/src/workspace/measure.rs
-#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Minimum Distance"
 msgstr "Distância mínima"
 
@@ -3978,6 +3981,7 @@ msgstr "Nunca"
 msgid "New Body"
 msgstr "Novo corpo"
 
+#: crates/ui-egui/src/workspace/badges.rs
 msgid "New Body - Auto"
 msgstr "Novo corpo - Auto"
 
@@ -4549,7 +4553,6 @@ msgstr "Panorama"
 msgid "Parallel"
 msgstr "Paralelo"
 
-#: crates/ui-egui/src/workspace/measure.rs
 msgid "Parallel Distance"
 msgstr "Distância paralela"
 
@@ -6364,6 +6367,10 @@ msgstr "Backups do ShapeCraft"
 msgid "ShapeCraft Default"
 msgstr "Padrão do ShapeCraft"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "ShapeCraft Extras"
+msgstr "Extras do ShapeCraft"
+
 #: crates/ui-egui/src/menubar.rs
 msgid "ShapeCraft Help"
 msgstr "Ajuda do ShapeCraft"
@@ -7533,6 +7540,10 @@ msgstr "Tolerância (mm)"
 msgid "Tolerances"
 msgstr "Tolerâncias"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tool options beyond the .shapr format, like a Two-Sided extrude"
+msgstr "Opções de ferramentas além do formato .shapr, como uma extrusão de dois lados"
+
 #: crates/ui-egui/src/app.rs
 #: crates/ui-egui/src/settings.rs
 #: crates/ui-egui/src/workspace/prefs.rs
@@ -7710,6 +7721,11 @@ msgstr "Duas imagens para escolher."
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Two-Distance"
 msgstr "Duas distâncias"
+
+#: crates/ui-egui/src/workspace/badges.rs
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Two-Sided"
+msgstr "Dois lados"
 
 #: crates/kernel/src/lib.rs
 msgid "Two-distance chamfers"

@@ -272,6 +272,7 @@ impl Workspace {
         if self.draft_drags(pressed, released, pointer)
             || self.revolve_height_drags(pressed, released, pointer)
             || self.chamfer2_drags(pressed, released, pointer)
+            || self.two_side_drags(pressed, released, pointer)
             || self.fillet_slider_drags(pressed, released, pointer)
         {
             return;
@@ -518,6 +519,48 @@ impl Workspace {
             two.dragging = None;
             let t = t.clone();
             self.apply_fillet(&t);
+        }
+        true
+    }
+
+    /// Two-Sided's second arrow: on the profile's other side, pointing away from it (screen spot, the screen way it
+    /// points, pixels per mm).
+    pub(super) fn two_side_handle(&self) -> Option<(Pos2, egui::Vec2, f64)> {
+        let Tool::Extrude(t) = &self.tool else { return None };
+        let d2 = t.two?;
+        let way = -t.normal * if t.distance < 0.0 { -1.0 } else { 1.0 };
+        let base = t.origin + t.normal * t.start_offset.unwrap_or(0.0);
+        self.handle_frame(base + way * d2, way)
+    }
+
+    /// Dragging Two-Sided's second arrow sets how far the other side goes (tenths of a mm); let go, it's applied.
+    fn two_side_drags(&mut self, pressed: bool, released: bool, pointer: Option<Pos2>) -> bool {
+        let Some((s0, sdir, px_per_mm)) = self.two_side_handle() else { return false };
+        if pressed
+            && let Some(p) = pointer
+            && (p - s0).length() < 16.0
+            // Where they overlap (a short other side sits right under the main arrow) the nearer arrow takes it.
+            && self
+                .arrow_handle()
+                .and_then(|(base, dir, ..)| self.handle_frame(base, dir))
+                .is_none_or(|(main, ..)| (p - s0).length() < (p - main).length())
+            && let Tool::Extrude(t) = &mut self.tool
+            && let Some(d2) = t.two
+        {
+            t.two_dragging = Some((p, d2));
+            self.numeric = None;
+        }
+        let Tool::Extrude(t) = &mut self.tool else { return false };
+        let Some((p0, v0)) = t.two_dragging else { return false };
+        if let Some(p) = pointer {
+            t.two = Some((((v0 + (p - p0).dot(sdir) as f64 / px_per_mm.max(1e-9)) * 10.0).round() / 10.0).max(0.1));
+        }
+        if released {
+            t.two_dragging = None;
+            let t = t.clone();
+            if t.distance.abs() > 1e-9 {
+                self.apply_extrude(&t);
+            }
         }
         true
     }

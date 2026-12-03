@@ -947,7 +947,6 @@ msgstr "Centimeter"
 msgid "Central Angle"
 msgstr "Stredový uhol"
 
-#: crates/ui-egui/src/workspace/measure.rs
 msgid "Central Distance"
 msgstr "Stredová vzdialenosť"
 
@@ -1963,6 +1962,10 @@ msgstr "Vzdialenosť č. 2"
 msgid "Distance - 2 points"
 msgstr "Vzdialenosť – 2 body"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Distance 2"
+msgstr "Vzdialenosť 2"
+
 #: crates/ui-egui/src/workspace/badges.rs
 #: crates/ui-egui/src/workspace/mod.rs
 #: crates/ui-egui/src/workspace/panels/context_menu.rs
@@ -2418,6 +2421,10 @@ msgstr "Rozsah"
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Extra Clearance"
 msgstr "Extra vôľa"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Extras:"
+msgstr "Doplnky:"
 
 #: crates/engine/src/history.rs
 #: crates/shapr/src/json_nodes.rs
@@ -3432,11 +3439,10 @@ msgstr "Doľava späť, doprava znova."
 
 #: crates/doc/src/expr.rs
 #: crates/engine/src/history.rs
-#: crates/ui-egui/src/workspace/panels/popups.rs
+#: crates/ui-egui/src/workspace/measure.rs
 msgid "Length"
 msgstr "Dĺžka"
 
-#: crates/ui-egui/src/workspace/measure.rs
 msgid "Length - {}"
 msgstr "Dĺžka - {}"
 
@@ -3683,7 +3689,6 @@ msgstr "Vlastnosti materiálu"
 msgid "Matte"
 msgstr "Matný"
 
-#: crates/ui-egui/src/workspace/measure.rs
 msgid "Maximum Distance"
 msgstr "Maximálna vzdialenosť"
 
@@ -3799,8 +3804,6 @@ msgstr "Milimeter"
 msgid "Min-Max Distance"
 msgstr "Min./max. vzdialenosť"
 
-#: crates/ui-egui/src/workspace/measure.rs
-#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Minimum Distance"
 msgstr "Minimálna vzdialenosť"
 
@@ -3978,6 +3981,7 @@ msgstr "Nikdy"
 msgid "New Body"
 msgstr "Nové teleso"
 
+#: crates/ui-egui/src/workspace/badges.rs
 msgid "New Body - Auto"
 msgstr "Nové teleso – Auto"
 
@@ -4549,7 +4553,6 @@ msgstr "Panoráma"
 msgid "Parallel"
 msgstr "Rovnobežné"
 
-#: crates/ui-egui/src/workspace/measure.rs
 msgid "Parallel Distance"
 msgstr "Rovnobežná vzdialenosť"
 
@@ -6364,6 +6367,10 @@ msgstr "Zálohy ShapeCraft"
 msgid "ShapeCraft Default"
 msgstr "Predvolené ShapeCraft"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "ShapeCraft Extras"
+msgstr "Doplnky ShapeCraft"
+
 #: crates/ui-egui/src/menubar.rs
 msgid "ShapeCraft Help"
 msgstr "Pomocník ShapeCraft"
@@ -7533,6 +7540,10 @@ msgstr "Tolerancia (mm)"
 msgid "Tolerances"
 msgstr "Tolerancie"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tool options beyond the .shapr format, like a Two-Sided extrude"
+msgstr "Možnosti nástrojov nad rámec formátu .shapr, napríklad obojstranné vytiahnutie"
+
 #: crates/ui-egui/src/app.rs
 #: crates/ui-egui/src/settings.rs
 #: crates/ui-egui/src/workspace/prefs.rs
@@ -7710,6 +7721,11 @@ msgstr "Dva obrázky na výber."
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Two-Distance"
 msgstr "Dve vzdialenosti"
+
+#: crates/ui-egui/src/workspace/badges.rs
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Two-Sided"
+msgstr "Obojstranne"
 
 #: crates/kernel/src/lib.rs
 msgid "Two-distance chamfers"

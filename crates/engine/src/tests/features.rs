@@ -1535,3 +1535,17 @@ fn a_moved_history_step_keeps_what_it_uses() {
     s.execute("circle", &json!({"center": [-50, 0], "radius": 3})).unwrap();
     assert_eq!(s.doc.sketch(s.active_sketch.unwrap()).unwrap().name, "Sketch 03");
 }
+
+#[test]
+fn a_two_sided_extrude_goes_each_way_by_its_own_length() {
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("rectangle", &json!({"corner": [0, 0], "opposite": [10, 10]})).unwrap();
+    let k = s.active_sketch.unwrap();
+    s.execute("extrude", &json!({"sketch": k.0, "region": 0, "distance": 5, "sides": "two", "distance2": 3})).unwrap();
+    assert!((volume(&mut s) - 800.0).abs() < 1e-6, "{}", volume(&mut s));
+    let b = &s.doc.bodies[0];
+    let bb = s.kernel.bounds(&b.shape).unwrap();
+    assert!((bb.min.z + 3.0).abs() < 1e-6 && (bb.max.z - 5.0).abs() < 1e-6);
+    assert!(s.execute("extrude", &json!({"sketch": k.0, "region": 0, "distance": 5, "sides": "two"})).is_err());
+}

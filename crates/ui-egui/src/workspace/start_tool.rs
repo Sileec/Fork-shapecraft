@@ -81,6 +81,7 @@ impl Workspace {
             && let Tool::Extrude(t) = &mut self.tool
         {
             t.symmetric = !t.symmetric;
+            t.two = None;
             self.preview = None;
             self.cycled = Some((super::badges::Badge::Sides, self.now));
             return;

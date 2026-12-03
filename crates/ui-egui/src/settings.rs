@@ -13,6 +13,10 @@ pub struct Settings {
     /// Orbiting turns about the screen's own axes, past straight up and down (#99).
     #[serde(default)]
     pub free_orbit: bool,
+    /// Preferences ▸ ShapeCraft ▸ ShapeCraft Extras: tool options beyond what a .shapr file holds (a Two-Sided
+    /// extrude); ShapeCraft projects keep them, a .shapr export takes such a body as it is. Off = the reference's tools.
+    #[serde(default, alias = "visual_extras")]
+    pub extras: bool,
     /// Adding to the selection needs Shift held (otherwise every click adds).
     pub extend_needs_shift: bool,
     /// Preferences ▸ Theme: "System", "Light" or "Dark".
@@ -165,6 +169,7 @@ impl Default for Settings {
             nav_preset: "Blender".into(),
             reverse_scroll: true,
             free_orbit: false,
+            extras: false,
             extend_needs_shift: true,
             theme: "System".into(),
             start_with: "Recents".into(),

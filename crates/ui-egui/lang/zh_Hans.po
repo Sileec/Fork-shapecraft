@@ -947,7 +947,6 @@ msgstr "厘米"
 msgid "Central Angle"
 msgstr "圆心角"
 
-#: crates/ui-egui/src/workspace/measure.rs
 msgid "Central Distance"
 msgstr "中心距"
 
@@ -1963,6 +1962,10 @@ msgstr "距离 #2"
 msgid "Distance - 2 points"
 msgstr "距离 - 两点"
 
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Distance 2"
+msgstr "距离 2"
+
 #: crates/ui-egui/src/workspace/badges.rs
 #: crates/ui-egui/src/workspace/mod.rs
 #: crates/ui-egui/src/workspace/panels/context_menu.rs
@@ -2418,6 +2421,10 @@ msgstr "范围"
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Extra Clearance"
 msgstr "额外间隙"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Extras:"
+msgstr "扩展："
 
 #: crates/engine/src/history.rs
 #: crates/shapr/src/json_nodes.rs
@@ -3432,11 +3439,10 @@ msgstr "左边撤销，右边重做。"
 
 #: crates/doc/src/expr.rs
 #: crates/engine/src/history.rs
-#: crates/ui-egui/src/workspace/panels/popups.rs
+#: crates/ui-egui/src/workspace/measure.rs
 msgid "Length"
 msgstr "长度"
 
-#: crates/ui-egui/src/workspace/measure.rs
 msgid "Length - {}"
 msgstr "长度 - {}"
 
@@ -3683,7 +3689,6 @@ msgstr "材质属性"
 msgid "Matte"
 msgstr "哑光"
 
-#: crates/ui-egui/src/workspace/measure.rs
 msgid "Maximum Distance"
 msgstr "最大距离"
 
@@ -3799,8 +3804,6 @@ msgstr "毫米"
 msgid "Min-Max Distance"
 msgstr "最小-最大距离"
 
-#: crates/ui-egui/src/workspace/measure.rs
-#: crates/ui-egui/src/workspace/panels/popups.rs
 msgid "Minimum Distance"
 msgstr "最小距离"
 
@@ -3978,6 +3981,7 @@ msgstr "从不"
 msgid "New Body"
 msgstr "新建实体"
 
+#: crates/ui-egui/src/workspace/badges.rs
 msgid "New Body - Auto"
 msgstr "新实体 - 自动"
 
@@ -4549,7 +4553,6 @@ msgstr "全景图"
 msgid "Parallel"
 msgstr "平行"
 
-#: crates/ui-egui/src/workspace/measure.rs
 msgid "Parallel Distance"
 msgstr "平行距离"
 
@@ -6364,6 +6367,10 @@ msgstr "ShapeCraft 备份"
 msgid "ShapeCraft Default"
 msgstr "ShapeCraft 默认"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "ShapeCraft Extras"
+msgstr "ShapeCraft 扩展"
+
 #: crates/ui-egui/src/menubar.rs
 msgid "ShapeCraft Help"
 msgstr "ShapeCraft 帮助"
@@ -7533,6 +7540,10 @@ msgstr "公差（mm）"
 msgid "Tolerances"
 msgstr "公差"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tool options beyond the .shapr format, like a Two-Sided extrude"
+msgstr "超出 .shapr 格式的工具选项，例如双侧拉伸"
+
 #: crates/ui-egui/src/app.rs
 #: crates/ui-egui/src/settings.rs
 #: crates/ui-egui/src/workspace/prefs.rs
@@ -7710,6 +7721,11 @@ msgstr "两张图片供选择。"
 #: crates/ui-egui/src/workspace/step_card.rs
 msgid "Two-Distance"
 msgstr "两个距离"
+
+#: crates/ui-egui/src/workspace/badges.rs
+#: crates/ui-egui/src/workspace/step_card.rs
+msgid "Two-Sided"
+msgstr "双侧"
 
 #: crates/kernel/src/lib.rs
 msgid "Two-distance chamfers"

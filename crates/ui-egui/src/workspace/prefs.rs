@@ -594,6 +594,18 @@ fn shapecraft_tab(ui: &mut Ui, r: Rect, s: &mut Settings) {
     y += 24.0;
     sep(y);
     y += 24.0;
+    row_label(&p, col, y, "Extras:");
+    check(ui, pos2(col, y), "pref-extras", &mut s.extras, "ShapeCraft Extras");
+    p.text(
+        pos2(col, y + 18.0),
+        Align2::LEFT_CENTER,
+        crate::i18n::tr("Tool options beyond the .shapr format, like a Two-Sided extrude"),
+        theme::body(10.0),
+        Tokens::text_dim(),
+    );
+    y += 30.0;
+    sep(y);
+    y += 24.0;
     // The classic left-column ✓ / ✕ for those used to earlier versions of the reference.
     row_label(&p, col, y, "Done / Cancel Buttons:");
     popup(ui, pos2(col, y), 140.0, "pref-confirm", &mut s.confirm_buttons, &["Bottom of View", "Toolbar", "Both"]);

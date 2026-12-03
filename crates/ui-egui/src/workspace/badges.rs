@@ -61,7 +61,9 @@ const DISTANCE_TYPES: [(&str, Icon, shapecraft_doc::Along); 3] = [
     ("Horizontal", Icon::DistHorizontal, shapecraft_doc::Along::Horizontal),
     ("Vertical", Icon::DistVertical, shapecraft_doc::Along::Vertical),
 ];
-const SIDES: [(&str, Icon); 2] = [("One-Sided", Icon::Extrude), ("Symmetric", Icon::ExtrudeSymmetric)];
+/// The third, Two-Sided, is offered with ShapeCraft Extras on (or when a step already uses it).
+const SIDES: [(&str, Icon); 3] =
+    [("One-Sided", Icon::Extrude), ("Symmetric", Icon::ExtrudeSymmetric), ("Two-Sided", Icon::ExtrudeTwoSided)];
 
 /// Fill's continuities, in the menu's order.
 const CONTINUITIES: [&str; 3] = ["g0", "g1", "g2"];
@@ -204,7 +206,8 @@ impl Workspace {
             out.push((Badge::DistanceType, Face::Icon(DISTANCE_TYPES[i].1)));
         }
         if let Tool::Extrude(t) = &self.tool {
-            out.push((Badge::Sides, Face::Icon(SIDES[usize::from(t.symmetric)].1)));
+            let i = if t.two.is_some() { 2 } else { usize::from(t.symmetric) };
+            out.push((Badge::Sides, Face::Icon(SIDES[i].1)));
             if self.extrude_meets_body()
                 && let Some(i) = self.badge_current(Badge::Result)
             {
@@ -316,7 +319,7 @@ impl Workspace {
                 Some(RESULTS.iter().position(|r| r.1 == result).unwrap_or(auto))
             }
             Badge::Sides => match &self.tool {
-                Tool::Extrude(t) => Some(usize::from(t.symmetric)),
+                Tool::Extrude(t) => Some(if t.two.is_some() { 2 } else { usize::from(t.symmetric) }),
                 _ => None,
             },
             Badge::ScaleMode => match &self.tool {
@@ -504,7 +507,10 @@ impl Workspace {
                 };
             }
             (Badge::Orientation, Tool::CircularPattern(t)) => t.uniform = i == 0,
-            (Badge::Sides, Tool::Extrude(t)) => t.symmetric = i == 1,
+            (Badge::Sides, Tool::Extrude(t)) => {
+                t.symmetric = i == 1;
+                t.two = (i == 2).then(|| t.two.unwrap_or_else(|| t.distance.abs().max(1.0)));
+            }
             // Chain takes in every curve connected to the picked ones; Single goes back to what was picked. Remembered.
             (Badge::OffsetType, Tool::OffsetEdge(t)) => {
                 let (sketch, distance, picked) = (t.sketch, t.distance, t.picked.clone());
@@ -636,7 +642,11 @@ pub(super) fn menu(ws: &mut Workspace, ui: &mut Ui, b: Badge, at: Pos2) {
         ws.badge_menu = None;
         return;
     };
-    let (title, rows) = Workspace::badge_menu_rows(b);
+    let (title, mut rows) = Workspace::badge_menu_rows(b);
+    // Two-Sided only with ShapeCraft Extras on (or already chosen).
+    if b == Badge::Sides && !ws.settings.extras && current != 2 {
+        rows.truncate(2);
+    }
     let row_h = 22.0;
     let width = if rows.iter().any(|r| r.1.is_none()) { 150.0 } else { 128.0 };
     let rect = Rect::from_min_size(pos2(at.x + 8.0, at.y - 22.0), vec2(width, 26.0 + row_h * rows.len() as f32 + 6.0));

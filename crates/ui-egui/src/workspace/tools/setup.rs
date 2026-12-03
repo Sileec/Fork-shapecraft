@@ -107,6 +107,8 @@ impl ExtrudeTool {
             tris,
             outline,
             symmetric: false,
+            two: None,
+            two_dragging: None,
             through_all: false,
             through_len: None,
             step: None,
@@ -156,6 +158,8 @@ impl ExtrudeTool {
             tris,
             outline,
             symmetric: false,
+            two: None,
+            two_dragging: None,
             through_all: false,
             through_len: None,
             step: None,
@@ -181,6 +185,9 @@ impl ExtrudeTool {
         }
         if self.symmetric {
             v["sides"] = json!("symmetric");
+        } else if let Some(d2) = self.two {
+            v["sides"] = json!("two");
+            v["distance2"] = json!(d2);
         }
         if self.through_all {
             v["extent"] = json!("through_all");
@@ -203,6 +210,17 @@ impl ExtrudeTool {
 
     pub fn overlays(&self, out: &mut Vec<Overlay>) {
         self.overlays_in(out, Rgba::hex(0x1db3dc));
+    }
+
+    /// How far the solid reaches back, as a share of the depth drawn: Symmetric as far (-1), Two-Sided its own length
+    /// the other way, One-Sided not at all (0).
+    pub fn back_factor(&self) -> f64 {
+        let d = self.shown_distance();
+        match self.two {
+            _ if self.symmetric => -1.0,
+            Some(d2) if d.abs() > 1e-9 => -d2.abs() / d.abs(),
+            _ => 0.0,
+        }
     }
 
     /// The depth drawn: Through All's reach when that's on (#115), else the distance.
@@ -243,8 +261,10 @@ impl ExtrudeTool {
         let base = self.normal * self.start_offset.unwrap_or(0.0);
         let off = self.normal * self.shown_distance();
         if self.distance.abs() > 1e-9 {
-            let ends: &[f64] = if self.symmetric { &[1.0, -1.0] } else { &[1.0] };
-            let from = if self.symmetric { base - off } else { base };
+            let back = self.back_factor();
+            let ends: &[f64] = &[1.0, back];
+            let ends = if back == 0.0 { &ends[..1] } else { ends };
+            let from = base + off * back;
             let corners = self.outline_corners();
             for side in ends {
                 let end = base + off * *side;
@@ -292,14 +312,16 @@ impl ExtrudeTool {
         }
         let off = self.normal * self.shown_distance();
         let red = Rgba::hex(0xe8506e);
-        let ends: &[f64] = if self.symmetric { &[1.0, -1.0] } else { &[1.0] };
+        let back = self.back_factor();
+        let ends: &[f64] = &[1.0, back];
+        let ends = if back == 0.0 { &ends[..1] } else { ends };
         for side in ends {
             let end = base + off * *side;
             for (a, b) in &self.outline {
                 out.push(Overlay::Line { a: *a + end, b: *b + end, color: Rgba::hex(0x2a2224).with_alpha(200), width: 1.0 });
             }
         }
-        let (from, top) = if self.symmetric { (base - off, base + off) } else { (base, base + off) };
+        let (from, top) = (base + off * back, base + off);
         let walls = self.outline.iter().flat_map(|(a, b)| [[*a + from, *b + from, *b + top], [*a + from, *b + top, *a + top]]).collect();
         out.push(Overlay::Fill { tris: walls, color: red.with_alpha(40) });
         let caps = ends.iter().flat_map(|side| {

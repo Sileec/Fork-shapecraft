@@ -69,6 +69,8 @@ fn extrude_target(s: &Session, p: &Params) -> Result<ExtrudeTarget> {
 /// The Extrude card's choices (observed s16-005..011): Sides, Extent, Start offset and Result.
 struct ExtrudeOptions {
     symmetric: bool,
+    /// Sides ▸ Two-Sided (ShapeCraft Extras): the other side's length (away from the first) and draft, in degrees.
+    two: Option<(f64, f64)>,
     through_all: bool,
     /// Extent ▸ To Object: up to the face, plane or body in "to".
     to_object: bool,
@@ -78,10 +80,24 @@ struct ExtrudeOptions {
 }
 
 fn extrude_options(p: &Params) -> Result<ExtrudeOptions> {
-    let symmetric = match p.opt_str("sides").unwrap_or("one") {
-        "one" | "one_sided" => false,
+    let sides = p.opt_str("sides").unwrap_or("one");
+    let symmetric = match sides {
+        "one" | "one_sided" | "two" => false,
         "symmetric" => true,
-        other => return Err(EngineError::BadParams(format!("sides is \"one\" or \"symmetric\", not {other:?}"))),
+        other => return Err(EngineError::BadParams(format!("sides is \"one\", \"symmetric\" or \"two\", not {other:?}"))),
+    };
+    let two = if sides == "two" {
+        let d2 = p.f64("distance2")?;
+        let draft2 = p.f64_or("draft2", 0.0)?;
+        if !d2.is_finite() || d2 <= 0.0 || d2 > 1e6 {
+            return Err(EngineError::BadParams("distance2 must be a length above zero".into()));
+        }
+        if !draft2.is_finite() || draft2.abs() >= 85.0 {
+            return Err(EngineError::BadParams("draft2 must be between -85 and 85 degrees".into()));
+        }
+        Some((d2, draft2))
+    } else {
+        None
     };
     let (through_all, to_object) = match p.opt_str("extent").unwrap_or("distance") {
         "distance" => (false, false),
@@ -97,7 +113,7 @@ fn extrude_options(p: &Params) -> Result<ExtrudeOptions> {
     if !matches!(result, "auto" | "new" | "union" | "subtract" | "intersect") {
         return Err(EngineError::BadParams(format!("result is auto, new, union, subtract or intersect, not {result:?}")));
     }
-    Ok(ExtrudeOptions { symmetric, through_all, to_object, start_offset, result: result.to_string() })
+    Ok(ExtrudeOptions { symmetric, two, through_all, to_object, start_offset, result: result.to_string() })
 }
 
 /// A flat face or construction plane named by `{"body", "face"}` or `{"plane"}`: a point on it and its normal.
@@ -490,6 +506,7 @@ pub(super) fn extrude(s: &mut Session, p: &Params) -> Result<Value> {
                 .ok_or_else(|| EngineError::NotAvailable("only flat faces can be extruded yet".into()))?;
             let plain = draft == 0.0
                 && !opts.symmetric
+                && opts.two.is_none()
                 && !opts.through_all
                 && !opts.to_object
                 && opts.start_offset == 0.0
@@ -583,6 +600,17 @@ pub(super) fn extrude(s: &mut Session, p: &Params) -> Result<Value> {
             return Err(EngineError::NotAvailable("a symmetric extrude needs a flat face parallel to the profile".into()));
         }
         _ => cut_back(s, &until, &faces, dir, extrude_block(s, &faces, dir, draft, false)?)?,
+    };
+    // Two-Sided: the other side goes the opposite way by its own length, with its own draft, as one solid.
+    let block = match opts.two {
+        Some((d2, draft2)) => {
+            let back = plane_normal * (-d2 * length.signum());
+            let draft2 = draft2.to_radians();
+            let draft2 = if sketch.is_none() && length > 0.0 { -draft2 } else { draft2 };
+            let other = extrude_block(s, &faces, back, draft2, false)?;
+            s.kernel.boolean(BoolOp::Union, &block, &other)?
+        }
+        None => block,
     };
     let op = match opts.result.as_str() {
         "new" => None,

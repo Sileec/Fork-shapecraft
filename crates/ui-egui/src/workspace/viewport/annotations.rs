@@ -873,6 +873,13 @@ impl Workspace {
             let field_reach = 30.0 + sdir.x.abs() * 107.0 + sdir.y.abs() * 20.0;
             let mut field_at = s0 + sdir * field_reach;
             double_arrow(&painter, s0, sdir, 14.0, blue, theme::c(0x5a5d66));
+            // Two-Sided: the other side's arrow, with its length past it.
+            if let (Some((s2, dir2, _)), Some(d2)) = (self.two_side_handle(), t.two) {
+                let hot = t.two_dragging.is_some() || self.cursor.is_some_and(|c| (c - s2).length() < 16.0);
+                double_arrow(&painter, s2, dir2, 14.0, if hot { blue } else { Tokens::sketch_blue() }, theme::c(0x5a5d66));
+                let text = format_length(d2, units);
+                axis_pill(&painter, s2 + dir2 * (30.0 + super::paint::pill_half(&text)), dir2, &text, false);
+            }
             if let Some(b0) = self.to_screen(t.origin) {
                 let len = (s0 - b0).length();
                 // 26.220 (s129-ext1): a thin white line from the profile to the handle, with a white tip at each end

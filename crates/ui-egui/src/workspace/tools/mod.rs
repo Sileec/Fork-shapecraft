@@ -1391,6 +1391,9 @@ pub struct ExtrudeTool {
     pub outline: Vec<(DVec3, DVec3)>,
     /// The Extrude card's settings (s16-005): Sides ▸ Symmetric, Extent ▸ Through All, Start ▸ Offset, Result.
     pub symmetric: bool,
+    /// Sides ▸ Two-Sided (ShapeCraft Extras): how far the other side goes (the opposite way), and its arrow's drag.
+    pub two: Option<f64>,
+    pub two_dragging: Option<(egui::Pos2, f64)>,
     pub through_all: bool,
     /// How far Through All reaches (to the far side of everything shown), for drawing it; worked out when applied.
     pub through_len: Option<f64>,
