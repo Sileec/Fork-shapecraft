@@ -1685,10 +1685,14 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             pen.line(&m(&[(12.6, 15.8), (10.6, 15.8)]));
         }
         Folder => pen.closed(&[(3.0, 7.0), (9.0, 7.0), (11.0, 9.0), (21.0, 9.0), (21.0, 19.0), (3.0, 19.0)]),
+        // Items and History footers: a rounded folder outline, its tab on the top left, a plus
+        // inside; it fills a little more than the usual icon square.
         NewFolder => {
-            pen.closed(&[(3.0, 7.0), (9.0, 7.0), (11.0, 9.0), (21.0, 9.0), (21.0, 19.0), (3.0, 19.0)]);
-            pen.line(&[(12.0, 11.5), (12.0, 16.5)]);
-            pen.line(&[(9.5, 14.0), (14.5, 14.0)]);
+            let body = Rect::from_min_max(pen.at(-1.0, 7.0), pen.at(25.0, 22.5));
+            painter.rect_stroke(body, 3.0 * pen.s, pen.stroke, egui::StrokeKind::Middle);
+            pen.line(&[(0.0, 7.5), (0.0, 4.5), (1.5, 3.0), (7.5, 3.0), (10.0, 5.5), (10.0, 7.0)]);
+            pen.line(&[(12.0, 10.5), (12.0, 19.0)]);
+            pen.line(&[(7.75, 14.75), (16.25, 14.75)]);
         }
         Plus => {
             pen.line(&[(12.0, 5.0), (12.0, 19.0)]);

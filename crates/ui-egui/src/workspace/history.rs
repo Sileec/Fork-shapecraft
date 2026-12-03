@@ -472,6 +472,20 @@ fn extrude_result(step: &HistoryStep) -> &'static str {
 pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     super::panels::panel(ui, r, ws.glass());
     let p = ui.painter().clone();
+    // The footer (as the Items one): a rule 42 above the foot and a New Group button. It groups
+    // the steps ⌘/⇧-clicked; with none, it says how (ours keeps no empty groups).
+    p.line_segment([pos2(r.left(), r.bottom() - 41.5), pos2(r.right(), r.bottom() - 41.5)], Stroke::new(1.0, Tokens::divider()));
+    let new_group = Rect::from_center_size(pos2(r.left() + 20.0, r.bottom() - 20.5), vec2(20.0, 20.0));
+    if super::panels::icon_button(ui, new_group, Icon::NewFolder, "history-new-group") {
+        if ws.history.picked.is_empty() {
+            ws.toast(crate::i18n::tr("⌘-click History steps to pick them, then group them here"));
+        } else {
+            let steps: Vec<usize> = ws.history.picked.iter().copied().collect();
+            let _ = ws.run("group_steps", json!({ "steps": steps }));
+            ws.history.picked.clear();
+        }
+    }
+    let r = Rect::from_min_max(r.min, pos2(r.right(), r.bottom() - 42.0));
     // One panel colour, no header band; the title 10 pt in.
     let title = p.text(
         pos2(r.left() + 10.0, r.top() + 18.5),

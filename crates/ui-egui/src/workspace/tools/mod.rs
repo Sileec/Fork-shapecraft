@@ -1713,8 +1713,9 @@ impl Tool {
             Tool::Extrude(_) => {
                 ("Extrude - One-Sided (E)", "Pick a sketch profile or a flat face, then pull it out to the depth you want.")
             }
-            Tool::Fillet(t) if t.chamfer => ("Chamfer/Fillet (F)", "Pick edges or faces to cut them back at an angle."),
-            Tool::Fillet(_) => ("Chamfer/Fillet (F)", "Pick edges or faces to round them off."),
+            // Chamfer picked from the column, else the Fillet an edge predicts.
+            Tool::Fillet(t) if t.chamfer => ("Chamfer/Fillet (F)", "Select edges or faces to create angled bevels."),
+            Tool::Fillet(_) => ("Chamfer/Fillet (F)", "Select edges to fillet or chamfer"),
             Tool::Shell(_) => {
                 ("Shell (H)", "Pick the faces to take away and hollow the body out; pull the arrow or type the wall thickness.")
             }

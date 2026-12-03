@@ -433,15 +433,26 @@ pub fn pull_down(
     rows: &[(&str, Option<crate::icons::Icon>, bool)],
 ) -> (Option<usize>, Rect) {
     const ROW: f32 = 24.0;
+    // An empty label is a divider between groups (a thin rule).
+    const RULE: f32 = 9.0;
     let checks = rows.iter().any(|r| r.2);
     let mut clicked = None;
+    let height: f32 = rows.iter().map(|r| if r.0.is_empty() { RULE } else { ROW }).sum();
     let shown = egui::Area::new(ui.scope_id().with(id)).fixed_pos(top_left).order(egui::Order::Foreground).show(ui.ctx(), |ui| {
-        let (rect, _) = ui.allocate_exact_size(vec2(width, ROW * rows.len() as f32 + 10.0), Sense::hover());
+        let (rect, _) = ui.allocate_exact_size(vec2(width, height + 10.0), Sense::hover());
         let p = ui.painter();
         p.rect_filled(rect, radius(8), Tokens::banner());
         p.rect_stroke(rect, radius(8), Stroke::new(1.0, Tokens::chip_border()), StrokeKind::Inside);
+        let mut y = rect.top() + 5.0;
         for (i, (label, icon, checked)) in rows.iter().enumerate() {
-            let row = Rect::from_min_size(rect.min + vec2(5.0, 5.0 + ROW * i as f32), vec2(width - 10.0, ROW));
+            if label.is_empty() {
+                let ry = (y + RULE / 2.0).round() + 0.5;
+                p.line_segment([pos2(rect.left() + 12.0, ry), pos2(rect.right() - 12.0, ry)], Stroke::new(1.0, Tokens::divider()));
+                y += RULE;
+                continue;
+            }
+            let row = Rect::from_min_size(pos2(rect.left() + 5.0, y), vec2(width - 10.0, ROW));
+            y += ROW;
             let resp = ui.interact(row, ui.scope_id().with((id, i)), Sense::click());
             let hot = resp.hovered();
             if hot {

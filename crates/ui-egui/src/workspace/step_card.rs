@@ -1097,9 +1097,12 @@ pub(super) fn show(ws: &mut Workspace, ui: &mut Ui) {
                         _ => "",
                     };
                     p.text(pos2(lx, cy), Align2::LEFT_CENTER, tr(label), theme::body(13.0), Tokens::text());
-                    let pill = Rect::from_min_max(pos2(rx - 108.0, cy - 10.0), pos2(rx, cy + 10.0));
+                    // As wide as its text ("Auto" short, "G1 - Tangent" long), the text 8 in from the left.
+                    let text_w = p.layout_no_wrap(tr(value).to_string(), theme::body(12.0), Tokens::text_strong()).size().x;
+                    let w = (text_w + 54.0).clamp(60.0, 170.0);
+                    let pill = Rect::from_min_max(pos2(rx - w, cy - 10.0), pos2(rx, cy + 10.0));
                     p.rect_filled(pill, radius(5), pill_grey());
-                    p.text(pos2(pill.center().x - 7.0, cy), Align2::CENTER_CENTER, tr(value), theme::body(12.0), Tokens::text_strong());
+                    p.text(pos2(pill.left() + 8.0, cy), Align2::LEFT_CENTER, tr(value), theme::body(12.0), Tokens::text_strong());
                     let knob = Rect::from_center_size(pos2(pill.right() - 9.5, cy), vec2(14.0, 15.0));
                     p.rect_filled(knob, radius(4), Tokens::accent());
                     icons::paint(

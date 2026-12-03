@@ -29,7 +29,7 @@ mod variables;
 pub(super) use self::search_field as sidebar_search;
 pub(super) use command_search::run_command_id;
 pub(crate) use command_search::select_all;
-pub(super) use items::{items_sidebar, picked_folder};
+pub(super) use items::{icon_button, items_sidebar, picked_folder};
 pub(super) use popups::popups;
 pub(super) use titlebar::{titlebar, touch_title, viewer_welcome};
 

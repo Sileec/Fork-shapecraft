@@ -15,7 +15,7 @@ use crate::theme::{self, Tokens, radius};
 use crate::workspace::Workspace;
 use crate::workspace::tools::Tool;
 
-fn icon_button(ui: &mut Ui, r: Rect, icon: Icon, id: &str) -> bool {
+pub(in crate::workspace) fn icon_button(ui: &mut Ui, r: Rect, icon: Icon, id: &str) -> bool {
     let resp = ui.interact(r, ui.scope_id().with(id), Sense::click());
     let lit = crate::motion::lit(ui.ctx(), resp.id, resp.hovered());
     let from = crate::motion::press_begin(ui);
@@ -74,8 +74,9 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
         p.line_segment([pos2(r.left() + 1.0, r.top() + 66.5), pos2(r.right() - 1.0, r.top() + 66.5)], Stroke::new(1.0, Tokens::divider()));
     }
 
-    let footer_y = r.bottom() - 30.0;
-    p.line_segment([pos2(r.left(), footer_y - 26.0 + 0.5), pos2(r.right(), footer_y - 26.0 + 0.5)], Stroke::new(1.0, Tokens::divider()));
+    // The footer's icons sit 20.5 above the panel's foot, its rule 42 above it.
+    let footer_y = r.bottom() - 20.5;
+    p.line_segment([pos2(r.left(), footer_y - 21.5 + 0.5), pos2(r.right(), footer_y - 21.5 + 0.5)], Stroke::new(1.0, Tokens::divider()));
     if crate::tablet::touch_ui() {
         // On a touch screen (as on iPad): New Folder sits in the header, and the footer acts on the selection.
         // iPad: the panel is outlined in blue while it holds the selection; New Folder is a blue icon.
@@ -183,7 +184,7 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
     // The list scrolls with the wheel when it overflows; the wheel over it never reaches the camera (the
     // viewport only reads the wheel while it is hovered). The deltas go straight from the events: the rows
     // follow the wheel at once, with no smoothing tail piling them up at the edges.
-    let view = Rect::from_min_max(pos2(r.left(), rows_top), pos2(r.right(), footer_y - 26.0));
+    let view = Rect::from_min_max(pos2(r.left(), rows_top), pos2(r.right(), footer_y - 21.5));
     let max_scroll = (rows.len() as f32 * row_h - view.height()).max(0.0);
     let mut wheel_y = 0.0_f32;
     ui.input(|i| {
@@ -530,7 +531,7 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
     }
     // A click on the empty space under the rows deselects, like a click on nothing in the view.
     let y_end = rows_top + n_rows as f32 * row_h - ws.items_scroll;
-    let empty = Rect::from_min_max(pos2(r.left() + 4.0, y_end.min(footer_y - 26.0)), pos2(r.right() - 4.0, footer_y - 26.0));
+    let empty = Rect::from_min_max(pos2(r.left() + 4.0, y_end.min(footer_y - 21.5)), pos2(r.right() - 4.0, footer_y - 21.5));
     if empty.height() > 0.0 && ws.items_dragging.is_none() {
         let resp = ui.interact(empty, ui.scope_id().with("items-empty"), Sense::click());
         if resp.clicked() {
@@ -610,6 +611,19 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
 }
 
 /// The Items sidebar's filter choices, as observed.
+/// The Items footer's ⋯ menu, in groups ("" = a divider).
+const ITEMS_MORE: &[&str] = &[
+    "New Folder",
+    "",
+    "Show Hidden Bodies",
+    "Invert Body Visibility",
+    "Show Hidden Sketches",
+    "Invert Sketch Visibility",
+    "",
+    "Collapse All Folders",
+    "Expand All Folders",
+];
+
 const ITEM_FILTERS: &[(&str, Icon)] = &[
     ("All Items", Icon::AllItems),
     ("Bodies", Icon::Body),
@@ -630,17 +644,15 @@ fn items_menus(ws: &mut Workspace, ui: &mut Ui, filter: Rect, filter_clicked: bo
         Some("filter") => {
             let rows: Vec<(&str, Option<Icon>, bool)> =
                 ITEM_FILTERS.iter().enumerate().map(|(i, (l, icon))| (*l, Some(*icon), i == ws.items_filter)).collect();
-            let w = filter.width().max(170.0);
-            let x = if filter.width() >= w { filter.left() } else { filter.right() - w };
-            crate::workspace::popover::pull_down(ui, "items-filter-menu", pos2(x, filter.bottom() + 1.0), w, &rows)
+            // It opens rightward from the button, out over the view.
+            crate::workspace::popover::pull_down(ui, "items-filter-menu", pos2(filter.left() - 4.0, filter.bottom() + 2.0), 160.0, &rows)
         }
-        Some("more") => crate::workspace::popover::pull_down(
-            ui,
-            "items-more-menu",
-            pos2(more.left() - 4.0, more.center().y - 20.0),
-            160.0,
-            &[("Show Hidden Bodies", None, false), ("Invert Body Visibility", None, false)],
-        ),
+        // Three groups, opening upward from the button, out over the view.
+        Some("more") => {
+            let h = ITEMS_MORE.iter().map(|l| if l.is_empty() { 9.0 } else { 24.0 }).sum::<f32>() + 10.0;
+            let rows: Vec<(&str, Option<Icon>, bool)> = ITEMS_MORE.iter().map(|l| (*l, None, false)).collect();
+            crate::workspace::popover::pull_down(ui, "items-more-menu", pos2(more.left() - 6.0, more.top() - h - 4.0), 172.0, &rows)
+        }
         _ => return,
     };
     let outside = ui.input(|i| {
@@ -651,12 +663,23 @@ fn items_menus(ws: &mut Workspace, ui: &mut Ui, filter: Rect, filter_clicked: bo
             ws.items_filter = i;
             ws.items_menu = None;
         }
-        (Some("more"), Some(0)) => {
-            ws.show_hidden_bodies();
-            ws.items_menu = None;
-        }
-        (Some("more"), Some(_)) => {
-            ws.invert_body_visibility();
+        (Some("more"), Some(i)) => {
+            match ITEMS_MORE.get(i).copied().unwrap_or("") {
+                "New Folder" => {
+                    let parent = picked_folder(ws);
+                    let _ = ws.run("new_folder", json!({ "parent": parent.map(|f| f.0) }));
+                }
+                "Show Hidden Bodies" => ws.show_hidden_bodies(),
+                "Invert Body Visibility" => ws.invert_body_visibility(),
+                "Show Hidden Sketches" => ws.show_hidden_sketches(),
+                "Invert Sketch Visibility" => ws.invert_sketch_visibility(),
+                "Collapse All Folders" => ws.items_expanded.clear(),
+                "Expand All Folders" => {
+                    let all: Vec<_> = ws.session.doc.folders.iter().map(|f| f.id).collect();
+                    ws.items_expanded.extend(all);
+                }
+                _ => return,
+            }
             ws.items_menu = None;
         }
         _ if outside => ws.items_menu = None,
