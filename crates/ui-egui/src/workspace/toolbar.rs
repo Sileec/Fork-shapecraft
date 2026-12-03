@@ -207,6 +207,8 @@ pub enum Category {
     Geometries,
     Transform,
     Tools,
+    /// Tools ▸ Primitives: Box, Sphere, Cone, Cylinder (a cascade of its own).
+    Primitives,
     /// The tools a short window cut from the contextual set (`Workspace::overflow`).
     Overflow,
 }
@@ -233,6 +235,7 @@ pub fn variant_icon(label: &str, i: usize) -> Option<Icon> {
         "Offset Edge" => &[Icon::OffsetEdge, Icon::OffsetChain],
         "Scale" => &[Icon::Scale, Icon::Scale],
         "Measure mode" => &[Icon::Measure, Icon::MDistance, Icon::MAngle],
+        "Primitives" => &[Icon::Body, Icon::PrimSphere, Icon::PrimCone, Icon::PrimCylinder],
         _ => &[],
     };
     icons.get(i).copied()
@@ -267,7 +270,7 @@ use Action::{Command, Flyout, Soon, Tool, Ui as U};
 /// 26.200: one "Project ⇧⌘\\" button (its sub-label the workspace you're in) opening the workspace drawer (s11-110).
 /// A tool's button as the toolsets have it (the first set listing it).
 pub fn def_for(kind: ToolKind) -> Option<ToolDef> {
-    [FACE, BODY, EDGE, REGION, SKETCHING, FACES, CURVED_FACE, EDGES, MIXED, PLANE, SKETCH_TAIL, TOOLS]
+    [FACE, BODY, EDGE, REGION, SKETCHING, FACES, CURVED_FACE, EDGES, MIXED, PLANE, SKETCH_TAIL, TOOLS, PRIMITIVES]
         .iter()
         .flat_map(|set| set.iter())
         .find(|d| d.action == Action::Tool(kind))
@@ -755,7 +758,15 @@ const TOOLS: &[ToolDef] = &[
     t(Icon::ProjectEdge, "Project as Edge", "", Tool(ToolKind::ProjectEdge)),
     t(Icon::WrapEmboss, "Wrap & Emboss", "", Tool(ToolKind::WrapEmboss)),
     t(Icon::Thread, "Thread", "", Tool(ToolKind::Thread)),
-    tv(Icon::Body, "Primitives", "Box", "", Tool(ToolKind::Primitive)),
+    ToolDef { flyout: true, ..t(Icon::Body, "Primitives", "", Flyout(Category::Primitives)) },
+];
+
+/// Tools ▸ Primitives' cascade.
+const PRIMITIVES: &[ToolDef] = &[
+    t(Icon::Body, "Box", "", Tool(ToolKind::Primitive)),
+    t(Icon::PrimSphere, "Sphere", "", Tool(ToolKind::Primitive)),
+    t(Icon::PrimCone, "Cone", "", Tool(ToolKind::Primitive)),
+    t(Icon::PrimCylinder, "Cylinder", "", Tool(ToolKind::Primitive)),
 ];
 
 pub fn flyout(cat: Category) -> &'static [ToolDef] {
@@ -769,6 +780,7 @@ pub fn flyout(cat: Category) -> &'static [ToolDef] {
         Category::Geometries => GEOMETRIES,
         Category::Transform => TRANSFORM,
         Category::Tools => TOOLS,
+        Category::Primitives => PRIMITIVES,
         Category::Overflow => &[],
     }
 }
@@ -776,7 +788,7 @@ pub fn flyout(cat: Category) -> &'static [ToolDef] {
 /// The toolbar entry with this label (tools, flyout items, the column's buttons), for custom keys of things that
 /// aren't registry commands.
 pub fn def_for_label(label: &str) -> Option<ToolDef> {
-    let sets: [&[ToolDef]; 22] = [
+    let sets: [&[ToolDef]; 23] = [
         SKETCHING,
         SKETCH_TAIL,
         REGION,
@@ -794,6 +806,7 @@ pub fn def_for_label(label: &str) -> Option<ToolDef> {
         AXES_SET,
         TRANSFORM,
         TOOLS,
+        PRIMITIVES,
         IDLE,
         TOP,
         DRAWINGS,
@@ -808,7 +821,8 @@ pub fn def_for_label(label: &str) -> Option<ToolDef> {
 
 /// The toolbar icon of a command's label, for the command search's rows.
 pub fn icon_for_label(label: &str) -> Option<Icon> {
-    let sets: [&[ToolDef]; 13] = [SKETCHING, SKETCH_TAIL, REGION, FACE, EDGE, BODY, PLANE, INSERT, CONSTRUCT, TRANSFORM, TOOLS, IDLE, TOP];
+    let sets: [&[ToolDef]; 14] =
+        [SKETCHING, SKETCH_TAIL, REGION, FACE, EDGE, BODY, PLANE, INSERT, CONSTRUCT, TRANSFORM, TOOLS, PRIMITIVES, IDLE, TOP];
     let base = label.split(" - ").next().unwrap_or(label);
     sets.iter().flat_map(|s| s.iter()).find(|d| d.label == label || d.label == base).map(|d| d.icon)
 }

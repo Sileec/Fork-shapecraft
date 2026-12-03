@@ -123,11 +123,11 @@ impl Workspace {
                 }
             }
             Tool::Primitive(mut t) => {
-                // A typed value is the height (a sphere's diameter); Return with nothing new finishes it.
-                match typed {
-                    Some(v) if t.kind == 1 => t.diameter = v.abs().max(0.01),
-                    Some(v) if v.abs() > 1e-9 => t.height = v,
-                    _ => {}
+                // A typed value goes to the size whose arrow was last pulled or clicked (at first a box's length, the
+                // others' diameter); Return with nothing new finishes it.
+                if let Some(v) = typed {
+                    let size = t.active;
+                    t.set_size(size, v);
                 }
                 t.dragging = None;
                 let Some((id, params)) = t.request() else { return };

@@ -87,6 +87,10 @@ pub enum Icon {
     Sweep,
     WrapEmboss,
     Thread,
+    /// Tools ▸ Primitives ▸ Sphere, Cone, Cylinder: the solid with a dark dot where it's placed.
+    PrimSphere,
+    PrimCone,
+    PrimCylinder,
     ThreadFull,
     ThreadCustom,
     Visualize,
@@ -1154,6 +1158,28 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
                     .collect();
                 painter.add(Shape::line(pts, Stroke::new(1.1 * pen.s, gap())));
             }
+        }
+        // A white ball, lit from the top left, a dark dot at its middle.
+        PrimSphere => {
+            let (light, grey) = two_tone(color);
+            painter.circle_filled(pen.at(12.0, 12.0), 8.0 * pen.s, grey);
+            painter.circle_filled(pen.at(11.0, 11.0), 6.8 * pen.s, light);
+            painter.circle_filled(pen.at(12.0, 12.0), 1.9 * pen.s, gap());
+        }
+        // A white cone on its base, a dark dot at the base's middle.
+        PrimCone => {
+            let (light, grey) = two_tone(color);
+            painter.add(Shape::ellipse_filled(pen.at(12.0, 18.0), vec2(6.5, 2.4) * pen.s, grey));
+            pen.fill(&[(12.0, 3.5), (18.5, 18.0), (5.5, 18.0)], light);
+            painter.circle_filled(pen.at(12.0, 17.0), 1.9 * pen.s, gap());
+        }
+        // A white cylinder, its top lit, a dark dot on its side near the base.
+        PrimCylinder => {
+            let (light, grey) = two_tone(color);
+            painter.add(Shape::ellipse_filled(pen.at(12.0, 18.0), vec2(6.5, 2.4) * pen.s, light));
+            pen.fill(&[(5.5, 6.0), (18.5, 6.0), (18.5, 18.0), (5.5, 18.0)], light);
+            painter.add(Shape::ellipse_filled(pen.at(12.0, 6.0), vec2(6.5, 2.4) * pen.s, grey));
+            painter.circle_filled(pen.at(12.0, 15.5), 1.9 * pen.s, gap());
         }
         // Extent ▸ Full Length / Custom Length: a rod outline grooved all along, or on its lower half with a
         // height mark (ours).

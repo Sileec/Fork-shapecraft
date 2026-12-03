@@ -188,6 +188,18 @@ impl Workspace {
                 }
                 None
             }
+            // A primitive's arrow becomes the size typed numbers go to, its value in the box.
+            Tool::Primitive(_) => {
+                let Some(h) = self.primitive_hit(c) else { return false };
+                let mut shown = None;
+                if let Tool::Primitive(t) = &mut self.tool {
+                    t.active = h.size;
+                    t.end = h.end;
+                    shown = Some(format!("{}", t.size(h.size)));
+                }
+                self.numeric = None;
+                shown
+            }
             _ => {
                 if !self.single_arrow_hit(c) {
                     return false;

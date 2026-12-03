@@ -122,7 +122,8 @@ pub(super) fn primitive(s: &mut Session, p: &Params) -> Result<Value> {
             combine(s, op, &targets, &shape)?
         }
     };
-    s.selection = vec![shapecraft_doc::Pick::Body { body: id }];
+    // Nothing is left picked: the new body shows plain grey while its sizes change.
+    s.selection.clear();
     Ok(
         json!({ "body": id.0, "result": match op { None => "new", Some(BoolOp::Union) => "union", Some(BoolOp::Subtract) => "subtract", Some(_) => "intersect" } }),
     )

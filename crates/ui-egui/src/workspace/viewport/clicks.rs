@@ -724,8 +724,6 @@ impl Workspace {
                     {
                         t.applied = Some(params);
                         self.tool = Tool::Primitive(t);
-                        // Its card comes up with the sizes.
-                        self.options_menu = Some(self.viewport_rect.left_top());
                     }
                 }
             }

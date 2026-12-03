@@ -649,7 +649,17 @@ impl Workspace {
             Tool::Fillet(t) if self.options_menu.is_some() && !t.chamfer => Some(ToolKind::Fillet),
             _ => None,
         };
-        if let Some(d) = running.and_then(toolbar::def_for)
+        // A running primitive's button is its shape, named and drawn ("Box", "Cylinder"…).
+        let running_def = running.and_then(toolbar::def_for).map(|mut d| {
+            if let Tool::Primitive(t) = &self.tool {
+                d.label = t.name();
+                d.sub = None;
+                d.flyout = false;
+                d.icon = toolbar::variant_icon("Primitives", t.kind).unwrap_or(d.icon);
+            }
+            d
+        });
+        if let Some(d) = running_def
             && !tools.iter().chain(&tail).any(|t| t.action == d.action)
             && !matches!(self.tool, Tool::Await { .. } if tail.iter().any(|t| t.action == d.action))
             && !tail_groups.iter().flatten().any(|t| t.action == d.action)

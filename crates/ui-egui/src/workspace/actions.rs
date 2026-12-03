@@ -20,6 +20,12 @@ impl Workspace {
     pub fn act(&mut self, action: Action, label: &str) {
         self.flyout = None;
         self.flyout_sub = None;
+        // Tools ▸ Primitives ▸ Box / Sphere / Cone / Cylinder: the shape picked is the one the tool makes.
+        if action == Action::Tool(super::toolbar::ToolKind::Primitive)
+            && let Some(i) = super::toolbar::variants("Primitives").0.iter().position(|n| *n == label)
+        {
+            self.variants.insert("Primitives".into(), i);
+        }
         match action {
             Action::Soon => self.toast(format!("{label} is coming soon")),
             Action::Command(id) => {

@@ -274,6 +274,7 @@ impl Workspace {
             || self.chamfer2_drags(pressed, released, pointer)
             || self.two_side_drags(pressed, released, pointer)
             || self.fillet_slider_drags(pressed, released, pointer)
+            || self.primitive_drags(pressed, released, pointer)
         {
             return;
         }
@@ -291,7 +292,6 @@ impl Workspace {
                     self.pull_limit = crate::workspace::PullLimit::default();
                 }
                 Tool::Shell(t) => t.dragging = Some((p, value)),
-                Tool::Primitive(t) => t.dragging = Some((p, value)),
                 Tool::OffsetFace(t) => t.dragging = Some((p, value)),
                 Tool::OffsetEdge(t) => t.dragging = Some((p, value)),
                 Tool::OffsetPlane(t) => t.dragging = Some((p, value)),
@@ -306,7 +306,6 @@ impl Workspace {
             Tool::Extrude(t) => t.dragging,
             Tool::Fillet(t) => t.dragging,
             Tool::Shell(t) => t.dragging,
-            Tool::Primitive(t) => t.dragging,
             Tool::OffsetFace(t) => t.dragging,
             Tool::OffsetEdge(t) => t.dragging,
             Tool::OffsetPlane(t) => t.dragging,
@@ -369,15 +368,6 @@ impl Workspace {
                     }
                 }
                 Tool::Shell(t) => t.thickness = snap((v0 + along).max(0.0)),
-                // The height goes either way from the base (not to nothing); a sphere's arrow is its radius.
-                Tool::Primitive(t) => {
-                    let v = snap(v0 + along);
-                    if t.kind == 1 {
-                        t.diameter = (2.0 * v).max(0.1);
-                    } else if v.abs() > 1e-6 {
-                        t.height = v;
-                    }
-                }
                 // Pulled off its axis onto a flat face, the face's offset reaches it; back on the axis, the drag rules.
                 Tool::OffsetFace(t) => t.distance = onto_offset.unwrap_or_else(|| snap(v0 + along)),
                 Tool::OffsetEdge(t) => t.distance = snap(v0 + along),
@@ -414,15 +404,6 @@ impl Workspace {
                         if step {
                             self.commit_tool();
                         }
-                    }
-                    Tool::Primitive(mut t) => {
-                        t.dragging = None;
-                        if let Some((id, params)) = t.request()
-                            && self.run_live(id, params.clone(), false)
-                        {
-                            t.applied = Some(params);
-                        }
-                        self.tool = Tool::Primitive(t);
                     }
                     // Applied on release, as observed (364, 368); the handle stays to pull the same step again.
                     Tool::OffsetFace(mut t) => {
@@ -519,6 +500,62 @@ impl Workspace {
             two.dragging = None;
             let t = t.clone();
             self.apply_fillet(&t);
+        }
+        true
+    }
+
+    /// The placed primitive's arrow under `p` (the arrow sits just past its tip, pointing out).
+    pub(super) fn primitive_hit(&self, p: Pos2) -> Option<crate::workspace::tools::PrimitiveHandle> {
+        let Tool::Primitive(t) = &self.tool else { return None };
+        t.handles(self.camera.basis().0)
+            .into_iter()
+            .filter_map(|h| {
+                let (s0, sdir, _) = self.handle_frame(h.tip, h.dir)?;
+                let d = (p - (s0 + sdir * 10.0)).length();
+                (d < 14.0).then_some((h, d))
+            })
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(h, _)| h)
+    }
+
+    /// Pulling one of a primitive's arrows changes its size (tenths of a mm); let go, the live step is made again.
+    fn primitive_drags(&mut self, pressed: bool, released: bool, pointer: Option<Pos2>) -> bool {
+        if !matches!(&self.tool, Tool::Primitive(t) if t.at.is_some()) {
+            return false;
+        }
+        if pressed
+            && let Some(p) = pointer
+            && let Some(h) = self.primitive_hit(p)
+            && let Tool::Primitive(t) = &mut self.tool
+        {
+            t.active = h.size;
+            t.end = h.end;
+            t.dragging = Some((p, t.size(h.size)));
+            self.numeric = None;
+        }
+        let Tool::Primitive(t) = &self.tool else { return false };
+        let Some((p0, v0)) = t.dragging else { return false };
+        let held = t.handles(self.camera.basis().0).into_iter().find(|h| h.size == t.active && h.end == t.end);
+        if let (Some(p), Some(h)) = (pointer, held)
+            && let Some((_, sdir, px_per_mm)) = self.handle_frame(h.tip, h.dir)
+        {
+            let along = (p - p0).dot(sdir) as f64 / px_per_mm.max(1e-9) * h.per_mm;
+            // The height arrow points the way the height goes: pulled further out, it grows either way.
+            let sign = if h.size == crate::workspace::tools::PrimitiveTool::HEIGHT { v0.signum() } else { 1.0 };
+            let v = ((v0 + along * sign) * 10.0).round() / 10.0;
+            if let Tool::Primitive(t) = &mut self.tool {
+                let size = t.active;
+                t.set_size(size, v);
+            }
+        }
+        if released && let Tool::Primitive(mut t) = self.tool.clone() {
+            t.dragging = None;
+            if let Some((id, params)) = t.request()
+                && self.run_live(id, params.clone(), false)
+            {
+                t.applied = Some(params);
+            }
+            self.tool = Tool::Primitive(t);
         }
         true
     }
@@ -628,11 +665,6 @@ impl Workspace {
                 (t.anchor + t.dir * v, t.dir, v, 1.0)
             }
             Tool::Shell(t) => (t.anchor + t.dir * t.thickness, t.dir, t.thickness, 1.0),
-            Tool::Primitive(t) => {
-                let (at, n) = t.at?;
-                let v = if t.kind == 1 { t.diameter / 2.0 } else { t.height };
-                (at + n * v, n, v, 1.0)
-            }
             Tool::OffsetFace(t) => (t.anchor + t.dir * t.distance, t.dir, t.distance, 1.0),
             Tool::OffsetEdge(t) => (t.anchor + t.dir * t.distance, t.dir, t.distance, 1.0),
             Tool::OffsetPlane(t) => (t.anchor + t.dir * t.distance, t.dir, t.distance, 1.0),

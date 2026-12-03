@@ -367,10 +367,25 @@ pub struct PrimitiveTool {
     pub top: f64,
     /// "new", "union", "subtract" or "intersect" (new by default).
     pub result: &'static str,
-    /// The height arrow (a sphere's: its radius) being pulled: where the pull began and the value then.
+    /// The arrow being pulled (its size, `active`): where the pull began and the value then.
     pub dragging: Option<(egui::Pos2, f64)>,
+    /// The size typed numbers and the pulled arrow change ([`PrimitiveTool::HEIGHT`]…), its pill edged blue.
+    pub active: usize,
+    /// Which end of a two-ended size is held (+1 / -1 along its axis).
+    pub end: f64,
     /// The parameters the live step was last made with.
     pub applied: Option<serde_json::Value>,
+}
+
+/// One of a placed primitive's arrows: the size it changes, which end, where its tip is and the way it points, and how
+/// much the size grows per mm the tip moves (2 for a size centred on the base, which grows at both ends).
+#[derive(Clone, Copy, Debug)]
+pub struct PrimitiveHandle {
+    pub size: usize,
+    pub end: f64,
+    pub tip: DVec3,
+    pub dir: DVec3,
+    pub per_mm: f64,
 }
 
 impl PrimitiveTool {
@@ -388,12 +403,93 @@ impl PrimitiveTool {
             top: 0.0,
             result: "new",
             dragging: None,
+            // What typing changes before any arrow is touched: a box's length, else the diameter.
+            active: if kind == 0 { Self::LENGTH } else { Self::DIAMETER },
+            end: 1.0,
             applied: None,
         }
     }
 
+    pub const HEIGHT: usize = 0;
+    pub const LENGTH: usize = 1;
+    pub const WIDTH: usize = 2;
+    pub const DIAMETER: usize = 3;
+    pub const TOP: usize = 4;
+
     pub fn name(&self) -> &'static str {
         Self::NAMES[self.kind.min(3)]
+    }
+
+    /// The size a handle changes, as it stands.
+    pub fn size(&self, size: usize) -> f64 {
+        match size {
+            Self::LENGTH => self.length,
+            Self::WIDTH => self.width,
+            Self::DIAMETER => self.diameter,
+            Self::TOP => self.top,
+            _ => self.height,
+        }
+    }
+
+    /// Sets a size, kept to what the shape allows: the height any way but zero, a cone's top down to a point, the rest
+    /// above nothing.
+    pub fn set_size(&mut self, size: usize, v: f64) {
+        if !v.is_finite() {
+            return;
+        }
+        match size {
+            Self::LENGTH => self.length = v.abs().max(0.1),
+            Self::WIDTH => self.width = v.abs().max(0.1),
+            Self::DIAMETER => self.diameter = v.abs().max(0.1),
+            Self::TOP => self.top = v.max(0.0),
+            _ if v.abs() > 1e-6 => self.height = v,
+            _ => {}
+        }
+    }
+
+    /// The frame it's built in, as the engine builds it: the base point, up, the length way and the width way.
+    pub fn frame(&self) -> Option<(DVec3, DVec3, DVec3, DVec3)> {
+        let (at, n) = self.at?;
+        let hint = if n.x.abs() < 0.9 { DVec3::X } else { DVec3::Y };
+        let u = (hint - n * hint.dot(n)).normalize_or_zero();
+        let u = if u == DVec3::ZERO { n.any_orthonormal_vector() } else { u };
+        Some((at, n, u, n.cross(u)))
+    }
+
+    /// Its arrows once placed: the height up from the base; a box's length and width
+    /// both ways from its middle; a cylinder's diameter both ways at half height; a cone's base diameter at the base and
+    /// its top diameter at the top; a sphere's diameter through its centre.
+    /// A round shape's diameter runs across the view (`side`, the screen's right in the world), on the base's plane.
+    pub fn handles(&self, side: DVec3) -> Vec<PrimitiveHandle> {
+        let Some((at, n, u, v)) = self.frame() else { return Vec::new() };
+        let across = (side - n * side.dot(n)).try_normalize().unwrap_or(u);
+        let up = |size, tip, dir| PrimitiveHandle { size, end: 1.0, tip, dir, per_mm: 1.0 };
+        let both = |size, c: DVec3, dir: DVec3, half: f64| {
+            [1.0, -1.0].map(|e| PrimitiveHandle { size, end: e, tip: c + dir * half * e, dir: dir * e, per_mm: 2.0 })
+        };
+        let height = up(Self::HEIGHT, at + n * self.height, n * self.height.signum());
+        let mid = at + n * self.height / 2.0;
+        let mut out = Vec::new();
+        match self.kind {
+            0 => {
+                out.push(height);
+                out.extend(both(Self::LENGTH, mid, u, self.length / 2.0));
+                out.extend(both(Self::WIDTH, mid, v, self.width / 2.0));
+            }
+            1 => out.extend(both(Self::DIAMETER, at, across, self.diameter / 2.0)),
+            2 => {
+                out.push(height);
+                out.extend(both(Self::DIAMETER, at, across, self.diameter / 2.0));
+                // A pointed top has one ↔ at the point.
+                let top = both(Self::TOP, at + n * self.height, across, self.top / 2.0);
+                if self.top > 1e-9 { out.extend(top) } else { out.push(top[0]) }
+            }
+            _ => {
+                out.push(height);
+                out.extend(both(Self::DIAMETER, mid, across, self.diameter / 2.0));
+            }
+        }
+        out
     }
 
     /// The command that makes it, once placed.
@@ -1684,8 +1780,13 @@ impl Tool {
             Tool::Boolean(t) if t.op == "subtract" => (t.title(), "Select bodies to remove from, then select bodies to subtract"),
             Tool::Boolean(t) if t.op == "intersect" => (t.title(), "Select intersecting bodies to keep what they share"),
             Tool::Boolean(t) => (t.title(), "Pick bodies that overlap to merge them into one."),
-            Tool::Primitive(t) if t.at.is_none() => ("Primitives", "Click a face, the grid or the origin to place it"),
-            Tool::Primitive(_) => ("Primitives", "Change the sizes in the card or type the height. Click an empty spot or Done to finish"),
+            // The same hint, placed or not.
+            Tool::Primitive(t) => match t.kind {
+                0 => ("Box", "Select a point on an existing item or the model origin to place the box."),
+                1 => ("Sphere", "Select a point on an existing item or the model origin to place the sphere."),
+                2 => ("Cone", "Select a point on an existing item or the model origin to place the cone."),
+                _ => ("Cylinder", "Select a point on an existing item or the model origin to place the cylinder."),
+            },
             // 26.200 keeps the pick hint while the arrows show (s24 matrix), as for a face.
             Tool::BodyEdgeOffset(_) => ("Offset Edge (O)", "Select edges or faces to create an offset sketch"),
             Tool::EdgePlane(t) if t.through => {

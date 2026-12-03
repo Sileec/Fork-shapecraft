@@ -445,7 +445,15 @@ mod tests {
     #[test]
     fn no_button_asks_for_a_parameter() {
         let mut bad = Vec::new();
-        for c in [Category::Insert, Category::Construct, Category::Plane, Category::Axis, Category::Transform, Category::Tools] {
+        for c in [
+            Category::Insert,
+            Category::Construct,
+            Category::Plane,
+            Category::Axis,
+            Category::Transform,
+            Category::Tools,
+            Category::Primitives,
+        ] {
             for d in toolbar::flyout(c).iter().filter(|d| matches!(d.action, Action::Command(_))) {
                 for pick in 0..5 {
                     let mut ws = working(pick);

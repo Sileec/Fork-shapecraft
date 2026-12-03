@@ -885,6 +885,9 @@ impl Workspace {
         if let Tool::CircularPattern(t) = &self.tool {
             self.draw_circular(ui, &painter, t, typed);
         }
+        if let Tool::Primitive(t) = &self.tool {
+            self.draw_primitive(&painter, t, typed, units);
+        }
         if let Tool::Extrude(t) = &self.tool
             && let Some((s0, sdir, _)) = self.handle_frame(t.origin + t.normal * t.distance, t.normal)
         {
@@ -1313,6 +1316,108 @@ impl Workspace {
                     painter.circle_stroke(sp, 5.0, Stroke::new(1.5, Color32::WHITE));
                 }
             }
+        }
+    }
+
+    /// A placed primitive's arrows: a dashed white line through each size with
+    /// a white arrowhead at each end, the end under the pointer (or held) a blue ↔; a size's value in a pill past the
+    /// end nearer the bottom of the view (the height's past its arrow), blue-edged on the size typing goes to; a white
+    /// dot on the base point.
+    fn draw_primitive(
+        &self,
+        painter: &egui::Painter,
+        t: &crate::workspace::tools::PrimitiveTool,
+        typed: Option<&str>,
+        units: shapecraft_doc::Units,
+    ) {
+        use crate::workspace::tools::PrimitiveTool as P;
+        let Some((at, ..)) = t.frame() else { return };
+        let hover = if t.dragging.is_some() { None } else { self.cursor.and_then(|c| self.primitive_hit(c)) };
+        let ink = Color32::from_white_alpha(225);
+        let rim = theme::c(0x5a5d66);
+        let handles = t.handles(self.camera.basis().0);
+        let held = |h: &crate::workspace::tools::PrimitiveHandle| {
+            t.dragging.is_some() && h.size == t.active && h.end == t.end || hover.is_some_and(|o| o.size == h.size && o.end == h.end)
+        };
+        // The dashed line of each size: between its two ends, or from the base to the height's tip.
+        let mut done: Vec<usize> = Vec::new();
+        for h in &handles {
+            if done.contains(&h.size) {
+                continue;
+            }
+            done.push(h.size);
+            let ends: Vec<_> = handles.iter().filter(|o| o.size == h.size).collect();
+            let from = match ends.as_slice() {
+                [a, b] => self.to_screen(a.tip).zip(self.to_screen(b.tip)),
+                [a] if a.size == P::HEIGHT => self.to_screen(at).zip(self.to_screen(a.tip)),
+                _ => None,
+            };
+            if let Some((a, b)) = from
+                && (a - b).length() > 2.0
+            {
+                painter.add(egui::Shape::dashed_line(&[a, b], Stroke::new(1.3, ink), 5.0, 4.0));
+            }
+        }
+        // The end that carries the active size's pill is a blue ↔ too (as observed, before any hover).
+        let lower = |size: usize| {
+            handles
+                .iter()
+                .filter(|o| o.size == size)
+                .filter_map(|o| Some((o.end, self.handle_frame(o.tip, o.dir)?.1)))
+                .max_by(|a, b| (a.1.y + 0.3 * a.1.x).total_cmp(&(b.1.y + 0.3 * b.1.x)))
+                .map(|(e, _)| e)
+        };
+        let active_end = lower(t.active);
+        for h in &handles {
+            let Some((s0, sdir, _)) = self.handle_frame(h.tip, h.dir) else { continue };
+            if held(h) || hover.is_none() && t.dragging.is_none() && h.size == t.active && Some(h.end) == active_end {
+                double_arrow(painter, s0 + sdir * 10.0, sdir, 11.0, Tokens::accent(), rim);
+            } else {
+                let tip = s0 + sdir * 14.0;
+                let side = vec2(-sdir.y, sdir.x) * 4.5;
+                painter.add(egui::Shape::convex_polygon(vec![tip, tip - sdir * 10.0 + side, tip - sdir * 10.0 - side], ink, Stroke::NONE));
+            }
+        }
+        // One pill per size: on the height's tip, else on the end lower in the view (across it, the right end).
+        let mut labelled: Vec<usize> = Vec::new();
+        let mut pills: Vec<(usize, Pos2, egui::Vec2)> = Vec::new();
+        for h in &handles {
+            if labelled.contains(&h.size) {
+                continue;
+            }
+            let best = handles
+                .iter()
+                .filter(|o| o.size == h.size)
+                .filter_map(|o| self.handle_frame(o.tip, o.dir))
+                // The lower end; on a line across the view, the right one.
+                .max_by(|a, b| (a.1.y + 0.3 * a.1.x).total_cmp(&(b.1.y + 0.3 * b.1.x)));
+            if let Some((s0, sdir, _)) = best {
+                labelled.push(h.size);
+                pills.push((h.size, s0, sdir));
+            }
+        }
+        for (size, s0, sdir) in pills {
+            let v = t.size(size);
+            let text = match size {
+                P::DIAMETER | P::TOP => format!("⌀{}", format_length(v, units)),
+                _ => format_length(v, units),
+            };
+            let center = s0 + sdir * (30.0 + super::paint::pill_half(&text));
+            match typed {
+                // The field opens just past the arrow, clear of it whichever way the arrow points (as Extrude's).
+                Some(ty) if size == t.active => {
+                    let reach = 30.0 + sdir.x.abs() * 107.0 + sdir.y.abs() * 20.0;
+                    value_field(painter, s0 + sdir * reach - vec2(13.0, 0.0), ty);
+                }
+                _ => {
+                    axis_pill(painter, center, sdir, &text, size == t.active);
+                }
+            }
+        }
+        if let Some(b) = self.to_screen(at) {
+            painter.circle_filled(b, 5.5, theme::c(0xf4f4f6));
+            painter.circle_stroke(b, 5.5, Stroke::new(1.0, rim));
+            painter.circle_filled(b, 2.0, theme::c(0x2a2a2c));
         }
     }
 }
