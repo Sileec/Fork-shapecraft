@@ -6553,6 +6553,10 @@ msgstr "顯示版本"
 msgid "Show World Axes"
 msgstr "顯示座標軸"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Show every tool in the column"
+msgstr "在工具列中顯示所有工具"
+
 #: crates/ui-egui/src/landing.rs
 msgid "Show in Explorer"
 msgstr "在資源管理器中顯示"
@@ -7699,6 +7703,10 @@ msgstr "教程"
 #: crates/ui-egui/src/whats_new.rs
 msgid "Tutorials for everyone"
 msgstr "人人都能學的教程"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tutorials:"
+msgstr "教學："
 
 #: crates/ui-egui/src/whats_new.rs
 msgid "Twelve languages"

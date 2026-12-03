@@ -6553,6 +6553,10 @@ msgstr "Versionen zeigen"
 msgid "Show World Axes"
 msgstr "Weltachsen zeigen"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Show every tool in the column"
+msgstr "Alle Werkzeuge in der Spalte zeigen"
+
 #: crates/ui-egui/src/landing.rs
 msgid "Show in Explorer"
 msgstr "Im Explorer zeigen"
@@ -7699,6 +7703,10 @@ msgstr "Tutorials"
 #: crates/ui-egui/src/whats_new.rs
 msgid "Tutorials for everyone"
 msgstr "Tutorials für alle"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tutorials:"
+msgstr "Tutorials:"
 
 #: crates/ui-egui/src/whats_new.rs
 msgid "Twelve languages"

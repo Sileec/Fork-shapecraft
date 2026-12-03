@@ -537,6 +537,34 @@ impl Workspace {
         let kinds = if sketching { step.sketch_tools } else { step.tools };
         let mut tools: Vec<ToolDef> = if done { Vec::new() } else { kinds.iter().map(|k| def(*k)).collect() };
         let mut active: Vec<bool> = if done { Vec::new() } else { kinds.iter().map(|k| self.tutorial_tool_on(*k)).collect() };
+        // Preferences ▸ Tutorials ▸ Show every tool (#48): the column the selection would give outside a lesson, with
+        // the step's own tools kept in it (added at the end when the column hasn't got them).
+        if self.settings.tutorial_full_column && !done && !sketching {
+            let mut full: Vec<(ToolDef, bool)> = super::panels::context_tools(self)
+                .0
+                .into_iter()
+                .filter(|d| !matches!(d.action, Action::Ui(UiAction::Noop)))
+                .map(|d| (d, super::panels::tool_is_active(self, &d)))
+                .collect();
+            for (d, a) in tools.iter().zip(&active) {
+                match full.iter_mut().find(|(f, _)| f.label == d.label) {
+                    Some((_, on)) => *on |= *a,
+                    None => full.push((*d, *a)),
+                }
+            }
+            // It must fit beside the lesson's Undo / Redo / Retry: the step's tools stay, the rest fill what's left.
+            let room = (((vp.height() - 220.0) / Tokens::tool_pitch()).max(0.0) as usize).max(tools.len());
+            let mut spare = room.saturating_sub(tools.len());
+            full.retain(|(f, _)| {
+                if tools.iter().any(|d| d.label == f.label) {
+                    return true;
+                }
+                let keep = spare > 0;
+                spare = spare.saturating_sub(1);
+                keep
+            });
+            (tools, active) = full.into_iter().unzip();
+        }
         if sketching && !done {
             tools.insert(0, EXIT);
             active.insert(0, false);
@@ -549,8 +577,18 @@ impl Workspace {
         let mut clicked: Option<ToolDef> = None;
         let mut undone = false;
         if !tools.is_empty() {
-            if let Some(i) = toolbar::group(ui, pos2(x, y), &tools, &active, true, "tut-tools") {
+            if let Some(i) = toolbar::group(ui, pos2(x, y), &tools, &active, self.flyout.is_none(), "tut-tools") {
                 clicked = tools.get(i).copied();
+                // A category (the full column's Tools, Insert…) opens its flyout beside the button, as outside a lesson.
+                if let Some(d) = clicked
+                    && let Action::Flyout(cat) = d.action
+                {
+                    let at = pos2(x + Tokens::tool_button() + 5.0, y + i as f32 * Tokens::tool_pitch());
+                    self.flyout = if self.flyout.is_some_and(|(c, _)| c == cat) { None } else { Some((cat, at)) };
+                    self.flyout_sub = None;
+                    self.popup_opened_at = self.now;
+                    clicked = None;
+                }
             }
             for (i, d) in tools.iter().enumerate() {
                 let cell = vec2(Tokens::tool_button() - 2.0, Tokens::tool_pitch());
@@ -558,7 +596,7 @@ impl Workspace {
             }
             y += h_tools;
         }
-        match toolbar::group(ui, pos2(x, y), &back, &[false; 3], true, "tut-back") {
+        match toolbar::group(ui, pos2(x, y), &back, &[false; 3], self.flyout.is_none(), "tut-back") {
             Some(2) => request = Some(Request::Retry),
             // Undo stops where the step began (Retry starts the step over).
             Some(i) if i == 1 || self.session.undo_depth() > floor => {

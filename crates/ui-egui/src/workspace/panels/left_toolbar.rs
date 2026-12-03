@@ -15,7 +15,7 @@ const EXIT_SKETCHING: ToolDef =
     ToolDef { icon: Icon::Close, label: "Exit Sketching", sub: None, keys: "", action: Action::Ui(UiAction::ExitSketching), flyout: false };
 
 /// The contextual middle group of the toolbar, and the run-time sub-label of its first button.
-fn context_tools(ws: &Workspace) -> (Vec<ToolDef>, Option<String>) {
+pub(in crate::workspace) fn context_tools(ws: &Workspace) -> (Vec<ToolDef>, Option<String>) {
     let mut v = Vec::new();
     if let Some(d) = &ws.drawings {
         return match &d.view_tool {

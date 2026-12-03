@@ -1576,6 +1576,9 @@ fn general_tab(ui: &mut Ui, r: Rect, s: &mut Settings, shortcuts: bool, section:
             y += pitch;
             row_label(&p, col, y, "Move/Rotate:");
             check(ui, pos2(col, y), "pref-arrow-nudge", &mut s.arrow_nudge, "Arrow keys nudge 1 mm or 1° (⇧ 10)");
+            y += pitch;
+            row_label(&p, col, y, "Tutorials:");
+            check(ui, pos2(col, y), "pref-tutorial-column", &mut s.tutorial_full_column, "Show every tool in the column");
             y += 24.0;
             sep(&p, y);
             y += 20.0;

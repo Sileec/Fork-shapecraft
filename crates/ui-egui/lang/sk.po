@@ -6553,6 +6553,10 @@ msgstr "Zobraziť verzie"
 msgid "Show World Axes"
 msgstr "Zobraziť osi sveta"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Show every tool in the column"
+msgstr "Zobraziť všetky nástroje v stĺpci"
+
 #: crates/ui-egui/src/landing.rs
 msgid "Show in Explorer"
 msgstr "Zobraziť v Prieskumníkovi"
@@ -7699,6 +7703,10 @@ msgstr "Návody"
 #: crates/ui-egui/src/whats_new.rs
 msgid "Tutorials for everyone"
 msgstr "Návody pre každého"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tutorials:"
+msgstr "Návody:"
 
 #: crates/ui-egui/src/whats_new.rs
 msgid "Twelve languages"

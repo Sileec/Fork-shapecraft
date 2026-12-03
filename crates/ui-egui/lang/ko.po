@@ -6553,6 +6553,10 @@ msgstr "버전 보기"
 msgid "Show World Axes"
 msgstr "좌표축 표시"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Show every tool in the column"
+msgstr "열에 모든 도구 표시"
+
 #: crates/ui-egui/src/landing.rs
 msgid "Show in Explorer"
 msgstr "탐색기에서 보기"
@@ -7699,6 +7703,10 @@ msgstr "튜토리얼"
 #: crates/ui-egui/src/whats_new.rs
 msgid "Tutorials for everyone"
 msgstr "모두를 위한 튜토리얼"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tutorials:"
+msgstr "튜토리얼:"
 
 #: crates/ui-egui/src/whats_new.rs
 msgid "Twelve languages"

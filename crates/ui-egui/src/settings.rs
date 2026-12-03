@@ -62,6 +62,9 @@ pub struct Settings {
     pub delete_step_key: bool,
     /// Preferences ▸ Move/Rotate (#51): arrow keys nudge what Move holds, 1 mm or 1° (⇧ 10). Off by default.
     pub arrow_nudge: bool,
+    /// Preferences ▸ Tutorials (#48): the lessons show the whole tool column, not only the step's tools. Off by default.
+    #[serde(default)]
+    pub tutorial_full_column: bool,
     /// Points on this screen per real millimetre, from View ▸ Calibrate Actual Size (0 = not calibrated yet).
     pub screen_points_per_mm: f64,
     /// The Items sidebar's width; its right edge drags between 200 and 500 (as observed).
@@ -200,6 +203,7 @@ impl Default for Settings {
             thick_lines: false,
             delete_step_key: false,
             arrow_nudge: false,
+            tutorial_full_column: false,
             screen_points_per_mm: 0.0,
             items_width: 300.0,
             auto_constrain: true,
