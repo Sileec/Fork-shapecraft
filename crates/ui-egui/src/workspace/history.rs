@@ -50,6 +50,8 @@ pub struct HistoryUi {
     pub(crate) removed: Option<(usize, u64, StepLook)>,
     /// History groups shown open (a new group starts closed).
     pub open_groups: std::collections::BTreeSet<u32>,
+    /// The group whose row was clicked (drawn blue; its chevron opens it, as observed in 26.220).
+    pub picked_group: Option<u32>,
     /// Steps picked with ⌘/⇧-click, for New Group with Selection.
     pub picked: std::collections::BTreeSet<usize>,
     /// The group whose menu is open, and where.
@@ -670,6 +672,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     let mut rename: Option<(usize, String)> = None;
     let mut groups_seen: Vec<u32> = Vec::new();
     let mut group_rename: Option<(u32, String)> = None;
+    let mut group_clicked = false;
     for (i, step) in &steps {
         let i = *i;
         // (The breakpoint's bar stays: it shows where the model stops.)
@@ -698,15 +701,24 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
                 group_rows.push((row, g.id));
                 let gopen = ws.history.open_groups.contains(&g.id);
                 let resp = ui.interact(row, ui.scope_id().with(("history-group", g.id)), Sense::click());
-                if (resp.hovered() && ws.history.step_drag.is_none()) || ws.history.group_menu.is_some_and(|(id, _)| id == g.id) {
+                let picked = ws.history.picked_group == Some(g.id);
+                if picked {
+                    p.rect_filled(row, radius(6), Tokens::accent());
+                } else if (resp.hovered() && ws.history.step_drag.is_none()) || ws.history.group_menu.is_some_and(|(id, _)| id == g.id) {
                     p.rect_filled(row, radius(6), theme::c(0x343334));
                 }
-                let ink = if future || busy || sketching.is_some() { Tokens::text_faint() } else { Tokens::text_strong() };
+                let ink = if picked {
+                    Color32::WHITE
+                } else if future || busy || sketching.is_some() {
+                    Tokens::text_faint()
+                } else {
+                    Tokens::text_strong()
+                };
                 icons::paint(
                     &p,
                     Rect::from_center_size(pos2(r.left() + 22.0, row.center().y), vec2(10.0, 10.0)),
                     if gopen { Icon::ChevronDown } else { Icon::ChevronRight },
-                    Tokens::text_dim(),
+                    if picked { Color32::WHITE } else { Tokens::text_dim() },
                 );
                 // A filled folder.
                 let fc = pos2(r.left() + ICON_X, row.center().y);
@@ -735,13 +747,33 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
                         }
                     }
                     _ => {
+                        // A step failing inside: the group's row gets the step's red ⚠ too (26.220, s129-grpwarn).
+                        // Open, the ⚠ stays on the step alone.
+                        let fails =
+                            !gopen && steps.iter().any(|(_, s)| s.group.as_ref().is_some_and(|h| h.id == g.id) && s.error.is_some());
                         let x = r.left() + TEXT_X;
-                        let shown = theme::elide(&p, &g.name, theme::strong(13.0), row.right() - 12.0 - x);
-                        p.text(pos2(x, row.center().y), Align2::LEFT_CENTER, shown, theme::strong(13.0), ink);
+                        let room = row.right() - 12.0 - x - if fails { 22.0 } else { 0.0 };
+                        let shown = theme::elide(&p, &g.name, theme::strong(13.0), room);
+                        let name = p.text(pos2(x, row.center().y), Align2::LEFT_CENTER, shown, theme::strong(13.0), ink);
+                        if fails {
+                            icons::paint(
+                                &p,
+                                Rect::from_center_size(pos2(name.right() + 11.0, row.center().y - 0.5), vec2(13.0, 13.0)),
+                                Icon::Warning,
+                                Color32::WHITE,
+                            );
+                        }
                     }
                 }
+                group_clicked |= resp.clicked() || resp.double_clicked();
                 if resp.double_clicked() {
                     ws.history.renaming_group = Some((g.id, g.name.clone(), true));
+                } else if resp.clicked()
+                    && ws.history.renaming_group.is_none()
+                    && resp.interact_pointer_pos().is_some_and(|q| q.x > r.left() + 34.0)
+                {
+                    // The name picks the group; the chevron opens and closes it (26.220).
+                    ws.history.picked_group = Some(g.id);
                 } else if resp.clicked() && ws.history.renaming_group.is_none() {
                     if gopen {
                         ws.history.open_groups.remove(&g.id);
@@ -1202,6 +1234,10 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
             }
             _ => {}
         }
+    }
+    // A click anywhere else lets go of the picked group.
+    if !group_clicked && ui.input(|i| i.pointer.primary_clicked()) {
+        ws.history.picked_group = None;
     }
     if let Some((gid, name)) = group_rename {
         ws.history.renaming_group = None;
