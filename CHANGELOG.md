@@ -2,6 +2,23 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
+## 0.13.23-alpha
+**Primitives that snap to a face and combine with what they touch, and the View popover, project switcher, Screenshot
+sheet and History closer to how they should look.**
+### New
+- **Primitives: Result.** A primitive placed where it meets a body shows a Result badge after the size you're
+  changing: New Body, Union, Intersect or Subtract.
+- **Primitives snap to a face**: while one waits to be placed, the face under the pointer fills purple with its
+  corners and edge middles marked; click near one to put the primitive exactly there.
+- **View ▸ Appearance ▸ Show Pinned Measurements.**
+### Changed
+- **A primitive goes on an item or the origin**; a click on nothing ends the tool.
+- **A primitive's or a sketch's History step** no longer offers Duplicate or Zoom To in its menu.
+- **The project switcher** runs up over the title bar, with taller rows and larger icons.
+- **The Screenshot sheet** is centred on the window.
+- **The View popover**: Views / Appearance sits at the top, and the field-of-view slider has more room.
+- **History's Related to Selection bar** is a little softer.
+
 ## 0.13.22-alpha
 **Curvature combs, inch and foot grids that step in round numbers, Fractional inches, and popovers and menus closer
 to how they should look.**
