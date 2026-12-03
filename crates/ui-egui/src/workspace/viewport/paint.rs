@@ -213,7 +213,17 @@ pub(super) fn sketch_dimension_label(painter: &egui::Painter, mid: Pos2, u: egui
         angle += std::f32::consts::PI;
     }
     let (ax, ay) = (vec2(angle.cos(), angle.sin()), vec2(-angle.sin(), angle.cos()));
-    let galley = painter.layout_no_wrap(text.to_string(), theme::mono(12.0), Color32::WHITE);
+    // The number, then its unit smaller and close after it (26.220, s129-linehold: "6.3246 mm").
+    let galley = match text.rsplit_once(' ') {
+        Some((num, unit)) if !unit.is_empty() && unit.chars().all(|c| c.is_alphabetic() || c == '"' || c == '\'') => {
+            let mut job = egui::text::LayoutJob::default();
+            let fmt = |font: egui::FontId| egui::TextFormat { font_id: font, color: Color32::WHITE, ..Default::default() };
+            job.append(num, 0.0, fmt(theme::mono(12.0)));
+            job.append(unit, 2.0, fmt(theme::body(9.0)));
+            painter.layout_job(job)
+        }
+        _ => painter.layout_no_wrap(text.to_string(), theme::mono(12.0), Color32::WHITE),
+    };
     let size = galley.size();
     if live {
         let (hw, hh) = (size.x / 2.0 + 5.0, size.y / 2.0 + 2.0);
