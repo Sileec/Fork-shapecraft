@@ -153,7 +153,7 @@ impl Workspace {
     /// open (s24 matrix), or Extrude picked by its key or once pulled (s24-007; side by side 2026-11-02).
     pub(super) fn idle_column(&self) -> bool {
         matches!(self.tool, Tool::Await { kind: super::toolbar::ToolKind::Move, .. })
-            // (A tool the pick predicted keeps the selection's set with its card open, the tool lit: s129-r34 for
+            // (A tool the pick predicted keeps the selection's set with its card open, the tool lit: as for
             // Extrude; a body picked in Items keeps the body set with Move/Rotate lit.)
             || self.card_tool() && self.options_menu.is_some() && !self.predicted
             || self.tool_from_nothing && matches!(self.tool, Tool::Loft(_) | Tool::Sweep(_) | Tool::Fill(_))
@@ -273,7 +273,7 @@ impl Workspace {
         true
     }
 
-    /// Starts a sketch where the user clicked, without turning the camera or closing History (26.200).
+    /// Starts a sketch where the user clicked, without turning the camera or closing History.
     pub(super) fn start_sketch_in_place(&mut self, params: Value) -> bool {
         if self.run("sketch", params).is_none() {
             return false;

@@ -213,7 +213,7 @@ pub(super) fn sketch_dimension_label(painter: &egui::Painter, mid: Pos2, u: egui
         angle += std::f32::consts::PI;
     }
     let (ax, ay) = (vec2(angle.cos(), angle.sin()), vec2(-angle.sin(), angle.cos()));
-    // The number, then its unit smaller and close after it (26.220, s129-linehold: "6.3246 mm").
+    // The number, then its unit smaller and close after it ("6.3246 mm").
     let galley = match text.rsplit_once(' ') {
         Some((num, unit)) if !unit.is_empty() && unit.chars().all(|c| c.is_alphabetic() || c == '"' || c == '\'') => {
             let mut job = egui::text::LayoutJob::default();
@@ -234,7 +234,7 @@ pub(super) fn sketch_dimension_label(painter: &egui::Painter, mid: Pos2, u: egui
     painter.add(egui::epaint::TextShape::new(pos, galley, Color32::WHITE).with_angle(angle));
 }
 
-/// The value field opened by typing (26.200, s11-014): a dark rounded panel holding a blue-rimmed field with the
+/// The value field opened by typing: a dark rounded panel holding a blue-rimmed field with the
 /// text, an "x+" variable glyph at its right end, and a "123" keypad key beside it.
 /// A value typed before the pointer has moved off where the shape starts (a circle's center just placed): there is
 /// no line yet to put it on, so the field shows beside that point instead of nowhere (#32).
@@ -245,7 +245,7 @@ fn typed_at_start(painter: &egui::Painter, at: Pos2, typed: Option<&str>) {
 }
 
 pub(super) fn value_field(painter: &egui::Painter, center: Pos2, typed: &str) {
-    // See-through, neutral grey (26.220, sampled over the dark view and over a face): the panel #28282a at 55 %, the
+    // See-through, neutral grey (sampled over the dark view and over a face): the panel #28282a at 55 %, the
     // field #444448 at 60 % over it, so a face behind only just tints it.
     let alpha = |c: Color32, a: u8| Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), a);
     let state = field_state(painter.ctx());

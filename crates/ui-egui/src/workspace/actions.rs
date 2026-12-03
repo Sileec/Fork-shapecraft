@@ -49,7 +49,7 @@ impl Workspace {
                 self.flyout = Some((cat, Pos2::ZERO));
                 self.popup_opened_at = self.now;
             }
-            // Curves still picked after their sketch was closed (26.220, s129-curve-out): Move/Rotate works on them
+            // Curves still picked after their sketch was closed: Move/Rotate works on them
             // where they are; the column's other tools open their sketch first, the curves kept picked.
             Action::Tool(kind)
                 if self.session.active_sketch.is_none()
@@ -182,7 +182,7 @@ impl Workspace {
             UiAction::ExitSketching => {
                 self.tool = Tool::Idle;
                 let _ = self.run("exit_sketching", json!({}));
-                // Curves still picked bring up Move/Rotate where they are (26.220).
+                // Curves still picked bring up Move/Rotate where they are.
                 if self.session.selection_kind() == shapecraft_engine::SelectionKind::SketchEntities {
                     self.predict_tool();
                 }

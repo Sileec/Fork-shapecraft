@@ -761,7 +761,7 @@ impl Workspace {
             shapecraft_engine::SelectionKind::Regions => ToolKind::Extrude,
             shapecraft_engine::SelectionKind::Edges => ToolKind::Fillet,
             // Bodies and construction planes bring up the Move/Rotate gizmo, as observed.
-            // So do sketch curves still picked once their sketch was closed (26.220).
+            // So do sketch curves still picked once their sketch was closed.
             shapecraft_engine::SelectionKind::Bodies
             | shapecraft_engine::SelectionKind::Planes
             | shapecraft_engine::SelectionKind::SketchEntities => ToolKind::Move,

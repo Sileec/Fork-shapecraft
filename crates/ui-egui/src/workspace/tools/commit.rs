@@ -626,7 +626,7 @@ impl Workspace {
             return;
         }
         let (id, params) = t.request(t.distance);
-        // The picked region (or face) stays picked while you keep pulling (26.200, s11-101).
+        // The picked region (or face) stays picked while you keep pulling.
         let keep = self.session.selection.clone();
         if self.run_live(id, params, t.distance.abs() < 1e-9) {
             let shapes_left = keep.iter().all(|p| match *p {
@@ -662,7 +662,7 @@ impl Workspace {
         }
     }
 
-    /// What you just drew keeps its dimensions up but isn't picked (26.220, s129-line2: Delete stays grey, and the
+    /// What you just drew keeps its dimensions up but isn't picked (Delete stays grey, and the
     /// second Escape leaves the sketch).
     fn select_new_entity(&mut self, v: &serde_json::Value) {
         let Some(sketch) = v["sketch"].as_u64() else { return };

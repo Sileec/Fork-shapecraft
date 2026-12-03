@@ -70,7 +70,7 @@ pub enum ToolKind {
     Union,
     Subtract,
     Intersect,
-    /// Rounds corners where sketch lines meet (26.200).
+    /// Rounds corners where sketch lines meet.
     SketchFillet,
     /// Chamfer/Fillet started as a bevel (26.200 has Fillet and Chamfer as separate buttons, s11-103).
     Chamfer,
@@ -319,7 +319,7 @@ pub const SKETCH_TAIL: &[ToolDef] = &[t(Icon::Trim, "Trim", "T", Tool(ToolKind::
 pub const SKETCH_ROW: ToolDef =
     ToolDef { icon: Icon::Sketch, label: "", sub: None, keys: "", action: Action::Ui(UiAction::Noop), flyout: false };
 
-/// A sketch region picked (26.200, s11-078).
+/// A sketch region picked.
 pub const REGION: &[ToolDef] = &[
     t(Icon::Sketch, "Sketch", "", Tool(ToolKind::Sketch)),
     t(Icon::MoveRotate, "Move/Rotate", "M", Tool(ToolKind::Move)),
@@ -343,7 +343,7 @@ pub const REGION: &[ToolDef] = &[
     t(Icon::WrapEmboss, "Wrap & Emboss", "", Tool(ToolKind::WrapEmboss)),
 ];
 
-/// Sketch curves still picked once their sketch is closed (26.220, s129-curve-out: a circle); Move/Rotate comes up
+/// Sketch curves still picked once their sketch is closed (a circle, say); Move/Rotate comes up
 /// predicted with its gizmo.
 pub const CURVES_OUT: &[ToolDef] = &[
     t(Icon::Sketch, "Sketch", "", Tool(ToolKind::Sketch)),
@@ -382,7 +382,7 @@ pub const CURVE_LINE_OUT: &[ToolDef] = &[
 ];
 
 // Face, edge and body sets as observed (screens 60, 61, 64).
-/// A flat face picked (26.200, s11-103).
+/// A flat face picked.
 pub const FACE: &[ToolDef] = &[
     t(Icon::Sketch, "Sketch", "", Tool(ToolKind::Sketch)),
     t(Icon::MoveRotate, "Move/Rotate", "M", Tool(ToolKind::Move)),
@@ -418,7 +418,7 @@ pub const FACE: &[ToolDef] = &[
 /// Ends a contextual set that doesn't fit the window's height and opens the rest (as observed, L05).
 pub const MORE_OVERFLOW: ToolDef = ToolDef { flyout: true, ..t(Icon::More, "More", "", Flyout(Category::Overflow)) };
 
-/// One edge picked (26.200, s11-105; 26.220 leaves out Split Body, s129-edge).
+/// One edge picked (no Split Body).
 pub const EDGE: &[ToolDef] = &[
     t(Icon::MoveRotate, "Move/Rotate", "M", Tool(ToolKind::Move)),
     t(Icon::Scale, "Scale", "S", Tool(ToolKind::Scale)),
@@ -435,7 +435,7 @@ pub const EDGE: &[ToolDef] = &[
     t(Icon::ProjectEdge, "Project as Edge", "", Tool(ToolKind::ProjectEdge)),
 ];
 
-/// A whole body picked (26.200, s11-108).
+/// A whole body picked.
 pub const BODY: &[ToolDef] = &[
     t(Icon::MoveRotate, "Move/Rotate", "M", Tool(ToolKind::Move)),
     t(Icon::Scale, "Scale", "S", Tool(ToolKind::Scale)),
@@ -554,7 +554,7 @@ pub const EDGES: &[ToolDef] = &[
 ];
 
 // More than one face (329).
-/// Several faces picked (26.200, s11-111).
+/// Several faces picked.
 pub const FACES: &[ToolDef] = &[
     t(Icon::MoveRotate, "Move/Rotate", "M", Tool(ToolKind::Move)),
     t(Icon::Scale, "Scale", "S", Tool(ToolKind::Scale)),
@@ -1044,7 +1044,7 @@ pub fn group_full(
         if let Some((fill, _)) = tint {
             ui.painter().rect_filled(inner, radius(7), if hovered { fill.gamma_multiply(1.25) } else { fill });
         } else if is_active && matches!(def.action, Action::Tool(_) | Action::Ui(UiAction::Midplane)) {
-            // The running tool's button is white with a dark icon (26.200, s11-007); toggles stay grey.
+            // The running tool's button is white with a dark icon; toggles stay grey.
             ui.painter().rect_filled(inner, radius(7), Color32::WHITE);
         } else if is_active {
             ui.painter().rect_filled(inner, radius(7), Tokens::button_active());

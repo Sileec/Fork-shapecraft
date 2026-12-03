@@ -14,7 +14,7 @@ pub struct Settings {
     #[serde(default)]
     pub free_orbit: bool,
     /// Preferences ▸ ShapeCraft ▸ ShapeCraft Extras: tool options beyond what a .shapr file holds (a Two-Sided
-    /// extrude); ShapeCraft projects keep them, a .shapr export takes such a body as it is. Off = the reference's tools.
+    /// extrude); ShapeCraft projects keep them, a .shapr export takes such a body as it is. Off = only what a .shapr can hold.
     #[serde(default, alias = "visual_extras")]
     pub extras: bool,
     /// Adding to the selection needs Shift held (otherwise every click adds).
@@ -29,7 +29,7 @@ pub struct Settings {
     pub menu_icons: String,
     pub circular_annotations: String,
     pub single_key_action: String,
-    /// Where a running tool's Done / Cancel show: "Bottom of View" (26.200), "Toolbar" (the classic ✓ / ✕ cells
+    /// Where a running tool's Done / Cancel show: "Bottom of View", "Toolbar" (the classic ✓ / ✕ cells
     /// in the left column, 26.142 and earlier) or "Both".
     pub confirm_buttons: String,
     /// Preferences ▸ ShapeCraft ▸ Graphics: a name from [`crate::graphics::choices`]. Read at startup.

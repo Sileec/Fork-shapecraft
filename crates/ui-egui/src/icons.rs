@@ -129,7 +129,7 @@ pub enum Icon {
     ReplaceFace,
     /// Fill: a grey slab and a grey ball bridged by a light, curved patch.
     Fill,
-    /// Project as Edge (26.200): a line over a curved strip, like Project's. Project as Sketch: an outlined cube with
+    /// Project as Edge: a line over a curved strip, like Project's. Project as Sketch: an outlined cube with
     /// a sheet beside it (s11-133).
     ProjectEdge,
     ProjectSketch,
@@ -952,7 +952,7 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             painter.add(Shape::ellipse_filled(pen.at(12.0, 17.5), vec2(6.0, 2.4) * pen.s, grey));
             painter.add(Shape::ellipse_filled(pen.at(12.0, 8.0), vec2(6.0, 2.4) * pen.s, light));
         }
-        // A small wave, as the Measure card shows a length now (26.220).
+        // A small wave, as the Measure card shows a length now.
         MLength => {
             let wave: Vec<(f32, f32)> = (0..=16).map(|k| (4.0 + k as f32, 12.0 - (k as f32 * 0.42).sin() * 3.0)).collect();
             pen.line(&wave);

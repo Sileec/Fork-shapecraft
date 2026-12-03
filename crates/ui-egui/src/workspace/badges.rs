@@ -88,7 +88,7 @@ impl Workspace {
                 let side = self.extrude_auto_side(t);
                 // A typed depth counts before Return, so the cut shows while the value is typed.
                 let d = self.numeric.as_deref().and_then(|t| self.eval_typed(t)).unwrap_or(t.distance);
-                // A profile not pulled yet reads New Body (s129: "New Body - Auto" on a face's circle at 0 mm).
+                // A profile not pulled yet reads New Body ("New Body - Auto" on a face's circle at 0 mm).
                 let unpulled = d.abs() < 1e-9 && matches!(t.target, Target::Region { .. });
                 let auto = match side {
                     None => 0,
@@ -215,7 +215,7 @@ impl Workspace {
             }
         }
         match &self.tool {
-            // After the pull, the pattern's Result badge follows its quantity (26.200).
+            // After the pull, the pattern's Result badge follows its quantity.
             Tool::Pattern(t) if t.spacing.abs() > 1e-9 || self.numeric.is_some() => {
                 if let Some(i) = self.badge_current(Badge::Result) {
                     out.push((Badge::Result, Face::Icon(RESULTS[i].2)));

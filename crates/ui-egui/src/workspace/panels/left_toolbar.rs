@@ -97,7 +97,7 @@ pub(in crate::workspace) fn context_tools(ws: &Workspace) -> (Vec<ToolDef>, Opti
     if open_mesh {
         v.retain(|d| !matches!(d.label, "Union" | "Subtract" | "Intersect"));
     }
-    // Bodies that don't overlap at all: no booleans (26.220, s129-apart; 26.200 kept Union). Judged by their boxes,
+    // Bodies that don't overlap at all: no booleans. Judged by their boxes,
     // so bodies that only might overlap keep them. Union from the menu still runs and joins nothing.
     if !open_mesh && !bodies_overlap(ws) {
         v.retain(|d| !matches!(d.label, "Union" | "Subtract" | "Intersect"));
@@ -114,8 +114,7 @@ pub(in crate::workspace) fn context_tools(ws: &Workspace) -> (Vec<ToolDef>, Opti
             // Nor shelled (a cylinder's faces together offer no Shell).
             v.retain(|d| !matches!(d.label, "Extrude" | "Loft" | "Revolve" | "Sweep" | "Shell"));
         }
-        // Two flat faces: an axis where they meet (unless parallel) and a plane between them. Loft stays (26.220,
-        // s129-2faces; 26.202 left it out).
+        // Two flat faces: an axis where they meet (unless parallel) and a plane between them. Loft stays.
         let normals: Vec<_> = ws
             .session
             .selection
@@ -529,7 +528,7 @@ impl Workspace {
                 action: Action::Ui(UiAction::SectionView),
                 flyout: false,
             });
-            // Sketching keeps only Construction and Section View down here (26.200).
+            // Sketching keeps only Construction and Section View down here.
             if !(self.session.active_sketch.is_some() || matches!(self.tool, Tool::PickPlane { .. }) || self.sketch_column_no_plane()) {
                 bottom.push(ToolDef {
                     icon: Icon::Measure,
@@ -600,7 +599,7 @@ impl Workspace {
             // Extrude picked or pulled: the idle set, then Extrude in its own group, lit (s24-007).
             toolbar::def_for(ToolKind::Extrude).into_iter().collect()
         } else if idle_column && matches!(&self.tool, Tool::Fillet(t) if !t.chamfer) {
-            // Fillet pulled (26.202, s40-010): the same, with Fillet lit.
+            // Fillet pulled: the same, with Fillet lit.
             toolbar::def_for(ToolKind::Fillet).into_iter().collect()
         } else if idle_column && matches!(&self.tool, Tool::Fillet(t) if t.chamfer) {
             toolbar::def_for(ToolKind::Chamfer).into_iter().collect()
@@ -626,7 +625,7 @@ impl Workspace {
             tools.remove(0);
         }
         let tail = if mode.is_some() { Vec::new() } else { tail };
-        // While sketching the head group also shows the open sketch's name under Exit Sketching (26.200).
+        // While sketching the head group also shows the open sketch's name under Exit Sketching.
         let head_rows = if head.is_some_and(|h| h.action == Action::Ui(UiAction::ExitSketching)) { 2 } else { 1 };
         // The sketch tail is Trim and Delete as two groups; any other tail is one group.
         let mut tail_groups: Vec<Vec<ToolDef>> = if tail.len() == 2 && tail[0].label == "Trim" {

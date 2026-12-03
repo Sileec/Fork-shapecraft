@@ -299,7 +299,7 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
         let shown = ws.session.doc.item_shown(id);
         let contains_picked = containing.contains(&id);
         // The whole item picked (from the list or the view, a tool running or not) fills its row bright blue; a
-        // part of it picked (a face or edge, a region, a curve or point) a dim blue-grey (26.220, s129-rows: the
+        // part of it picked (a face or edge, a region, a curve or point) a dim blue-grey (the
         // same whether the sketch is open or not); and every folder containing a picked item fills dark blue.
         let whole = ws.session.selection.iter().any(|p| {
             matches!(*p, Pick::Body { body } if body == id)

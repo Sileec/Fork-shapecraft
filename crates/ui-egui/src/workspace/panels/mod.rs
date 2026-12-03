@@ -127,7 +127,7 @@ pub(super) fn panel(ui: &Ui, r: Rect, glass: Option<(egui::TextureId, Rect)>) {
         _ => Tokens::panel(),
     };
     ui.painter().rect_filled(r, radius(Tokens::PANEL_RADIUS), fill);
-    // The sidebar last clicked in has the focus: its rim turns blue until a click lands elsewhere (s129: Items after a
+    // The sidebar last clicked in has the focus: its rim turns blue until a click lands elsewhere (Items after a
     // click on an eye or a right-click, History while a step is dragged).
     let key = egui::Id::unique("panel-focus");
     let side = ui.scope_id().with(("panel-side", r.center().x < ui.ctx().content_rect().center().x));

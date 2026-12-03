@@ -50,7 +50,7 @@ pub struct HistoryUi {
     pub(crate) removed: Option<(usize, u64, StepLook)>,
     /// History groups shown open (a new group starts closed).
     pub open_groups: std::collections::BTreeSet<u32>,
-    /// The group whose row was clicked (drawn blue; its chevron opens it, as observed in 26.220).
+    /// The group whose row was clicked (drawn blue; its chevron opens it).
     pub picked_group: Option<u32>,
     /// Steps picked with ⌘/⇧-click, for New Group with Selection.
     pub picked: std::collections::BTreeSet<usize>,
@@ -288,7 +288,7 @@ const ERROR_H: f32 = 46.0;
 /// With something selected, History lists only the steps that made it (as observed); `None` shows everything.
 fn related_filter(ws: &mut Workspace, busy: bool, ctx: &egui::Context) -> Option<Vec<bool>> {
     use shapecraft_doc::Pick;
-    // While a result waits for Done the filter stays as it was when the tool began, dimmed (26.202, s40-010): the
+    // While a result waits for Done the filter stays as it was when the tool began, dimmed: the
     // live step and whatever the tool did to the selection don't change it.
     if busy {
         return ws.history.related.as_ref().and_then(|(_, _, r)| r.clone()).filter(|r| r.iter().any(|x| *x));
@@ -747,7 +747,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
                         }
                     }
                     _ => {
-                        // A step failing inside: the group's row gets the step's red ⚠ too (26.220, s129-grpwarn).
+                        // A step failing inside: the group's row gets the step's red ⚠ too.
                         // Open, the ⚠ stays on the step alone.
                         let fails =
                             !gopen && steps.iter().any(|(_, s)| s.group.as_ref().is_some_and(|h| h.id == g.id) && s.error.is_some());
@@ -772,7 +772,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
                     && ws.history.renaming_group.is_none()
                     && resp.interact_pointer_pos().is_some_and(|q| q.x > r.left() + 34.0)
                 {
-                    // The name picks the group; the chevron opens and closes it (26.220).
+                    // The name picks the group; the chevron opens and closes it.
                     ws.history.picked_group = Some(g.id);
                 } else if resp.clicked() && ws.history.renaming_group.is_none() {
                     if gopen {

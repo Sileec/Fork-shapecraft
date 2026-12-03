@@ -295,8 +295,8 @@ impl ExtrudeTool {
             return;
         }
         let base = self.normal * self.start_offset.unwrap_or(0.0);
-        // Before the pull, the profile stays orange. Pulled, 26.220 shows no orange: the opening is outlined dark
-        // like the far end, and the volume it takes is tinted red (s129-ext1).
+        // Before the pull, the profile stays orange. Pulled, there is no orange: the opening is outlined dark
+        // like the far end, and the volume it takes is tinted red.
         if self.distance.abs() <= 1e-9 {
             out.push(Overlay::Fill {
                 tris: self.tris.iter().map(|t| [t[0] + base, t[1] + base, t[2] + base]).collect(),
@@ -413,7 +413,7 @@ impl FilletTool {
         t.lines = t.edge_lines(s);
         // Worked out now: once a live chamfer is applied the body's edges are numbered anew.
         t.sides = t.sides(s);
-        // The handle runs square to the edge, out along the bisector of its two faces (26.220, s129-filletpull),
+        // The handle runs square to the edge, out along the bisector of its two faces,
         // still pointing out of the part.
         if let Some((_, [a, b])) = t.sides
             && let Some(out) = (-(a + b)).try_normalize()

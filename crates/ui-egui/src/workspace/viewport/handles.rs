@@ -566,7 +566,7 @@ impl Workspace {
     }
 
     /// Where Extrude's ↔ draft handle sits on screen, and the screen direction it slides along.
-    /// Only once the card gave the walls a draft: 26.220 shows none on a fresh pull, hovered or not (s129-ext1).
+    /// Only once the card gave the walls a draft: none shows on a fresh pull, hovered or not.
     pub(super) fn draft_handle(&self) -> Option<(Pos2, egui::Vec2)> {
         let Tool::Extrude(t) = &self.tool else { return None };
         if t.draft == 0.0 {

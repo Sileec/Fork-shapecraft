@@ -288,7 +288,7 @@ impl Workspace {
     /// part as it was with the face still picked, and the grown body see-through over it.
     pub(crate) fn growing_face(&self) -> Option<(shapecraft_doc::ItemId, u32)> {
         // A face pulled out with Offset Face, while its handle is held: the part as it was shows inside the
-        // see-through result (26.220, s129-offsethold).
+        // see-through result.
         if let Tool::OffsetFace(t) = &self.tool {
             let face = *t.faces.first()?;
             return (t.dragging.is_some()

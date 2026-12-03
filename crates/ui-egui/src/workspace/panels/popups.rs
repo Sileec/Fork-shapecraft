@@ -46,7 +46,7 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
             Some(("Extrude - One-Sided (E)", "Press E or pick Extrude to pull it into a solid"))
         }
         (Tool::Idle, SelectionKind::Edges) => Some(("Chamfer/Fillet (F)", "Press F to round the selected edges")),
-        // Waiting for a plane, the banner already explains the tool that will start on it (26.200); after the
+        // Waiting for a plane, the banner already explains the tool that will start on it; after the
         // Sketch button no tool waits and there is no banner (s23 L-flyout).
         (Tool::PickPlane { .. }, _) => ws.pending_tool.and_then(|k| ws.sketch_tool(k).hint()),
         (t, _) => t.hint(),
@@ -374,7 +374,7 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
             .collect();
         let mins_w: f32 = min_g.iter().map(|g| g.size().x + 16.0 + 6.0).sum();
         let g = p.layout_no_wrap(crate::i18n::tr_s(text.clone()), theme::body(11.0), Tokens::text());
-        // In a sketch the length reads grey (26.220, s129: "5 edges ∿ 50.3115 mm").
+        // In a sketch the length reads grey ("5 edges ∿ 50.3115 mm").
         let length_ink = if ws.session.active_sketch.is_some() { Tokens::text_dim() } else { Tokens::text_strong() };
         let lg = length.as_ref().map(|l| p.layout_no_wrap(crate::i18n::tr_s(l.clone()), theme::body(11.0), length_ink));
         // Two lines meeting at a corner add their angle before the length (s15-006: "2 edges | ∠ 120.9638° | ∿ …").
@@ -383,7 +383,7 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
             .map(|d| p.layout_no_wrap(crate::workspace::viewport::format_degrees(d), theme::body(11.0), Tokens::text_strong()));
         let angle_w = ag.as_ref().map_or(0.0, |a| a.size().x + 24.0 + 6.0);
         // A round face also says how tall it is, after its diameter (#35: "1 face | ⌀ 10 mm | ↕ 18 mm | ‹").
-        // A whole circle (a sketch's or a round edge) adds its diameter after its length (26.220, s129-curve-out).
+        // A whole circle (a sketch's or a round edge) adds its diameter after its length.
         let circle = ws.session.selection_circle_radius().filter(|_| !round && lg.is_some());
         let hg = ws
             .session

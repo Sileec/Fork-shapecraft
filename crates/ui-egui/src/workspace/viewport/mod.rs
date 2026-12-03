@@ -207,7 +207,7 @@ impl Workspace {
             // The face it grew from stays picked on the part as it was; the new end face isn't.
             vec![Pick::Face { body: Self::before_id(body), face }]
         } else if matches!(&self.tool, Tool::Move(t) if t.dragging.is_some()) {
-            // While a Move handle is held the bodies show plain, unpicked (26.220, s129-arrowhold and s129-ring47).
+            // While a Move handle is held the bodies show plain, unpicked.
             Vec::new()
         } else if live
             && (matches!(self.tool, Tool::Move(_) | Tool::Scale(_) | Tool::Pattern(_) | Tool::RotateAxis(_))
@@ -323,7 +323,7 @@ impl Workspace {
         }
         self.sketch_fillet_handle(ui);
         // A tool whose pull applied live (Extrude, Chamfer/Fillet, Shell, Offset Face…): Cancel takes the step back,
-        // Done keeps it (26.200, s11-101).
+        // Done keeps it.
         let live = self.is_live() && !matches!(self.tool, Tool::Idle);
         // Booleans apply on Done (shown from the start, s11-112).
         // Union offers Done at once; Subtract and Intersect once they have what they need (s11-112/113); the

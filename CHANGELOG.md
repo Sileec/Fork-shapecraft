@@ -3,8 +3,9 @@
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
 ## 0.13.20-alpha
-**Drag History steps into a new order or into a group, Measure on sketch curves, Measure's rows as the reference
-lists them, Extrude's handle row and pulled cut as in the reference, and a fix for To Object on faces with a sketch.**
+**Drag History steps into a new order or into a group, Measure on sketch curves, a Two-Sided extrude in ShapeCraft
+Extras, curves that stay picked when you leave a sketch, clearer Move, Extrude and Fillet handles, and a fix for To
+Object on faces with a sketch.**
 ### New
 - **Drag a History step to move it.** A blue line shows where it lands; drop it on a group's row to put it in that
   group as its last step. The model is rebuilt in the new order (one undo step); a step that now comes before what it

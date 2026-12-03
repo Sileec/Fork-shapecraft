@@ -460,7 +460,7 @@ fn result_index(result: &str, side: Option<f64>, distance: f64) -> (usize, bool)
         "intersect" => (3, false),
         _ => match side {
             None => (0, true),
-            // Not pulled yet: New Body (s129-r34, a circle on a face at 0 mm).
+            // Not pulled yet: New Body (a circle on a face at 0 mm).
             Some(_) if distance.abs() < 1e-9 => (0, true),
             Some(side) => (if distance * side > 0.0 { 2 } else { 1 }, true),
         },

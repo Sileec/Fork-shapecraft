@@ -272,8 +272,7 @@ impl Workspace {
                 for w in pts.chunks(2).filter(|w| w.len() == 2) {
                     painter.line_segment([w[0], w[1]], Stroke::new(1.6, Color32::from_white_alpha(200)));
                 }
-                // The turn so far as a solid arc over it, from where the drag began, fading in from its start (26.220,
-                // s129-ring47).
+                // The turn so far as a solid arc over it, from where the drag began, fading in from its start.
                 let at = |th: f64| self.to_screen(pivot + (u * th.cos() + v * th.sin()) * r);
                 if let (Some((_, p0, v0)), Some(cur)) = (t.dragging, self.cursor) {
                     let near = |q: Pos2| {
@@ -344,7 +343,7 @@ impl Workspace {
                         ui.ctx().data_mut(|d| d.insert_temp(ui.scope_id().with("move-link-pill"), lr));
                     }
                 }
-                // (A plane handle being dragged shows no value, only the gizmo and Copy: 26.220, s129-planarhold.)
+                // (A plane handle being dragged shows no value, only the gizmo and Copy.)
                 if arrow_tip.is_none() && (typed.is_some() || t.dragging.is_some() && !matches!(t.handle, Handle::Plane(_))) {
                     let text = match t.handle {
                         Handle::Plane(_) => format_length(t.planar.length(), units),
@@ -656,7 +655,7 @@ impl Workspace {
                         let step = r.width().max(r.height()) / 2.0 + 26.0;
                         let pr = axis_pill(&painter, far + dir * (30.0 + step), dir, "Copy", t.copy);
                         ui.ctx().data_mut(|d| d.insert_temp(ui.scope_id().with("scale-copy-pill"), pr));
-                        // Scale Mode's badge follows Copy (26.200).
+                        // Scale Mode's badge follows Copy.
                         let after = pr.width().max(pr.height()) / 2.0 + 17.0;
                         crate::workspace::badges::paint_row(self, ui, &painter, far + dir * (30.0 + step + after), dir);
                     }
@@ -909,7 +908,7 @@ impl Workspace {
             }
             if let Some(b0) = self.to_screen(t.origin) {
                 let len = (s0 - b0).length();
-                // 26.220 (s129-ext1): a thin white line from the profile to the handle, with a white tip at each end
+                // A thin white line from the profile to the handle, with a white tip at each end
                 // (out from the profile, in at the handle).
                 if len > 30.0 {
                     let d = (s0 - b0) / len;
@@ -924,7 +923,7 @@ impl Workspace {
                     }
                 }
                 // From the handle outward: the Result badge, the Sides badge, then the value with a blue edge ("0 mm"
-                // before any pull), as observed (s129-ext1, rest and pulled alike).
+                // before any pull), as observed (at rest and pulled alike).
                 let text = format_length(shown_len, units);
                 let half = super::paint::pill_half(&text);
                 let reach = crate::workspace::badges::paint_row_back(self, ui, &painter, s0 + sdir * 30.0, sdir);
@@ -957,7 +956,7 @@ impl Workspace {
             && let Some((c, foot, axis)) = self.revolve_frame(t)
             && let (Some(s0), Some(f)) = (self.to_screen(c), self.to_screen(foot))
         {
-            // As observed (26.200): a blue ↕ on the profile, a dashed radius to the axis and the dashed circle the
+            // As observed: a blue ↕ on the profile, a dashed radius to the axis and the dashed circle the
             // handle travels; away from the axis, the Result badge and then the angle.
             let ink = Color32::from_white_alpha(215);
             let r = c.distance(foot);
@@ -1022,7 +1021,7 @@ impl Workspace {
                 Tool::Shell(t) => Some((t.anchor, t.thickness)),
                 Tool::OffsetPlane(t) => Some((t.anchor, t.distance)),
                 Tool::OffsetEdge(t) => Some((t.anchor, t.distance)),
-                // A fillet's lead runs from the edge out to its handle (26.220, s129-filletpull).
+                // A fillet's lead runs from the edge out to its handle.
                 Tool::Fillet(t) if t.two.is_none() => Some((t.anchor, t.radius)),
                 _ => None,
             } && d0.abs() > 1e-9
@@ -1044,7 +1043,7 @@ impl Workspace {
             }
             let mut label_at = s0 + sdir * 40.0;
             let mut label_dir = sdir;
-            // Offset Edge (26.200, s11-075): the value inward of the arrow, then a small offset-edge badge.
+            // Offset Edge: the value inward of the arrow, then a small offset-edge badge.
             if matches!(self.tool, Tool::OffsetEdge(_)) {
                 label_at = s0 - sdir * 36.0;
                 // Its Type badge (Single / Chain), as in the manual.
