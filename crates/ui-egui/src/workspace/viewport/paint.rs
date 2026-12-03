@@ -235,17 +235,17 @@ fn typed_at_start(painter: &egui::Painter, at: Pos2, typed: Option<&str>) {
 }
 
 pub(super) fn value_field(painter: &egui::Painter, center: Pos2, typed: &str) {
-    // See-through: the panel #30323d at 64 % (about #282931 over the dark view), the field a light veil over it, so
-    // a face behind tints it.
+    // See-through, neutral grey (26.220, sampled over the dark view and over a face): the panel #28282a at 55 %, the
+    // field #444448 at 60 % over it, so a face behind only just tints it.
     let alpha = |c: Color32, a: u8| Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), a);
     let state = field_state(painter.ctx());
     // Room for the warning sign between the field and the keypad key while the text doesn't work.
     let warn = if state.invalid { 24.0 } else { 0.0 };
     let panel = Rect::from_min_size(center + vec2(13.0 - 107.0, -17.0), vec2(214.0 + warn, 34.0));
-    painter.rect_filled(panel, radius(9), alpha(theme::c(0x30323d), 165));
+    painter.rect_filled(panel, radius(9), alpha(theme::c(0x28282a), 140));
     note_field(painter, panel.expand(4.0));
     let field = Rect::from_min_size(panel.min + vec2(4.0, 4.0), vec2(176.0, 26.0));
-    painter.rect_filled(field, radius(7), alpha(theme::c(0x5f6a86), 51));
+    painter.rect_filled(field, radius(7), alpha(theme::c(0x444448), 153));
     painter.rect_stroke(field, radius(7), Stroke::new(2.0, theme::c(0x2f4793)), StrokeKind::Inside);
     let g = painter.layout_no_wrap(typed.to_string(), theme::body(14.0), Tokens::text_strong());
     let tw = g.size().x;
