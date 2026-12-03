@@ -3,58 +3,45 @@
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
 ## 0.13.23-alpha
-**Primitives that snap to a face and combine with what they touch, and the View popover, project switcher, Screenshot
-sheet and History closer to how they should look.**
+**Primitives with an arrow for every size, a Result badge and face snapping; curvature combs; Fractional inches and
+grids that step in round inches or feet; and menus, popovers and panels closer to how they should look.**
 ### New
+- **Primitives: an arrow for every size.** A box shows its length and width arrows as well as its height; a cylinder,
+  cone or sphere its diameter across the view (a cone its top too). Pull an arrow, or click it and type; the size
+  typing changes has a blue-edged value.
 - **Primitives: Result.** A primitive placed where it meets a body shows a Result badge after the size you're
   changing: New Body, Union, Intersect or Subtract.
 - **Primitives snap to a face**: while one waits to be placed, the face under the pointer fills purple with its
   corners and edge middles marked; click near one to put the primitive exactly there.
-- **View ▸ Appearance ▸ Show Pinned Measurements.**
-### Changed
-- **A primitive goes on an item or the origin**; a click on nothing ends the tool.
-- **A primitive's or a sketch's History step** no longer offers Duplicate or Zoom To in its menu.
-- **The project switcher** runs up over the title bar, with taller rows and larger icons.
-- **The Screenshot sheet** is centred on the window.
-- **The View popover**: Views / Appearance sits at the top, and the field-of-view slider has more room.
-- **History's Related to Selection bar** is a little softer.
-
-## 0.13.22-alpha
-**Curvature combs, inch and foot grids that step in round numbers, Fractional inches, and popovers and menus closer
-to how they should look.**
-### New
+- **Tools ▸ Primitives** opens Box, Sphere, Cone and Cylinder, and the running tool shows that shape's name and icon.
 - **Display Modes ▸ Curve Analysis ▸ Show Curvature Combs**: every curved sketch curve shown gets a comb, its teeth
   as long as the curve bends, with a red line along their tips.
 - **Fractional inches**: in inches, Units ▸ Foot & Inch Format ▸ Fractional shows lengths to the nearest sixteenth
   (16 1/2 in).
+- **View ▸ Appearance ▸ Show Pinned Measurements.**
+- **The Items ⋯ menu** adds New Folder, Show Hidden Sketches, Invert Sketch Visibility, Collapse All Folders and
+  Expand All Folders, in groups.
+- **History has a footer** with a New Group button for the steps you ⌘-clicked.
 ### Changed
+- **A primitive goes on an item or the origin**; a click on nothing ends the tool. While it's being placed it is drawn
+  plain grey, isn't listed in Items until it's applied, and its card opens only when you ask for it (or with Show on
+  Tool Start).
 - **The grid in inches or feet** steps in round numbers of that unit (0.05 in, 0.005 ft), not in converted
   millimetres.
 - **The Units popover** shows Foot & Inch Format only in inches or feet, before Degree Format.
 - **The Snapping popover** has bold titles, a picture before each switch and a rule under each row.
 - **The right column's popovers** sit closer to their button with a rounded arrow, their switches a deeper blue, and
   the column's labels hide while one is open.
+- **The View popover**: Views / Appearance sits at the top, and the field-of-view slider has more room.
 - **Right-clicking an item in Items** offers New Folder with Item, Show/Hide, Isolate and Rename, then Delete, Zoom to
   and New Drawing..., in groups.
+- **A primitive's or a sketch's History step** no longer offers Duplicate or Zoom To in its menu.
+- **History's Related to Selection bar** is a little softer.
+- **The project switcher** runs up over the title bar, with taller rows and larger icons.
+- **The Screenshot sheet** is centred on the window.
+- **The Items filter menu** opens to the right of its button; **the Items footer** sits a little lower, with a clearer
+  New Folder icon.
 - **A column cut to fit the window** starts a little lower under the line below Items.
-- **A primitive being placed** isn't listed in Items until it's applied.
-
-## 0.13.21-alpha
-**Primitives with an arrow for every size and a menu of their own, a fuller Items menu, footers for Items and History,
-and smaller touches to cards and wording.**
-### New
-- **Primitives: an arrow for every size.** A box shows its length and width arrows as well as its height; a cylinder,
-  cone or sphere its diameter across the view (a cone its top too). Pull an arrow, or click it and type; the size
-  typing changes has a blue-edged value.
-- **Tools ▸ Primitives** opens Box, Sphere, Cone and Cylinder, and the running tool shows that shape's name and icon.
-- **The Items ⋯ menu** adds New Folder, Show Hidden Sketches, Invert Sketch Visibility, Collapse All Folders and
-  Expand All Folders, in groups.
-- **History has a footer** with a New Group button for the steps you ⌘-clicked.
-### Changed
-- **A primitive being placed** is drawn plain grey, not picked, and its card opens only when you ask for it (or with
-  Show on Tool Start).
-- **The Items filter menu** opens to the right of its button.
-- **The Items footer** sits a little lower, with a clearer New Folder icon.
 - **Card pull-downs** (Continuity, Overflow…) are as wide as their text.
 - **CLI:** axis_along_edge, plane_through_edge and plane_on_curve list their sketch-curve form in their help.
 
