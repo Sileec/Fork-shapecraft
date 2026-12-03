@@ -413,6 +413,13 @@ impl FilletTool {
         t.lines = t.edge_lines(s);
         // Worked out now: once a live chamfer is applied the body's edges are numbered anew.
         t.sides = t.sides(s);
+        // The handle runs square to the edge, out along the bisector of its two faces (26.220, s129-filletpull),
+        // still pointing out of the part.
+        if let Some((_, [a, b])) = t.sides
+            && let Some(out) = (-(a + b)).try_normalize()
+        {
+            t.dir = if out.dot(dir) < 0.0 { -out } else { out };
+        }
         Some(t)
     }
 

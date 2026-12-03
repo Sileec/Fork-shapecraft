@@ -1022,6 +1022,8 @@ impl Workspace {
                 Tool::Shell(t) => Some((t.anchor, t.thickness)),
                 Tool::OffsetPlane(t) => Some((t.anchor, t.distance)),
                 Tool::OffsetEdge(t) => Some((t.anchor, t.distance)),
+                // A fillet's lead runs from the edge out to its handle (26.220, s129-filletpull).
+                Tool::Fillet(t) if t.two.is_none() => Some((t.anchor, t.radius)),
                 _ => None,
             } && d0.abs() > 1e-9
                 && let Some(b0) = self.to_screen(anchor)

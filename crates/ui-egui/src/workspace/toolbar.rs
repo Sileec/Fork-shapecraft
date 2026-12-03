@@ -418,7 +418,7 @@ pub const FACE: &[ToolDef] = &[
 /// Ends a contextual set that doesn't fit the window's height and opens the rest (as observed, L05).
 pub const MORE_OVERFLOW: ToolDef = ToolDef { flyout: true, ..t(Icon::More, "More", "", Flyout(Category::Overflow)) };
 
-/// One edge picked (26.200, s11-105).
+/// One edge picked (26.200, s11-105; 26.220 leaves out Split Body, s129-edge).
 pub const EDGE: &[ToolDef] = &[
     t(Icon::MoveRotate, "Move/Rotate", "M", Tool(ToolKind::Move)),
     t(Icon::Scale, "Scale", "S", Tool(ToolKind::Scale)),
@@ -431,7 +431,6 @@ pub const EDGE: &[ToolDef] = &[
     t(Icon::Plane, "Plane - Through Edge", "", Tool(ToolKind::PlaneEdge)),
     t(Icon::Translate, "Translate", "N", Tool(ToolKind::Translate)),
     t(Icon::RotateAxis, "Rotate Around Axis", "", Tool(ToolKind::RotateAxis)),
-    t(Icon::SplitBody, "Split Body", "", Tool(ToolKind::SplitBody)),
     t(Icon::ProjectSketch, "Project as Sketch", "P", Tool(ToolKind::Project)),
     t(Icon::ProjectEdge, "Project as Edge", "", Tool(ToolKind::ProjectEdge)),
 ];
