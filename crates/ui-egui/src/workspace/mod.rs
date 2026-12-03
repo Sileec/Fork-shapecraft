@@ -154,11 +154,13 @@ pub struct ViewOptions {
     /// View ▸ Show Sketches: off (the default) hides sketches in the Visualized look only; while
     /// modeling a sketch shows by its own eye either way.
     pub sketches: bool,
+    /// Display Modes ▸ Curve Analysis ▸ Show Curvature Combs: a comb on every curved sketch curve shown.
+    pub combs: bool,
 }
 
 impl Default for ViewOptions {
     fn default() -> Self {
-        Self { grid: false, axes: true, edges: true, hidden_edges: false, decals: true, pinned: true, sketches: false }
+        Self { grid: false, axes: true, edges: true, hidden_edges: false, decals: true, pinned: true, sketches: false, combs: false }
     }
 }
 

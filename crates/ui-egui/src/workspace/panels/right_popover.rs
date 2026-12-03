@@ -11,7 +11,8 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
     use crate::workspace::popover::Row;
     use shapecraft_render::DisplayMode as D;
     let bounds = ui.ctx().content_rect();
-    let top_right = pos2(at.x - 10.0, at.y + 21.0);
+    // The arrow's tip ends 5 short of the button.
+    let top_right = pos2(at.x - 5.0, at.y + 21.0);
     let (clicked, rect) = match pop {
         RightPop::Display => {
             let d = ws.display;
@@ -46,6 +47,9 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
                 }
                 _ => {
                     rows.extend([
+                        Row::Header("Curve Analysis"),
+                        Row::Switch { label: "Show Curvature Combs", on: ws.view_opts.combs },
+                        Row::Separator,
                         Row::Header("Options"),
                         Row::Switch { label: "Show Edges", on: ws.view_opts.edges },
                         Row::Switch { label: "Show Hidden Edges", on: ws.view_opts.hidden_edges },
@@ -86,10 +90,11 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
                         _ => D::Curvature { scale: pct },
                     };
                 }
-                (Some((16, _)), false) if d == D::XRay => ws.xray_opacity = scale.get().clamp(0.05, 0.9) as f32,
-                (Some((11, _)), false) => ws.view_opts.edges = !ws.view_opts.edges,
-                (Some((12, _)), false) => ws.view_opts.hidden_edges = !ws.view_opts.hidden_edges,
-                (Some((13, _)), false) => ws.view_opts.decals = !ws.view_opts.decals,
+                (Some((19, _)), false) if d == D::XRay => ws.xray_opacity = scale.get().clamp(0.05, 0.9) as f32,
+                (Some((11, _)), false) => ws.view_opts.combs = !ws.view_opts.combs,
+                (Some((14, _)), false) => ws.view_opts.edges = !ws.view_opts.edges,
+                (Some((15, _)), false) => ws.view_opts.hidden_edges = !ws.view_opts.hidden_edges,
+                (Some((16, _)), false) => ws.view_opts.decals = !ws.view_opts.decals,
                 _ => {}
             }
             (c, r)

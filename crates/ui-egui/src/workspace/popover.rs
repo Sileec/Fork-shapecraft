@@ -140,9 +140,29 @@ pub fn show_at(ui: &mut Ui, id: &str, place: Place, bounds: Rect, rows: &[Row]) 
                 [pos2(ax - 10.0, rect.top() + 1.0), pos2(ax, rect.top() - ARROW + 1.0), pos2(ax + 10.0, rect.top() + 1.0)]
             }
         };
+        // A soft bump, not a sharp triangle: it leaves the edge smoothly and rounds at the tip.
+        let [a, t, b] = tip;
+        let base = (a + (b - a) * 0.5).to_vec2();
+        let bump: Vec<Pos2> = (0..=16)
+            .map(|k| {
+                let u = k as f32 / 16.0;
+                let along = a + (b - a) * u;
+                let out = (1.0 + (std::f32::consts::PI * (2.0 * u - 1.0)).cos()) / 2.0;
+                along + (t.to_vec2() - base) * out
+            })
+            .collect();
         let pa = p.with_clip_rect(rect.expand(ARROW + 2.0));
-        pa.add(egui::Shape::convex_polygon(tip.to_vec(), theme::c(0x252525), Stroke::NONE));
-        pa.add(egui::Shape::line(tip.to_vec(), Stroke::new(1.0, theme::c(0x555555))));
+        // Not convex: a fan from the middle of its base (every point of it is seen from there).
+        let mut fan = egui::Mesh::default();
+        fan.colored_vertex(base.to_pos2(), theme::c(0x252525));
+        for q in &bump {
+            fan.colored_vertex(*q, theme::c(0x252525));
+        }
+        for k in 1..bump.len() as u32 {
+            fan.add_triangle(0, k, k + 1);
+        }
+        pa.add(egui::Shape::mesh(fan));
+        pa.add(egui::Shape::line(bump, Stroke::new(1.0, theme::c(0x555555))));
         let mut y = rect.top() + 5.0;
         for (i, row) in rows.iter().enumerate() {
             let rh = height(row);
@@ -208,7 +228,9 @@ pub fn show_at(ui: &mut Ui, id: &str, place: Place, bounds: Rect, rows: &[Row]) 
                         Tokens::text(),
                     );
                     let track = Rect::from_center_size(pos2(r.right() - 22.0, r.center().y), vec2(38.0, 22.0));
-                    p.rect_filled(track, radius(11), if *on { Tokens::accent() } else { theme::c(0x5a5a5e) });
+                    // An on switch is a deeper blue than the accent, #2443c4.
+                    let on_blue = if theme::is_light() { Tokens::accent() } else { theme::c(0x2443c4) };
+                    p.rect_filled(track, radius(11), if *on { on_blue } else { theme::c(0x5a5a5e) });
                     let knob = if *on { track.right() - 11.0 } else { track.left() + 11.0 };
                     p.circle_filled(pos2(knob, track.center().y), 9.0, theme::c(0xd8d8da));
                     if resp.clicked() {

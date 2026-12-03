@@ -1668,6 +1668,10 @@ msgstr "Carte de courbure"
 msgid "Curvature Map Analysis"
 msgstr "Analyse de la carte de courbure"
 
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
+msgid "Curve Analysis"
+msgstr "Analyse des courbes"
+
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Curves"
 msgstr "Courbes"
@@ -6504,6 +6508,10 @@ msgstr "Coque (H)"
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Show"
 msgstr "Afficher"
+
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
+msgid "Show Curvature Combs"
+msgstr "Afficher les peignes de courbure"
 
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/workspace/panels/right_popover.rs

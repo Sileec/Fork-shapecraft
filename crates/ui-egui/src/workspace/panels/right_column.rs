@@ -238,7 +238,8 @@ impl Workspace {
             p.circle_filled(c + vec2(0.0, 3.0), 0.9, Color32::WHITE);
         }
         // On a phone with Menu Labels off, the right column is icons only too (#9).
-        let labels = !(crate::tablet::small_screen() && self.settings.menu_labels == "Never") && hover_labels;
+        // A popover of this column open hides the labels it would cover.
+        let labels = !(crate::tablet::small_screen() && self.settings.menu_labels == "Never") && hover_labels && self.right_pop.is_none();
         for (i, def) in defs.iter().enumerate().filter(|_| labels) {
             let cy = if i < 2 { top + 1.0 + Tokens::tool_pitch() * (i as f32 + 0.5) } else { hist_y + 1.0 + Tokens::tool_pitch() / 2.0 };
             // The label is a button too (as in the reference: clicking "Display Modes" opens its popover).

@@ -21,6 +21,9 @@ const STEP_TINT: Rgba = Rgba(12, 60, 0, 70);
 impl Workspace {
     pub(super) fn overlays(&self) -> Vec<Overlay> {
         let mut out = Vec::new();
+        if self.view_opts.combs {
+            self.curvature_combs(&mut out);
+        }
         // A History step under the pointer: what it made, as it was then, tinted green over everything (as observed).
         // A step that took material away (a fillet, a cut): the faces it made green, what it took a dark see-through
         // ghost (as observed; #118).
@@ -682,6 +685,77 @@ impl Workspace {
             t.targets.iter().map(|b| (*b, Rgba::hex(0x1fb8e8))).collect()
         } else {
             Vec::new()
+        }
+    }
+}
+
+impl Workspace {
+    /// Curvature combs (Display Modes ▸ Show Curvature Combs): on each curved sketch curve
+    /// shown, thin light-blue teeth stand out from the curve's outer side, as long as it is curved, and a red line
+    /// joins their tips. One scale per curve, so a circle's comb is an even band a little wider than the circle.
+    fn curvature_combs(&self, out: &mut Vec<Overlay>) {
+        use shapecraft_doc::SketchEntity as E;
+        let tooth = Rgba::hex(0x7fc8f0).with_alpha(170);
+        let tips = Rgba::hex(0xe0323c);
+        for sk in &self.session.doc.sketches {
+            if !(self.session.doc.item_shown(sk.id) || self.session.active_sketch == Some(sk.id)) {
+                continue;
+            }
+            for e in &sk.entities {
+                if !matches!(e, E::Circle { .. } | E::Arc { .. } | E::Ellipse { .. } | E::Spline { .. } | E::ControlSpline { .. }) {
+                    continue;
+                }
+                let pts = e.outline();
+                if pts.len() < 3 {
+                    continue;
+                }
+                let closed = pts.first().zip(pts.last()).is_some_and(|(a, b)| a.distance(*b) < 1e-9);
+                let n = pts.len() - usize::from(closed);
+                // The signed curvature at each point from its neighbours (the circle through the three).
+                let at = |i: usize| -> Option<(glam::DVec2, glam::DVec2, f64)> {
+                    let (a, b, c) = if closed {
+                        (pts[(i + n - 1) % n], pts[i], pts[(i + 1) % n])
+                    } else if i == 0 || i + 1 >= pts.len() {
+                        return None;
+                    } else {
+                        (pts[i - 1], pts[i], pts[i + 1])
+                    };
+                    let (u, v) = (b - a, c - b);
+                    let chord = (c - a).length();
+                    if chord < 1e-12 {
+                        return None;
+                    }
+                    let k = 2.0 * u.perp_dot(v) / (u.length() * v.length() * chord).max(1e-18);
+                    let tangent = (c - a) / chord;
+                    // Teeth point away from the centre of curvature.
+                    let out_dir = -tangent.perp() * k.signum();
+                    Some((b, out_dir, k.abs()))
+                };
+                let samples: Vec<_> = (0..n).filter_map(at).collect();
+                let (lo, hi) = pts.iter().fold((pts[0], pts[0]), |(lo, hi), p| (lo.min(*p), hi.max(*p)));
+                let size = (hi - lo).length().max(1e-6);
+                let kmax = samples.iter().map(|s| s.2).fold(0.0, f64::max);
+                if kmax < 1e-9 {
+                    continue;
+                }
+                // The longest tooth is 4% of the curve's size (a circle's band: 8% of its radius, as observed).
+                let scale = 0.04 * size / kmax;
+                let ends: Vec<glam::DVec2> = samples.iter().map(|(p, d, k)| *p + *d * (k * scale)).collect();
+                for ((p, _, _), end) in samples.iter().zip(&ends) {
+                    out.push(Overlay::Line { a: sk.plane.to_world(*p), b: sk.plane.to_world(*end), color: tooth, width: 1.0 });
+                }
+                for w in ends.windows(2) {
+                    out.push(Overlay::Line { a: sk.plane.to_world(w[0]), b: sk.plane.to_world(w[1]), color: tips, width: 1.4 });
+                }
+                if closed && ends.len() > 2 {
+                    out.push(Overlay::Line {
+                        a: sk.plane.to_world(ends[ends.len() - 1]),
+                        b: sk.plane.to_world(ends[0]),
+                        color: tips,
+                        width: 1.4,
+                    });
+                }
+            }
         }
     }
 }

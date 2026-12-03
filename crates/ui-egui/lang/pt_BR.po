@@ -1668,6 +1668,10 @@ msgstr "Mapa de curvatura"
 msgid "Curvature Map Analysis"
 msgstr "Análise do mapa de curvatura"
 
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
+msgid "Curve Analysis"
+msgstr "Análise de curvas"
+
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Curves"
 msgstr "Curvas"
@@ -6504,6 +6508,10 @@ msgstr "Casca (H)"
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Show"
 msgstr "Mostrar"
+
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
+msgid "Show Curvature Combs"
+msgstr "Mostrar pentes de curvatura"
 
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/workspace/panels/right_popover.rs

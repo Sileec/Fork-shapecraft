@@ -1667,6 +1667,10 @@ msgstr ""
 msgid "Curvature Map Analysis"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
+msgid "Curve Analysis"
+msgstr ""
+
 #: crates/ui-egui/src/workspace/history.rs
 msgid "Curves"
 msgstr ""
@@ -6502,6 +6506,10 @@ msgstr ""
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Show"
+msgstr ""
+
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
+msgid "Show Curvature Combs"
 msgstr ""
 
 #: crates/ui-egui/src/menubar.rs
