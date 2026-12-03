@@ -204,6 +204,9 @@ impl Workspace {
         let kept: Vec<Pick> = if let Some((body, face)) = self.growing_face() {
             // The face it grew from stays picked on the part as it was; the new end face isn't.
             vec![Pick::Face { body: Self::before_id(body), face }]
+        } else if matches!(&self.tool, Tool::Move(t) if t.dragging.is_some()) {
+            // While a Move handle is held the bodies show plain, unpicked (26.220, s129-arrowhold and s129-ring47).
+            Vec::new()
         } else if live
             && (matches!(self.tool, Tool::Move(_) | Tool::Scale(_) | Tool::Pattern(_) | Tool::RotateAxis(_))
                 || matches!(&self.tool, Tool::CircularPattern(t) if t.dragging.is_none()))
@@ -222,7 +225,7 @@ impl Workspace {
             doc: &shown,
             selection: if let Some(b) = &boxed {
                 b
-            } else if live || self.growing_face().is_some() {
+            } else if live || self.growing_face().is_some() || matches!(&self.tool, Tool::Move(t) if t.dragging.is_some()) {
                 &kept
             } else if self.offsetting_region() || matches!(self.tool, Tool::SketchFillet { .. }) {
                 &[]
