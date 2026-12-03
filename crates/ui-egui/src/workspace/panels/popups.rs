@@ -381,10 +381,13 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
             .map(|d| p.layout_no_wrap(crate::workspace::viewport::format_degrees(d), theme::body(11.0), Tokens::text_strong()));
         let angle_w = ag.as_ref().map_or(0.0, |a| a.size().x + 24.0 + 6.0);
         // A round face also says how tall it is, after its diameter (#35: "1 face | ⌀ 10 mm | ↕ 18 mm | ‹").
+        // A whole circle (a sketch's or a round edge) adds its diameter after its length (26.220, s129-curve-out).
+        let circle = ws.session.selection_circle_radius().filter(|_| !round && lg.is_some());
         let hg = ws
             .session
             .selection_height()
             .filter(|_| round && lg.is_some())
+            .or(circle.map(|r| 2.0 * r))
             .map(|v| p.layout_no_wrap(shapecraft_doc::format_length(v, units), theme::body(11.0), Tokens::text_strong()));
         let height_w = hg.as_ref().map_or(0.0, |h| h.size().x + 24.0 + 6.0);
         let length_w = lg.as_ref().map_or(0.0, |l| l.size().x + 24.0 + 6.0);
@@ -470,13 +473,19 @@ pub(in crate::workspace) fn popups(ws: &mut Workspace, ui: &mut Ui) {
                     pos2(r.left() + g.size().x + 14.0 + angle_w + lw + 24.0 + 6.0, r.top() + 4.0),
                     vec2(hg.size().x + 24.0, 18.0),
                 );
-                // A height mark: a short upright line with an arrowhead at each end.
                 let (x, y) = (chip.left() + 10.0, chip.center().y);
                 let ink = Stroke::new(1.1, Tokens::text());
-                p.line_segment([pos2(x, y - 5.5), pos2(x, y + 5.5)], ink);
-                for (tip, s) in [(y - 5.5, 1.0f32), (y + 5.5, -1.0)] {
-                    p.line_segment([pos2(x, tip), pos2(x - 2.5, tip + 2.8 * s)], ink);
-                    p.line_segment([pos2(x, tip), pos2(x + 2.5, tip + 2.8 * s)], ink);
+                if circle.is_some() {
+                    // A diameter mark, as for a round face.
+                    p.circle_stroke(pos2(x, y), 5.0, ink);
+                    p.line_segment([pos2(x - 6.0, y + 6.0), pos2(x + 6.0, y - 6.0)], ink);
+                } else {
+                    // A height mark: a short upright line with an arrowhead at each end.
+                    p.line_segment([pos2(x, y - 5.5), pos2(x, y + 5.5)], ink);
+                    for (tip, s) in [(y - 5.5, 1.0f32), (y + 5.5, -1.0)] {
+                        p.line_segment([pos2(x, tip), pos2(x - 2.5, tip + 2.8 * s)], ink);
+                        p.line_segment([pos2(x, tip), pos2(x + 2.5, tip + 2.8 * s)], ink);
+                    }
                 }
                 p.galley(pos2(chip.left() + 19.0, chip.center().y - hg.size().y / 2.0), hg, Tokens::text_strong());
             }

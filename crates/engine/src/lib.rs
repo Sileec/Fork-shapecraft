@@ -616,6 +616,21 @@ impl Session {
     /// The radius of the one selected face when it is round with the same radius all over (a cylinder's wall or a
     /// hole), for the selection pill ("1 face | ⊝ 5.6569 mm | ‹" in the reference, 26.202 s36). Cones, spheres and
     /// anything else answer `None`.
+    /// One whole circle picked, a sketch's or a body's round edge: its radius (26.220 reads "1 edge | ∿ … | ⌀ …").
+    pub fn selection_circle_radius(&self) -> Option<f64> {
+        match self.selection[..] {
+            [Pick::SketchEntity { sketch, entity }] => match self.doc.sketch(sketch)?.entities.get(entity as usize)? {
+                shapecraft_doc::SketchEntity::Circle { radius, .. } => Some(*radius),
+                _ => None,
+            },
+            [Pick::Edge { body, edge }] => match self.kernel.edge_curve(&self.doc.body(body)?.shape, edge).ok()? {
+                shapecraft_kernel::EdgeCurve::Circle { radius, .. } => Some(radius),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
     pub fn selection_radius(&self) -> Option<f64> {
         match self.selection[..] {
             [Pick::Face { body, face }] => self.face_radius(body, face),
