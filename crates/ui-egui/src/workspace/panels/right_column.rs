@@ -168,7 +168,9 @@ impl Workspace {
                 }
             }
             icons::paint(ui.painter(), Rect::from_center_size(cell(0).center(), vec2(27.0, 27.0)), Icon::Snap, Tokens::icon());
-            let step = self.grid_locked.unwrap_or_else(|| shapecraft_render::grid_step(self.camera.world_per_pixel(self.size().y)));
+            let step = self.grid_locked.unwrap_or_else(|| {
+                shapecraft_render::grid_step_in(self.camera.world_per_pixel(self.size().y), self.session.doc.units.scale())
+            });
             let units = self.session.doc.units;
             let mut num = format!("{:.3}", step / units.scale());
             while num.contains('.') && (num.ends_with('0') || num.ends_with('.')) {

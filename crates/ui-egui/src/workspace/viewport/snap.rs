@@ -330,7 +330,7 @@ impl Workspace {
             return p;
         }
         let wpp = self.camera.world_per_pixel(self.size().y);
-        let step = self.grid_locked.unwrap_or_else(|| shapecraft_render::grid_step(wpp));
+        let step = self.grid_locked.unwrap_or_else(|| shapecraft_render::grid_step_in(wpp, self.session.doc.units.scale()));
         let near = |v: f64| {
             let r = (v / step).round() * step;
             if (r - v).abs() / wpp < 6.0 { r } else { v }

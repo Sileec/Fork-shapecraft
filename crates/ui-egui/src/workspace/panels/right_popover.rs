@@ -130,7 +130,7 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
         RightPop::Units => {
             use shapecraft_doc::Units as U;
             let u = ws.session.doc.units;
-            let step = shapecraft_render::grid_step(ws.camera.world_per_pixel(ws.viewport_rect.height() as f64));
+            let step = shapecraft_render::grid_step_in(ws.camera.world_per_pixel(ws.viewport_rect.height() as f64), u.scale());
             let lock = format!("Lock Grid Size ({})", shapecraft_doc::format_length(ws.grid_locked.unwrap_or(step), u));
             let rows = [
                 Row::Header("Units"),
@@ -143,15 +143,28 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
                 Row::Header("Grid"),
                 Row::Switch { label: &lock, on: ws.grid_locked.is_some() },
                 Row::Tip("Tip: the grid size follows the zoom level"),
+            ];
+            // Foot & Inch Format only for inches or feet, before Degree Format; inches read
+            // Fractional / Decimal, feet Architectural / Decimal.
+            let mut rows = rows.to_vec();
+            let feet_inches = matches!(u, U::Inch | U::Foot);
+            let fraction = if u == U::Inch { "Fractional (e.g. 16 1/2)" } else { "Architectural (e.g. 1' - 4 1/2\")" };
+            let decimal = if u == U::Inch { "Decimal (e.g. 16.5\")" } else { "Decimal (e.g. 1.375')" };
+            if feet_inches {
+                rows.extend([
+                    Row::Separator,
+                    Row::Header("Foot & Inch Format"),
+                    Row::Choice { label: fraction, checked: ws.feet_architectural, enabled: true },
+                    Row::Choice { label: decimal, checked: !ws.feet_architectural, enabled: true },
+                ]);
+            }
+            let degrees = rows.len() + 2;
+            rows.extend([
                 Row::Separator,
                 Row::Header("Degree Format"),
                 Row::Choice { label: "Decimal (e.g. 27.25°)", checked: !ws.degrees_fractional, enabled: true },
                 Row::Choice { label: "Fractional (e.g. 27°15')", checked: ws.degrees_fractional, enabled: true },
-                Row::Separator,
-                Row::Header("Foot & Inch Format"),
-                Row::Choice { label: "Decimal (e.g. 1.375')", checked: !ws.feet_architectural, enabled: true },
-                Row::Choice { label: "Architectural (e.g. 1' - 4 1/2\")", checked: ws.feet_architectural, enabled: true },
-            ];
+            ]);
             let (c, r) = crate::workspace::popover::show(ui, "pop-units", top_right, bounds, &rows);
             let unit = |i: usize| ["Millimeter", "Centimeter", "Meter", "Inch", "Foot"].get(i.wrapping_sub(1)).copied();
             match c.map(|c| c.0) {
@@ -161,10 +174,10 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
                     }
                 }
                 Some(8) => ws.grid_locked = if ws.grid_locked.is_some() { None } else { Some(step) },
-                Some(12) => ws.degrees_fractional = false,
-                Some(13) => ws.degrees_fractional = true,
-                Some(16) => ws.feet_architectural = false,
-                Some(17) => ws.feet_architectural = true,
+                Some(12) if feet_inches => ws.feet_architectural = true,
+                Some(13) if feet_inches => ws.feet_architectural = false,
+                Some(i) if i == degrees => ws.degrees_fractional = false,
+                Some(i) if i == degrees + 1 => ws.degrees_fractional = true,
                 _ => {}
             }
             (c, r)

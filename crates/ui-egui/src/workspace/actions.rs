@@ -13,7 +13,8 @@ use super::{RightPop, Search, Section, Workspace, annotate, drawings, sheet_view
 impl Workspace {
     /// The grid's spacing now: the locked one, else what the zoom gives.
     pub(crate) fn grid_size(&self) -> f64 {
-        self.grid_locked.unwrap_or_else(|| shapecraft_render::grid_step(self.camera.world_per_pixel(self.size().y)))
+        self.grid_locked
+            .unwrap_or_else(|| shapecraft_render::grid_step_in(self.camera.world_per_pixel(self.size().y), self.session.doc.units.scale()))
     }
 
     /// The toolbar button / shortcut path for every action.

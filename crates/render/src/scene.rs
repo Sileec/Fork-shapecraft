@@ -320,17 +320,17 @@ pub(crate) fn build(scene: &SceneInput, camera: &Camera, size: DVec2) -> Built {
             // more than lines are drawn towards the eye (0.2% of the way), so the face wins where they meet.
             let back = plane.normal() * (camera.eye() - plane.origin).length() * 0.004;
             let back = if (camera.eye() - plane.origin).dot(plane.normal()) > 0.0 { -back } else { back };
-            grid(&mut out, SketchPlane { origin: plane.origin + back, ..plane }, camera, wpp, c);
+            grid(&mut out, SketchPlane { origin: plane.origin + back, ..plane }, camera, wpp, c, scene.doc.units.scale());
             // The face still lets the grid through, very faintly (a line darkens a light grey face by about 8 of 255,
             // measured): a see-through copy drawn over everything.
             let behind = out.segments.len();
-            grid(&mut out, plane, camera, wpp, c);
+            grid(&mut out, plane, camera, wpp, c, scene.doc.units.scale());
             for s in &mut out.segments[behind..] {
                 s.overlay = true;
                 s.color.3 = (u16::from(s.color.3) * 14 / 255) as u8;
             }
         } else {
-            grid(&mut out, plane, camera, wpp, c);
+            grid(&mut out, plane, camera, wpp, c, scene.doc.units.scale());
             // While sketching, the plane's grid shows through the faded bodies, as observed.
             if scene.active_sketch.is_some() {
                 for s in &mut out.segments[first..] {
@@ -704,16 +704,22 @@ fn center_point(e: &shapecraft_doc::SketchEntity) -> Option<DVec2> {
 /// A grid on the plane: minor lines at a step that keeps ~12 px spacing, major every 10.
 /// The sketch grid's spacing at this zoom (world units per pixel): 1, 2·5 or 5 steps of ten.
 pub fn grid_step(wpp: f64) -> f64 {
-    let raw = (wpp * 14.0).max(1e-6);
+    grid_step_in(wpp, 1.0)
+}
+
+/// The grid's step in mm, a round number (1 or 5 times a power of ten) in the unit `per_unit` mm long: an inch
+/// grid steps 0.05 in where a millimetre one steps 1 mm, a foot grid 0.005 ft.
+pub fn grid_step_in(wpp: f64, per_unit: f64) -> f64 {
+    let raw = (wpp * 14.0 / per_unit).max(1e-9);
     let mut step = 10f64.powf(raw.log10().ceil());
     if step / 2.0 >= raw {
         step /= 2.0;
     }
-    step
+    step * per_unit
 }
 
-fn grid(out: &mut Built, plane: SketchPlane, camera: &Camera, wpp: f64, c: &SceneColors) {
-    let step = grid_step(wpp);
+fn grid(out: &mut Built, plane: SketchPlane, camera: &Camera, wpp: f64, c: &SceneColors, per_unit: f64) {
+    let step = grid_step_in(wpp, per_unit);
     let center = plane.to_local(camera.target);
     let half = (camera.distance * 1.5).max(step * 10.0);
     let n = ((half / step).ceil() as i64).min(400);

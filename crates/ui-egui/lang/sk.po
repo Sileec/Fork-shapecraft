@@ -1810,6 +1810,10 @@ msgstr "Desatinné"
 msgid "Decimal (e.g. 1.375')"
 msgstr "Desatinný (napr. 1.375')"
 
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
+msgid "Decimal (e.g. 16.5\")"
+msgstr "Desatinný (napr. 16.5\")"
+
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Decimal (e.g. 27.25°)"
@@ -2682,6 +2686,10 @@ msgstr "Dopredu"
 #: crates/ui-egui/src/plugins.rs
 msgid "Four pictures to pick from."
 msgstr "Štyri obrázky na výber."
+
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
+msgid "Fractional (e.g. 16 1/2)"
+msgstr "Zlomkový (napr. 16 1/2)"
 
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/workspace/panels/right_popover.rs

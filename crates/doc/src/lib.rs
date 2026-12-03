@@ -1359,9 +1359,27 @@ pub fn format_angle(deg: f64) -> String {
     format!("{s}°")
 }
 
+/// Inches to the nearest 1/16": 16 1/2 in (Inch with Units ▸ Foot & Inch Format ▸ Fractional).
+fn fractional_inches(mm: f64) -> String {
+    let sixteenths = (mm.abs() / 25.4 * 16.0).round() as i64;
+    let sign = if mm < 0.0 && sixteenths > 0 { "-" } else { "" };
+    let (inches, frac) = (sixteenths / 16, sixteenths % 16);
+    let fraction = if frac == 0 {
+        String::new()
+    } else {
+        let g = gcd(frac, 16);
+        format!(" {}/{}", frac / g, 16 / g)
+    };
+    format!("{sign}{inches}{fraction} in")
+}
+
 pub fn format_length(mm: f64, units: Units) -> String {
+    // One switch, as the popover has one section: Architectural for feet, Fractional for inches.
     if units == Units::Foot && display_formats().0 {
         return architectural(mm);
+    }
+    if units == Units::Inch && display_formats().0 {
+        return fractional_inches(mm);
     }
     let v = mm / units.scale();
     let mut s = format!("{v:.4}");
@@ -1404,6 +1422,8 @@ mod tests {
         assert_eq!(format_length(-0.00001, Units::Millimeter), "0 mm");
         assert_eq!(architectural(16.5 * 25.4), "1' - 4 1/2\"");
         assert_eq!(architectural(12.0 * 25.4), "1' - 0\"");
+        assert_eq!(fractional_inches(16.5 * 25.4), "16 1/2 in");
+        assert_eq!(fractional_inches(3.0 * 25.4), "3 in");
     }
 
     #[test]

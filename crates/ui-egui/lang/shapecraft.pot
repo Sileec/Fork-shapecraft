@@ -1809,6 +1809,10 @@ msgstr ""
 msgid "Decimal (e.g. 1.375')"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
+msgid "Decimal (e.g. 16.5\")"
+msgstr ""
+
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Decimal (e.g. 27.25°)"
@@ -2680,6 +2684,10 @@ msgstr ""
 
 #: crates/ui-egui/src/plugins.rs
 msgid "Four pictures to pick from."
+msgstr ""
+
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
+msgid "Fractional (e.g. 16 1/2)"
 msgstr ""
 
 #: crates/ui-egui/src/menubar.rs

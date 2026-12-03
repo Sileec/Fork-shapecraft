@@ -1810,6 +1810,10 @@ msgstr "小数"
 msgid "Decimal (e.g. 1.375')"
 msgstr "小数（如 1.375'）"
 
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
+msgid "Decimal (e.g. 16.5\")"
+msgstr "小数（例如 16.5\"）"
+
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Decimal (e.g. 27.25°)"
@@ -2682,6 +2686,10 @@ msgstr "前进"
 #: crates/ui-egui/src/plugins.rs
 msgid "Four pictures to pick from."
 msgstr "四张图片供选择。"
+
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
+msgid "Fractional (e.g. 16 1/2)"
+msgstr "分数（例如 16 1/2）"
 
 #: crates/ui-egui/src/menubar.rs
 #: crates/ui-egui/src/workspace/panels/right_popover.rs
