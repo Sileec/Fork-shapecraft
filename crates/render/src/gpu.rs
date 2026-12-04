@@ -300,6 +300,10 @@ pub struct Renderer {
     mesh_pipeline: wgpu::RenderPipeline,
     mesh_cull_pipeline: wgpu::RenderPipeline,
     xray_pipeline: wgpu::RenderPipeline,
+    /// Bodies with an opacity under 1 (Visualization's opacity bar): their far side, then their near side, blended
+    /// over what's behind without hiding it, so several in a row show through one another.
+    layer_back_pipeline: wgpu::RenderPipeline,
+    layer_front_pipeline: wgpu::RenderPipeline,
     ghost_pipeline: wgpu::RenderPipeline,
     /// The hidden part of what's selected (or hovered in the Items list), faintly over what hides it.
     through_pipeline: wgpu::RenderPipeline,
@@ -574,6 +578,18 @@ impl Renderer {
                 blend: alpha,
             },
         );
+        let layer_spec = |label| PipelineSpec {
+            label,
+            vs: "vs_mesh",
+            fs: "fs_mesh",
+            buffers: &mesh_buf,
+            topology: tri,
+            depth_write: false,
+            depth_compare: LessEqual,
+            blend: alpha,
+        };
+        let layer_back_pipeline = make_culled(&mesh_layout, layer_spec("see-through far side"), Some(wgpu::Face::Front));
+        let layer_front_pipeline = make_culled(&mesh_layout, layer_spec("see-through near side"), Some(wgpu::Face::Back));
         // A boolean's bodies: see-through and drawn over everything, so all of each shows.
         let ghost_pipeline = make(
             &mesh_layout,
@@ -813,6 +829,8 @@ impl Renderer {
             mesh_pipeline,
             mesh_cull_pipeline,
             xray_pipeline,
+            layer_back_pipeline,
+            layer_front_pipeline,
             through_pipeline,
             ghost_pipeline,
             depth_only_pipeline,
@@ -1099,6 +1117,8 @@ impl Renderer {
         let mut ghost_draws = Vec::new();
         let mut see_draws = Vec::new();
         let mut through_draws = Vec::new();
+        let mut layer_draws: Vec<(f64, usize)> = Vec::new();
+        let eye = camera.eye();
         let chosen = crate::scene::Chosen::of(scene.selection);
         for body in scene.doc.bodies.iter().filter(|b| scene.doc.item_shown(b.id)) {
             let mut key = body.id.0 as usize * KEYS;
@@ -1130,7 +1150,9 @@ impl Renderer {
             // A selected body is drawn a little see-through cyan (only its nearest surface).
             // A tint with alpha (a face growing out under Extrude) is see-through the same way, at its own alpha.
             let tinted_through = color[3] < 0.999;
-            let see_through = ghost.is_none() && !sketching && scene.display.solid() && (tinted_through || chosen.whole(body));
+            // The Visualize look keeps a picked body in its own look (outlined instead, see scene::edges_of).
+            let tinted_pick = chosen.whole(body) && !scene.presentation;
+            let see_through = ghost.is_none() && !sketching && scene.display.solid() && (tinted_through || tinted_pick);
             if let Some(g) = ghost {
                 color = [g[0], g[1], g[2], 0.3];
             } else if see_through {
@@ -1157,7 +1179,7 @@ impl Renderer {
             let mut n = 0usize;
             for p in scene.selection {
                 match *p {
-                    Pick::Body { body: b } if b == body.id => uni.flags[0] = 1,
+                    Pick::Body { body: b } if b == body.id && !scene.presentation => uni.flags[0] = 1,
                     Pick::Face { body: b, face } if b == body.id && n < MAX_SELECTED_FACES => {
                         uni.sel[n] = face;
                         n += 1;
@@ -1219,7 +1241,17 @@ impl Renderer {
             if ghost.is_none() && !sketching && !scene.presentation && scene.display.solid() && (n > 0 || uni.flags[3] == 1) {
                 through_draws.push(key);
             }
-            if ghost.is_some() {
+            // Its own opacity (not a pick or a tool's tint): layered, farthest body first.
+            let own_opacity = !tinted_pick
+                && scene.tints.iter().all(|(id, _)| *id != body.id)
+                && body.appearance.as_ref().is_some_and(|a| a.opacity < 0.999 || scene.presentation && a.transmission > 0.0);
+            if ghost.is_none() && see_through && own_opacity {
+                let far = bounds.map_or(0.0, |(lo, hi)| {
+                    let mid = glam::DVec3::new(f64::from(lo[0] + hi[0]), f64::from(lo[1] + hi[1]), f64::from(lo[2] + hi[2])) / 2.0;
+                    (mid - eye).length()
+                });
+                layer_draws.push((far, key));
+            } else if ghost.is_some() {
                 ghost_draws.push(key);
             } else if see_through {
                 see_draws.push(key);
@@ -1436,6 +1468,32 @@ impl Renderer {
                     }
                 }
             }
+            layer_draws.sort_by(|a, b| b.0.total_cmp(&a.0));
+            // Bodies with their own opacity, farthest first: each one's far side, then its near side. Modeling
+            // draws them before the edges (which stay crisp on top); the Visualize look after the floor's shadows
+            // (fills), which lie under them there.
+            macro_rules! layers {
+                () => {
+                    for (_, key) in &layer_draws {
+                        let Some(b) = self.bodies.get(key) else { continue };
+                        let passes: &[&wgpu::RenderPipeline] = if b.closed_outward && scene.section.is_none() {
+                            &[&self.layer_back_pipeline, &self.layer_front_pipeline]
+                        } else {
+                            &[&self.xray_pipeline]
+                        };
+                        for pl in passes {
+                            pass.set_pipeline(pl);
+                            pass.set_bind_group(1, &b.bind, &[]);
+                            pass.set_vertex_buffer(0, b.vertices.slice(..));
+                            pass.set_index_buffer(b.indices.slice(..), wgpu::IndexFormat::Uint32);
+                            pass.draw_indexed(0..b.count, 0, 0..1);
+                        }
+                    }
+                };
+            }
+            if !scene.presentation {
+                layers!();
+            }
             let streams: [(&wgpu::RenderPipeline, &Stream); 10] = [
                 (&self.cap_pipeline, &self.caps),
                 (&self.line_pipeline, &self.under),
@@ -1473,6 +1531,9 @@ impl Renderer {
                     pass.set_pipeline(pipeline);
                     pass.set_vertex_buffer(0, slice);
                     pass.draw(0..stream.len, 0..1);
+                }
+                if scene.presentation && std::ptr::eq(stream, &self.fills) {
+                    layers!();
                 }
             }
         }

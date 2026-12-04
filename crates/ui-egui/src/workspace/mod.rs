@@ -244,6 +244,10 @@ pub struct Workspace {
     /// Used Materials' right-click menu: where, and which material.
     pub(crate) vis_used_menu: Option<(Pos2, Option<shapecraft_doc::Appearance>)>,
     pub vis_draft: Option<egui::Color32>,
+    /// The opacity bar being dragged (Properties, Visualization): its value, so the whole drag is one step.
+    pub vis_alpha_draft: Option<f32>,
+    /// Which right-hand column is drawn this frame: History's ("side") or Visualization's ("side-vis").
+    side_column: &'static str,
     /// Decals: thumbnails of the library's pictures, a picture being dragged onto a body, the decal picked on one,
     /// and whether its centre handle is being dragged.
     pub decal_thumbs: std::collections::HashMap<u64, (std::sync::Arc<shapecraft_doc::Pixels>, egui::TextureHandle)>,
@@ -825,6 +829,8 @@ impl Workspace {
             vis_eyedrop: false,
             vis_used_menu: None,
             vis_draft: None,
+            vis_alpha_draft: None,
+            side_column: "side",
             decal_thumbs: std::collections::HashMap::new(),
             decal_drag: None,
             decal_sel: None,
@@ -1332,7 +1338,14 @@ impl Workspace {
         // The columns slide in and out (crate::motion), and the view's edges ride with them: the tools docked beside
         // a column are carried along, overshoot and all.
         let items_edge = crate::motion::column(ui.ctx(), "items", items_rect, crate::motion::Edge::Left);
-        let side_edge = crate::motion::column(ui.ctx(), "side", history_rect, crate::motion::Edge::Right);
+        // History and Visualization's panel are columns of their own: entering or leaving Visualization throws one
+        // out to the right and slides the other in once it has made way (observed s132, ~0.15 s apart).
+        let vis_side = self.visualizing && self.drawings.is_none();
+        let (side_name, other) = if vis_side { ("side-vis", "side") } else { ("side", "side-vis") };
+        let _ = crate::motion::column(ui.ctx(), other, None, crate::motion::Edge::Right);
+        let delay = if crate::motion::column_leaving(ui.ctx(), other) { 0.15 } else { 0.0 };
+        let side_edge = crate::motion::column_after(ui.ctx(), side_name, history_rect, crate::motion::Edge::Right, delay);
+        self.side_column = side_name;
         let vp_left = items_edge.map_or(full.left(), |x| x.max(full.left() - 3.0) + 3.0);
         let vp_right = side_edge.map_or(full.right(), |x| x.min(full.right() + 3.0) - 3.0);
         self.viewport_rect = Rect::from_min_max(pos2(vp_left, body_top), pos2(vp_right, full.bottom()));
@@ -1426,7 +1439,11 @@ impl Workspace {
             }
             crate::motion::swap_end(ui, "side-page", page, which);
         }
-        crate::motion::column_end(ui, "side", side_begin);
+        crate::motion::column_end(ui, self.side_column, side_begin);
+        // The other right-hand column, on its way out: its last picture is thrown off to the right.
+        let leaving = if self.side_column == "side" { "side-vis" } else { "side" };
+        let none = crate::motion::column_begin(ui);
+        crate::motion::column_end(ui, leaving, none);
         step_card::show(self, ui);
         panels::popups(self, ui);
         if self.switcher {

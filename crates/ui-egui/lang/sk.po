@@ -270,6 +270,9 @@ msgid "Absolute"
 msgstr "Absolútne"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Accent Color"
+msgstr "Farba zvýraznenia"
+
 msgid "Accent Color:"
 msgstr "Farba zvýraznenia:"
 
@@ -336,6 +339,10 @@ msgstr "Pridať zo súboru…"
 #: crates/ui-egui/src/plugins.rs
 msgid "Add {}?"
 msgstr "Pridať {}?"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Add-ons"
+msgstr "Doplnky"
 
 #: crates/ui-egui/src/plugins.rs
 msgid "Added"
@@ -493,7 +500,6 @@ msgstr "Presnosť uhla"
 msgid "Animate Camera"
 msgstr "Animovať kameru"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Animations:"
 msgstr "Animácie:"
 
@@ -514,6 +520,9 @@ msgid "Aperture"
 msgstr "Clona"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "App Version"
+msgstr "Verzia aplikácie"
+
 msgid "App Version: {}"
 msgstr "Verzia aplikácie: {}"
 
@@ -525,6 +534,10 @@ msgstr "Vzhľad"
 #: crates/ui-egui/src/workspace/panels/titlebar.rs
 msgid "Apple Pencil may not be connected"
 msgstr "Apple Pencil možno nie je pripojené"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Application"
+msgstr "Aplikácia"
 
 #: crates/ui-egui/src/cloud.rs
 #: crates/ui-egui/src/workspace/slicers.rs
@@ -567,9 +580,12 @@ msgstr "Výber oblasti."
 msgid "Arris parity"
 msgstr "Porovnanie Arris"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Arrow keys nudge 1 mm or 1° (⇧ 10)"
 msgstr "Šípky posúvajú o 1 mm alebo 1° (⇧ 10)"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Arrow keys nudge Move/Rotate 1 mm or 1° (⇧ 10)"
+msgstr "Šípky posúvajú/otáčajú o 1 mm alebo 1° (⇧ 10)"
 
 #: crates/ui-egui/src/settings.rs
 #: crates/ui-egui/src/updates.rs
@@ -1091,6 +1107,9 @@ msgid "Circular"
 msgstr "Kruhové"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Circular Annotations"
+msgstr "Popis kruhových prvkov"
+
 msgid "Circular Annotations:"
 msgstr "Popis kruhových prvkov:"
 
@@ -1375,6 +1394,9 @@ msgid "Closest Point"
 msgstr "Najbližší bod"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Coarser While Moving"
+msgstr "Hrubšie pri pohybe"
+
 msgid "Coarser While Moving:"
 msgstr "Hrubšie pri pohybe:"
 
@@ -1655,6 +1677,9 @@ msgid "Create {}…"
 msgstr "Vytvoriť {}…"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Ctrl+Backspace deletes the open History step"
+msgstr "Ctrl+Backspace odstráni otvorený krok histórie"
+
 msgid "Ctrl+Backspace deletes the open step"
 msgstr "Ctrl+Backspace odstráni otvorený krok"
 
@@ -2163,6 +2188,10 @@ msgstr "Pohľad otočíte potiahnutím jedným prstom"
 msgid "Draw (a round stroke makes a circle), and drag handles and arrows."
 msgstr "Kreslite (okrúhly ťah vytvorí kružnicu) a ťahajte úchyty a šípky."
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Draw Lines and Points Thicker"
+msgstr "Hrubšie čiary a body"
+
 #: crates/ui-egui/src/workspace/sheet_views.rs
 msgid "Draw a circle from its centre to define the magnified area"
 msgstr "Nakreslite kružnicu od stredu a určte zväčšenú oblasť"
@@ -2191,7 +2220,6 @@ msgstr "Nakreslite základňu stojana."
 msgid "Draw the bottom of the cup."
 msgstr "Nakreslite dno pohára."
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Draw thicker"
 msgstr "Kresliť hrubšie"
 
@@ -2529,6 +2557,9 @@ msgid "Factor"
 msgstr "Faktor"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Fancy Animations"
+msgstr "Efektné animácie"
+
 msgid "Fancy animations"
 msgstr "Efektné animácie"
 
@@ -2549,6 +2580,10 @@ msgstr "Súbor"
 #: crates/ui-egui/src/workspace/export.rs
 msgid "File Name"
 msgstr "Názov súboru"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Files & Sync"
+msgstr "Súbory a synchronizácia"
 
 #: crates/ui-egui/src/workspace/export.rs
 msgid "Files are named after the items"
@@ -2596,6 +2631,9 @@ msgid "Fillet Sketch"
 msgstr "Zaobliť náčrt"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Fillet and Chamfer stop at the biggest size that fits"
+msgstr "Zaoblenie a skosenie sa zastavia pri najväčšej veľkosti, ktorá sa zmestí"
+
 msgid "Fillet and Chamfer:"
 msgstr "Zaoblenie a skosenie:"
 
@@ -2969,7 +3007,6 @@ msgstr "Vysoká (predvolené)"
 msgid "History"
 msgstr "História"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "History:"
 msgstr "História:"
 
@@ -3113,7 +3150,6 @@ msgstr "Importovať ako nový projekt..."
 msgid "Import canceled"
 msgstr "Import zrušený"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Import:"
 msgstr "Import:"
 
@@ -3125,6 +3161,10 @@ msgstr "Importuje sa"
 #: crates/ui-egui/src/workspace/visual.rs
 msgid "Import…"
 msgstr "Importovať…"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Improves performance on large designs by drawing them with less detail while the view moves."
+msgstr "Zrýchľuje veľké návrhy tým, že ich počas pohybu pohľadu kreslí s menšími detailmi."
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "In testing: an early look, not finished. Rough edges are expected."
@@ -3186,6 +3226,9 @@ msgid "Input"
 msgstr "Vstup"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Input Device"
+msgstr "Vstupné zariadenie"
+
 msgid "Input Device:"
 msgstr "Vstupné zariadenie:"
 
@@ -3417,10 +3460,10 @@ msgid "Keyboard\nShortcuts"
 msgstr "Klávesové\nskratky"
 
 #: crates/ui-egui/src/landing.rs
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Keyboard Shortcuts"
 msgstr "Klávesové skratky"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Keyboard Shortcuts:"
 msgstr "Klávesové skratky:"
 
@@ -3432,10 +3475,10 @@ msgstr "Klávesové skratky…"
 msgid "Landscape"
 msgstr "Na šírku"
 
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Language"
 msgstr "Jazyk"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Language:"
 msgstr "Jazyk:"
 
@@ -3559,7 +3602,6 @@ msgstr "Lineárne"
 msgid "Linear Pattern"
 msgstr "Lineárne pole"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Lines and Points:"
 msgstr "Čiary a body:"
 
@@ -3760,6 +3802,9 @@ msgid "Medium"
 msgstr "Stredná"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Menu Icon Size"
+msgstr "Veľkosť ikon ponuky"
+
 msgid "Menu Icon Size:"
 msgstr "Veľkosť ikon ponuky:"
 
@@ -3881,6 +3926,7 @@ msgstr "Vymodelujte jedno držadlo. Zrkadliť urobí druhé."
 
 #: crates/ui-egui/src/workspace/drawings.rs
 #: crates/ui-egui/src/workspace/panels/left_toolbar.rs
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Modeling"
 msgstr "Modelovanie"
 
@@ -3951,7 +3997,6 @@ msgstr "Posunúť/otočiť"
 msgid "Move/Rotate (M)"
 msgstr "Posunúť/otočiť (M)"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Move/Rotate:"
 msgstr "Posunúť/Otočiť:"
 
@@ -3990,6 +4035,10 @@ msgstr "Názov (Z – A)"
 #: crates/ui-egui/src/workspace/drawings.rs
 msgid "Name:"
 msgstr "Názov:"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Navigation"
+msgstr "Navigácia"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Navigation\nPresets"
@@ -4179,6 +4228,10 @@ msgstr "Zatiaľ žiadne projekty"
 #: crates/ui-egui/src/landing.rs
 msgid "No recently deleted projects"
 msgstr "Žiadne nedávno odstránené projekty"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "No results"
+msgstr "Žiadne výsledky"
 
 #: crates/ui-egui/src/landing.rs
 msgid "No results for \"{}\""
@@ -5060,6 +5113,10 @@ msgid "Popular Presets"
 msgstr "Obľúbené predvoľby"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Popups, panels and pages move into place."
+msgstr "Okná, panely a stránky sa presunú na miesto."
+
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Port:"
 msgstr "Port:"
 
@@ -5325,7 +5382,6 @@ msgstr "Polomer"
 msgid "Radius and Diameter"
 msgstr "Polomer a priemer"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Radius and Diameter labels circles and round holes by\ndiameter; Always Radius uses the radius everywhere."
 msgstr "Polomer a priemer popisuje kružnice a okrúhle otvory\npriemerom; Vždy polomer používa všade polomer."
 
@@ -5447,6 +5503,9 @@ msgid "Rename Project…"
 msgstr "Premenovať projekt…"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Rendering Quality"
+msgstr "Kvalita vykresľovania"
+
 msgid "Rendering Quality:"
 msgstr "Kvalita vykresľovania:"
 
@@ -5556,6 +5615,9 @@ msgid "Reveal in Items Sidebar"
 msgstr "Ukázať v paneli Položky"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Reverse Zoom Scroll Direction"
+msgstr "Obrátiť smer posúvania pri zväčšení"
+
 msgid "Reverse scroll direction"
 msgstr "Obrátiť smer posúvania"
 
@@ -5875,6 +5937,10 @@ msgstr "Hľadať kroky"
 #: crates/ui-egui/src/workspace/viewport/in_place.rs
 msgid "Search fonts"
 msgstr "Hľadať písma"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Search settings"
+msgstr "Hľadať v nastaveniach"
 
 #: crates/ui-egui/src/onboarding.rs
 msgid "Secondary click"
@@ -6312,7 +6378,6 @@ msgstr "Vybrať..."
 msgid "Selected Faces"
 msgstr "Vybrané plochy"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Selection Extension:"
 msgstr "Rozšírenie výberu:"
 
@@ -6380,6 +6445,10 @@ msgstr "Nastavte hrúbku na 8 mm"
 #: crates/ui-egui/src/tutorials.rs
 msgid "Set the walls to 3 mm"
 msgstr "Nastavte steny na 3 mm"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Set to Radius and Diameter to define circles and periodic cylinders by diameter. Choose Always Radius to use radius only for any kind of geometry."
+msgstr "Pri „Polomer a priemer“ sa kruhy a valce určujú priemerom. „Vždy polomer“ používa pre každú geometriu iba polomer."
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Set up the Work Folder and backups on the computer that runs ShapeCraft."
@@ -6586,6 +6655,9 @@ msgid "Show Log…"
 msgstr "Zobraziť záznam…"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Show Menu Button Labels"
+msgstr "Zobrazovať popisy tlačidiel menu"
+
 msgid "Show Menu Button Labels:"
 msgstr "Zobrazovať popisy tlačidiel menu:"
 
@@ -6616,7 +6688,6 @@ msgstr "Zobraziť verzie"
 msgid "Show World Axes"
 msgstr "Zobraziť osi sveta"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Show every tool in the column"
 msgstr "Zobraziť všetky nástroje v stĺpci"
 
@@ -6700,6 +6771,9 @@ msgid "Single"
 msgstr "Jednoduché"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Single Key Action"
+msgstr "Akcia jedného klávesu"
+
 msgid "Single Key Action:"
 msgstr "Akcia jedného klávesu:"
 
@@ -6746,6 +6820,9 @@ msgid "Sketches can't be duplicated: copy their curves instead"
 msgstr "Náčrty sa nedajú duplikovať: skopírujte radšej ich krivky"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Sketches stay shown until every region is used"
+msgstr "Náčrty zostanú viditeľné, kým sa nepoužije každá oblasť"
+
 msgid "Sketches:"
 msgstr "Náčrty:"
 
@@ -6951,6 +7028,9 @@ msgid "Start Plane"
 msgstr "Začiatočná rovina"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Start ShapeCraft with"
+msgstr "Spustiť ShapeCraft s"
+
 msgid "Start ShapeCraft with:"
 msgstr "Spustiť ShapeCraft s:"
 
@@ -6962,7 +7042,6 @@ msgstr "Začnite modelovať a uvidíte tu svoje položky"
 msgid "Starting…"
 msgstr "Spúšťa sa…"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Stay shown until every region is used"
 msgstr "Zobrazené, kým sa nepoužije každá oblasť"
 
@@ -6978,7 +7057,6 @@ msgstr "Kroky na zopakovanie (nepovinné)"
 msgid "Stone & Ceramic"
 msgstr "Kameň a keramika"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Stop at the biggest size that fits"
 msgstr "Zastaviť pri najväčšej možnej veľkosti"
 
@@ -7192,6 +7270,9 @@ msgid "Tell us what you were doing, and we'll look into it."
 msgstr "Povedzte nám, čo ste robili, a pozrieme sa na to."
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tessellation Quality"
+msgstr "Kvalita teselácie"
+
 msgid "Tessellation Quality:"
 msgstr "Kvalita teselácie:"
 
@@ -7384,10 +7465,10 @@ msgstr "Steny sa pri tejto hrúbke nezmestia."
 msgid "The whole picture restyled, your model included."
 msgstr "Celý obrázok v novom štýle, aj s modelom."
 
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Theme"
 msgstr "Vzhľad"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Theme:"
 msgstr "Vzhľad:"
 
@@ -7751,6 +7832,9 @@ msgid "Turned off. Turn it on to change its settings."
 msgstr "Vypnuté. Zapnite ho, ak chcete meniť jeho nastavenia."
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tutorial Mode"
+msgstr "Režim návodu"
+
 msgid "Tutorial Mode:"
 msgstr "Režim návodu:"
 
@@ -7768,6 +7852,9 @@ msgid "Tutorials for everyone"
 msgstr "Návody pre každého"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tutorials show every tool in the column"
+msgstr "Návody zobrazujú všetky nástroje v stĺpci"
+
 msgid "Tutorials:"
 msgstr "Návody:"
 
@@ -8063,6 +8150,9 @@ msgid "View 8"
 msgstr "Pohľad 8"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "View Navigation"
+msgstr "Navigácia v pohľade"
+
 msgid "View Navigation:"
 msgstr "Navigácia v pohľade:"
 
@@ -8414,7 +8504,6 @@ msgstr "Priblíženie na plochu."
 msgid "Zoom."
 msgstr "Priblíženie."
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Zoom:"
 msgstr "Priblíženie:"
 
@@ -8697,6 +8786,9 @@ msgid "⌘-click History steps to pick them, then group them here"
 msgstr "Kliknutím s ⌘ vyberte kroky histórie a potom ich tu zoskupte"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "⌘⌫ deletes the open History step"
+msgstr "⌘⌫ odstráni otvorený krok histórie"
+
 msgid "⌘⌫ deletes the open step"
 msgstr "⌘⌫ odstráni otvorený krok"
 

@@ -270,6 +270,9 @@ msgid "Absolute"
 msgstr "절대"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Accent Color"
+msgstr "강조 색상"
+
 msgid "Accent Color:"
 msgstr "강조 색상:"
 
@@ -336,6 +339,10 @@ msgstr "파일에서 추가…"
 #: crates/ui-egui/src/plugins.rs
 msgid "Add {}?"
 msgstr "{}을(를) 추가할까요?"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Add-ons"
+msgstr "애드온"
 
 #: crates/ui-egui/src/plugins.rs
 msgid "Added"
@@ -493,7 +500,6 @@ msgstr "각도 정밀도"
 msgid "Animate Camera"
 msgstr "카메라 애니메이션"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Animations:"
 msgstr "애니메이션:"
 
@@ -514,6 +520,9 @@ msgid "Aperture"
 msgstr "조리개"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "App Version"
+msgstr "앱 버전"
+
 msgid "App Version: {}"
 msgstr "앱 버전: {}"
 
@@ -525,6 +534,10 @@ msgstr "모양"
 #: crates/ui-egui/src/workspace/panels/titlebar.rs
 msgid "Apple Pencil may not be connected"
 msgstr "Apple Pencil이 연결되지 않은 것 같습니다"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Application"
+msgstr "응용 프로그램"
 
 #: crates/ui-egui/src/cloud.rs
 #: crates/ui-egui/src/workspace/slicers.rs
@@ -567,9 +580,12 @@ msgstr "영역 선택."
 msgid "Arris parity"
 msgstr "Arris 완성도"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Arrow keys nudge 1 mm or 1° (⇧ 10)"
 msgstr "화살표 키로 1 mm 또는 1°씩 이동(⇧ 10)"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Arrow keys nudge Move/Rotate 1 mm or 1° (⇧ 10)"
+msgstr "화살표 키로 이동/회전 1 mm 또는 1° (⇧ 10)"
 
 #: crates/ui-egui/src/settings.rs
 #: crates/ui-egui/src/updates.rs
@@ -1091,6 +1107,9 @@ msgid "Circular"
 msgstr "원형"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Circular Annotations"
+msgstr "원 주석"
+
 msgid "Circular Annotations:"
 msgstr "원 주석:"
 
@@ -1375,6 +1394,9 @@ msgid "Closest Point"
 msgstr "가장 가까운 점"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Coarser While Moving"
+msgstr "움직일 때 간소화"
+
 msgid "Coarser While Moving:"
 msgstr "움직일 때 간소화:"
 
@@ -1655,6 +1677,9 @@ msgid "Create {}…"
 msgstr "{} 만들기…"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Ctrl+Backspace deletes the open History step"
+msgstr "Ctrl+Backspace로 열린 기록 단계 삭제"
+
 msgid "Ctrl+Backspace deletes the open step"
 msgstr "Ctrl+Backspace로 열린 단계 삭제"
 
@@ -2163,6 +2188,10 @@ msgstr "한 손가락으로 드래그해 뷰를 돌리세요"
 msgid "Draw (a round stroke makes a circle), and drag handles and arrows."
 msgstr "그리기(둥글게 그으면 원), 핸들과 화살표 드래그."
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Draw Lines and Points Thicker"
+msgstr "선과 점을 더 굵게"
+
 #: crates/ui-egui/src/workspace/sheet_views.rs
 msgid "Draw a circle from its centre to define the magnified area"
 msgstr "가운데부터 원을 그려 확대할 영역을 정하세요"
@@ -2191,7 +2220,6 @@ msgstr "거치대의 받침을 그리세요."
 msgid "Draw the bottom of the cup."
 msgstr "컵의 바닥을 그리세요."
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Draw thicker"
 msgstr "더 굵게 그리기"
 
@@ -2529,6 +2557,9 @@ msgid "Factor"
 msgstr "계수"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Fancy Animations"
+msgstr "화려한 애니메이션"
+
 msgid "Fancy animations"
 msgstr "화려한 애니메이션"
 
@@ -2549,6 +2580,10 @@ msgstr "파일"
 #: crates/ui-egui/src/workspace/export.rs
 msgid "File Name"
 msgstr "파일 이름"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Files & Sync"
+msgstr "파일 및 동기화"
 
 #: crates/ui-egui/src/workspace/export.rs
 msgid "Files are named after the items"
@@ -2596,6 +2631,9 @@ msgid "Fillet Sketch"
 msgstr "스케치 필릿"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Fillet and Chamfer stop at the biggest size that fits"
+msgstr "필렛과 모따기는 맞는 최대 크기에서 멈춤"
+
 msgid "Fillet and Chamfer:"
 msgstr "필렛 및 모따기:"
 
@@ -2969,7 +3007,6 @@ msgstr "높음(기본)"
 msgid "History"
 msgstr "기록"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "History:"
 msgstr "기록:"
 
@@ -3113,7 +3150,6 @@ msgstr "새 프로젝트로 가져오기…"
 msgid "Import canceled"
 msgstr "가져오기를 취소했습니다"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Import:"
 msgstr "가져오기:"
 
@@ -3125,6 +3161,10 @@ msgstr "가져오는 중"
 #: crates/ui-egui/src/workspace/visual.rs
 msgid "Import…"
 msgstr "가져오기…"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Improves performance on large designs by drawing them with less detail while the view moves."
+msgstr "뷰가 움직이는 동안 덜 자세히 그려 큰 디자인의 성능을 높입니다."
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "In testing: an early look, not finished. Rough edges are expected."
@@ -3186,6 +3226,9 @@ msgid "Input"
 msgstr "입력"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Input Device"
+msgstr "입력 장치"
+
 msgid "Input Device:"
 msgstr "입력 장치:"
 
@@ -3417,10 +3460,10 @@ msgid "Keyboard\nShortcuts"
 msgstr "키보드\n단축키"
 
 #: crates/ui-egui/src/landing.rs
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Keyboard Shortcuts"
 msgstr "키보드 단축키"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Keyboard Shortcuts:"
 msgstr "키보드 단축키:"
 
@@ -3432,10 +3475,10 @@ msgstr "키보드 단축키…"
 msgid "Landscape"
 msgstr "가로"
 
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Language"
 msgstr "언어"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Language:"
 msgstr "언어:"
 
@@ -3559,7 +3602,6 @@ msgstr "선형"
 msgid "Linear Pattern"
 msgstr "선형 패턴"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Lines and Points:"
 msgstr "선과 점:"
 
@@ -3760,6 +3802,9 @@ msgid "Medium"
 msgstr "중간"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Menu Icon Size"
+msgstr "메뉴 아이콘 크기"
+
 msgid "Menu Icon Size:"
 msgstr "메뉴 아이콘 크기:"
 
@@ -3881,6 +3926,7 @@ msgstr "손잡이 하나를 만드세요. 다른 하나는 미러가 만듭니�
 
 #: crates/ui-egui/src/workspace/drawings.rs
 #: crates/ui-egui/src/workspace/panels/left_toolbar.rs
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Modeling"
 msgstr "모델링"
 
@@ -3951,7 +3997,6 @@ msgstr "이동/회전"
 msgid "Move/Rotate (M)"
 msgstr "이동/회전(M)"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Move/Rotate:"
 msgstr "이동/회전:"
 
@@ -3990,6 +4035,10 @@ msgstr "이름(내림차순)"
 #: crates/ui-egui/src/workspace/drawings.rs
 msgid "Name:"
 msgstr "이름:"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Navigation"
+msgstr "탐색"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Navigation\nPresets"
@@ -4179,6 +4228,10 @@ msgstr "아직 프로젝트가 없습니다"
 #: crates/ui-egui/src/landing.rs
 msgid "No recently deleted projects"
 msgstr "최근 삭제된 프로젝트가 없습니다"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "No results"
+msgstr "결과 없음"
 
 #: crates/ui-egui/src/landing.rs
 msgid "No results for \"{}\""
@@ -5060,6 +5113,10 @@ msgid "Popular Presets"
 msgstr "인기 프리셋"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Popups, panels and pages move into place."
+msgstr "팝업, 패널, 페이지가 제자리로 움직입니다."
+
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Port:"
 msgstr "포트:"
 
@@ -5325,7 +5382,6 @@ msgstr "반지름"
 msgid "Radius and Diameter"
 msgstr "반지름과 지름"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Radius and Diameter labels circles and round holes by\ndiameter; Always Radius uses the radius everywhere."
 msgstr "‘반지름과 지름’은 원과 둥근 구멍을 지름으로,\n‘항상 반지름’은 모두 반지름으로 표시합니다."
 
@@ -5447,6 +5503,9 @@ msgid "Rename Project…"
 msgstr "프로젝트 이름 변경…"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Rendering Quality"
+msgstr "렌더링 품질"
+
 msgid "Rendering Quality:"
 msgstr "렌더링 품질:"
 
@@ -5556,6 +5615,9 @@ msgid "Reveal in Items Sidebar"
 msgstr "항목 사이드바에서 보기"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Reverse Zoom Scroll Direction"
+msgstr "확대/축소 스크롤 방향 반전"
+
 msgid "Reverse scroll direction"
 msgstr "스크롤 방향 반전"
 
@@ -5875,6 +5937,10 @@ msgstr "단계 검색"
 #: crates/ui-egui/src/workspace/viewport/in_place.rs
 msgid "Search fonts"
 msgstr "글꼴 검색"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Search settings"
+msgstr "설정 검색"
 
 #: crates/ui-egui/src/onboarding.rs
 msgid "Secondary click"
@@ -6312,7 +6378,6 @@ msgstr "선택..."
 msgid "Selected Faces"
 msgstr "선택한 면"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Selection Extension:"
 msgstr "선택 확장:"
 
@@ -6380,6 +6445,10 @@ msgstr "두께를 8 mm로 설정하세요"
 #: crates/ui-egui/src/tutorials.rs
 msgid "Set the walls to 3 mm"
 msgstr "벽을 3 mm로 설정하세요"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Set to Radius and Diameter to define circles and periodic cylinders by diameter. Choose Always Radius to use radius only for any kind of geometry."
+msgstr "\"반지름 및 지름\"은 원과 원통을 지름으로 정의합니다. \"항상 반지름\"은 모든 형상에 반지름만 사용합니다."
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Set up the Work Folder and backups on the computer that runs ShapeCraft."
@@ -6586,6 +6655,9 @@ msgid "Show Log…"
 msgstr "로그 보기…"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Show Menu Button Labels"
+msgstr "버튼 이름 표시"
+
 msgid "Show Menu Button Labels:"
 msgstr "버튼 이름 표시:"
 
@@ -6616,7 +6688,6 @@ msgstr "버전 보기"
 msgid "Show World Axes"
 msgstr "좌표축 표시"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Show every tool in the column"
 msgstr "열에 모든 도구 표시"
 
@@ -6700,6 +6771,9 @@ msgid "Single"
 msgstr "단일"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Single Key Action"
+msgstr "한 키 동작"
+
 msgid "Single Key Action:"
 msgstr "한 키 동작:"
 
@@ -6746,6 +6820,9 @@ msgid "Sketches can't be duplicated: copy their curves instead"
 msgstr "스케치는 복제할 수 없습니다. 곡선을 복사하세요"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Sketches stay shown until every region is used"
+msgstr "모든 영역을 쓸 때까지 스케치 표시"
+
 msgid "Sketches:"
 msgstr "스케치:"
 
@@ -6951,6 +7028,9 @@ msgid "Start Plane"
 msgstr "시작 평면"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Start ShapeCraft with"
+msgstr "ShapeCraft 시작 화면"
+
 msgid "Start ShapeCraft with:"
 msgstr "ShapeCraft 시작 화면:"
 
@@ -6962,7 +7042,6 @@ msgstr "모델링을 시작하면 항목이 여기에 표시됩니다"
 msgid "Starting…"
 msgstr "시작 중…"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Stay shown until every region is used"
 msgstr "모든 영역을 사용할 때까지 표시"
 
@@ -6978,7 +7057,6 @@ msgstr "재현 순서(선택)"
 msgid "Stone & Ceramic"
 msgstr "돌과 세라믹"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Stop at the biggest size that fits"
 msgstr "가능한 최대 크기에서 멈추기"
 
@@ -7192,6 +7270,9 @@ msgid "Tell us what you were doing, and we'll look into it."
 msgstr "무엇을 하고 있었는지 알려 주시면 살펴보겠습니다."
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tessellation Quality"
+msgstr "메시 품질"
+
 msgid "Tessellation Quality:"
 msgstr "메시 품질:"
 
@@ -7384,10 +7465,10 @@ msgstr "이 두께에서는 벽이 들어가지 않습니다."
 msgid "The whole picture restyled, your model included."
 msgstr "모델을 포함해 그림 전체의 스타일을 바꿉니다."
 
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Theme"
 msgstr "테마"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Theme:"
 msgstr "테마:"
 
@@ -7751,6 +7832,9 @@ msgid "Turned off. Turn it on to change its settings."
 msgstr "꺼져 있습니다. 설정을 바꾸려면 켜세요."
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tutorial Mode"
+msgstr "시연 모드"
+
 msgid "Tutorial Mode:"
 msgstr "시연 모드:"
 
@@ -7768,6 +7852,9 @@ msgid "Tutorials for everyone"
 msgstr "모두를 위한 튜토리얼"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tutorials show every tool in the column"
+msgstr "튜토리얼에서 열의 모든 도구 표시"
+
 msgid "Tutorials:"
 msgstr "튜토리얼:"
 
@@ -8063,6 +8150,9 @@ msgid "View 8"
 msgstr "뷰 8"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "View Navigation"
+msgstr "뷰 탐색"
+
 msgid "View Navigation:"
 msgstr "뷰 탐색:"
 
@@ -8414,7 +8504,6 @@ msgstr "면으로 확대."
 msgid "Zoom."
 msgstr "확대/축소."
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Zoom:"
 msgstr "확대/축소:"
 
@@ -8697,6 +8786,9 @@ msgid "⌘-click History steps to pick them, then group them here"
 msgstr "⌘-클릭으로 기록 단계를 고른 다음 여기서 그룹으로 묶으세요"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "⌘⌫ deletes the open History step"
+msgstr "⌘⌫로 열린 기록 단계 삭제"
+
 msgid "⌘⌫ deletes the open step"
 msgstr "⌘⌫로 열린 단계 삭제"
 

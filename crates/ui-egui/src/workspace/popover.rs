@@ -509,7 +509,7 @@ pub fn pill_select(ui: &mut Ui, id: &str, right_center: Pos2, min_width: f32, op
     let open_key = ui.scope_id().with((id, "pill-open"));
     let text = current.and_then(|i| options.get(i)).cloned().unwrap_or_default();
     let p = ui.painter().clone();
-    let galley = p.layout_no_wrap(crate::i18n::tr_s(text), theme::body(12.0), Tokens::text_strong());
+    let galley = p.layout_no_wrap(crate::i18n::tr_s(text), theme::body(13.0), Tokens::text_strong());
     let w = (galley.size().x + 32.0).max(min_width);
     let pill = Rect::from_min_max(pos2(right_center.x - w, right_center.y - 10.0), pos2(right_center.x, right_center.y + 10.0));
     let resp = ui.interact(pill, ui.scope_id().with((id, "pill")), Sense::click());

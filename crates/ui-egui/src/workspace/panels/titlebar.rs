@@ -70,6 +70,13 @@ pub(in crate::workspace) fn titlebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     let system_menu_bar = cfg!(target_os = "macos") && !crate::tablet::on_tablet();
     let fullscreen = ui.input(|i| i.viewport().fullscreen).unwrap_or(false);
     let shift = if fullscreen || !system_menu_bar { 77.0 } else { 0.0 };
+    // The whole bar drags the window, as the reference's does (the name too: it only takes clicks); the buttons and
+    // menus are registered after this, so they keep their clicks. Where the menus join the bar, they start at
+    // menus_at and keep their row.
+    let drag_right =
+        if system_menu_bar { r.right() - window_chrome::buttons_w() - 44.0 } else { r.right() - window_chrome::buttons_w() - 94.0 };
+    let drag_left = if system_menu_bar { r.left() + 90.0 - shift } else { r.left() };
+    window_chrome::drag_area(ui, Rect::from_min_max(pos2(drag_left, r.top()), pos2(drag_right, r.bottom())), "titledrag");
     if home_button(ui, pos2(r.left() + 107.5 - shift, r.top() + 25.5), ink, bar, None, 1.0) {
         ws.go_home = true;
     }
@@ -120,9 +127,6 @@ pub(in crate::workspace) fn titlebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     {
         ws.ui_action(UiAction::Preferences);
     }
-    // Drag the window from the empty title bar.
-    let (drag_left, drag_right) = if system_menu_bar { (r.left() + 360.0, right - 60.0) } else { (ws.menus_at.x, right - 94.0) };
-    window_chrome::drag_area(ui, Rect::from_min_max(pos2(drag_left, r.top()), pos2(drag_right, r.bottom())), "titledrag");
 }
 
 /// The title on a touch screen, as on iPad: no title bar. Sideways, a pill floats at the top

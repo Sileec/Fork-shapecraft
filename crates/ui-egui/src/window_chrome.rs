@@ -136,6 +136,30 @@ pub fn drag_area(ui: &mut Ui, rect: Rect, id: &str) {
     }
 }
 
+/// macOS: the title bar the reference has, 52 pt tall with the window buttons in its middle and the whole bar
+/// dragging the window. An empty unified toolbar gives exactly that; our own bar is drawn under it. Done once per
+/// window (`done` is the app's flag).
+#[cfg(target_os = "macos")]
+pub fn tall_titlebar(done: &mut bool) {
+    use objc2_app_kit::{NSApplication, NSToolbar, NSWindowToolbarStyle};
+    if *done {
+        return;
+    }
+    let Some(mtm) = objc2::MainThreadMarker::new() else { return };
+    let app = NSApplication::sharedApplication(mtm);
+    for window in app.windows().iter() {
+        if window.toolbar().is_none() {
+            let bar = NSToolbar::new(mtm);
+            window.setToolbar(Some(&bar));
+            window.setToolbarStyle(NSWindowToolbarStyle::Unified);
+        }
+        *done = true;
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn tall_titlebar(_done: &mut bool) {}
+
 /// Draws the frame over whichever screen is showing. Goes last so that it wins the window's edges.
 pub fn show(ui: &mut Ui) {
     if !own_frame() {

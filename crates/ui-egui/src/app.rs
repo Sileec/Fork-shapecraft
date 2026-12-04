@@ -160,6 +160,8 @@ pub struct ShapeCraftApp {
     /// Its Sync tab's folders being asked for while the window keeps answering.
     home_prefs_picks: crate::workspace::prefs::SyncPicks,
     home_nav: Option<&'static str>,
+    /// macOS: the 52 pt title bar with the window buttons in its middle has been set up (window_chrome::tall_titlebar).
+    tall_titlebar: bool,
     /// The first run's second question: the navigation style, preselected from the device's answer.
     welcome_nav: Option<&'static str>,
     /// For textures made outside a frame (a tutorial step's picture).
@@ -278,6 +280,7 @@ impl ShapeCraftApp {
             tablet_choice: None,
             home_prefs: None,
             home_nav: None,
+            tall_titlebar: false,
             welcome_nav: None,
             egui: ctx.clone(),
             show_log: false,
@@ -2171,6 +2174,9 @@ impl ShapeCraftApp {
             bar.show(ui, menus_at);
         }
         crate::window_chrome::show(ui);
+        if !self.hosted && !crate::tablet::on_tablet() {
+            crate::window_chrome::tall_titlebar(&mut self.tall_titlebar);
+        }
         {
             let running = self.saving.as_ref().map(|s| (s.started, s.expected));
             let lift = if self.updating && crate::updates::showing(&self.updates) { 40.0 } else { 0.0 };
@@ -2341,7 +2347,7 @@ impl ShapeCraftApp {
         let mut report = false;
         egui::Area::new(ui.scope_id().with("home-prefs")).order(egui::Order::Foreground).fixed_pos(full.min).show(ui.ctx(), |ui| {
             let _ = ui.allocate_rect(full, egui::Sense::click());
-            let out = crate::workspace::prefs::window(ui, full, &mut tab, &mut s, false, &mut self.home_prefs_picks);
+            let out = crate::workspace::prefs::window(ui, full, &mut tab, &mut s, false, &mut self.home_prefs_picks, None);
             if out.presets {
                 nav = Some(s.preset().name);
             }

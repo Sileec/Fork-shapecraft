@@ -270,6 +270,9 @@ msgid "Absolute"
 msgstr "Абсолютно"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Accent Color"
+msgstr "Цвет акцента"
+
 msgid "Accent Color:"
 msgstr "Цвет акцента:"
 
@@ -336,6 +339,10 @@ msgstr "Добавить из файла…"
 #: crates/ui-egui/src/plugins.rs
 msgid "Add {}?"
 msgstr "Добавить {}?"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Add-ons"
+msgstr "Дополнения"
 
 #: crates/ui-egui/src/plugins.rs
 msgid "Added"
@@ -493,7 +500,6 @@ msgstr "Точность углов"
 msgid "Animate Camera"
 msgstr "Анимация камеры"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Animations:"
 msgstr "Анимация:"
 
@@ -514,6 +520,9 @@ msgid "Aperture"
 msgstr "Диафрагма"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "App Version"
+msgstr "Версия приложения"
+
 msgid "App Version: {}"
 msgstr "Версия приложения: {}"
 
@@ -525,6 +534,10 @@ msgstr "Оформление"
 #: crates/ui-egui/src/workspace/panels/titlebar.rs
 msgid "Apple Pencil may not be connected"
 msgstr "Возможно, Apple Pencil не подключён"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Application"
+msgstr "Приложение"
 
 #: crates/ui-egui/src/cloud.rs
 #: crates/ui-egui/src/workspace/slicers.rs
@@ -567,9 +580,12 @@ msgstr "Выбор областью."
 msgid "Arris parity"
 msgstr "Сравнение Arris"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Arrow keys nudge 1 mm or 1° (⇧ 10)"
 msgstr "Стрелки сдвигают на 1 мм или 1° (⇧ 10)"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Arrow keys nudge Move/Rotate 1 mm or 1° (⇧ 10)"
+msgstr "Стрелки сдвигают/поворачивают на 1 мм или 1° (⇧ 10)"
 
 #: crates/ui-egui/src/settings.rs
 #: crates/ui-egui/src/updates.rs
@@ -1091,6 +1107,9 @@ msgid "Circular"
 msgstr "Круговой"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Circular Annotations"
+msgstr "Обозначения окружностей"
+
 msgid "Circular Annotations:"
 msgstr "Обозначения окружностей:"
 
@@ -1375,6 +1394,9 @@ msgid "Closest Point"
 msgstr "Ближайшая точка"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Coarser While Moving"
+msgstr "Упрощать при движении"
+
 msgid "Coarser While Moving:"
 msgstr "Упрощать при движении:"
 
@@ -1655,6 +1677,9 @@ msgid "Create {}…"
 msgstr "Создать {}…"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Ctrl+Backspace deletes the open History step"
+msgstr "Ctrl+Backspace удаляет открытый шаг истории"
+
 msgid "Ctrl+Backspace deletes the open step"
 msgstr "Ctrl+Backspace удаляет открытый шаг"
 
@@ -2163,6 +2188,10 @@ msgstr "Проведите одним пальцем, чтобы поверну�
 msgid "Draw (a round stroke makes a circle), and drag handles and arrows."
 msgstr "Рисовать (круглый росчерк даёт окружность), тянуть маркеры и стрелки."
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Draw Lines and Points Thicker"
+msgstr "Толще рисовать линии и точки"
+
 #: crates/ui-egui/src/workspace/sheet_views.rs
 msgid "Draw a circle from its centre to define the magnified area"
 msgstr "Нарисуйте окружность от центра, чтобы задать увеличенную область"
@@ -2191,7 +2220,6 @@ msgstr "Нарисуйте основание подставки."
 msgid "Draw the bottom of the cup."
 msgstr "Нарисуйте дно стакана."
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Draw thicker"
 msgstr "Рисовать толще"
 
@@ -2529,6 +2557,9 @@ msgid "Factor"
 msgstr "Коэффициент"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Fancy Animations"
+msgstr "Красивые анимации"
+
 msgid "Fancy animations"
 msgstr "Эффектная анимация"
 
@@ -2549,6 +2580,10 @@ msgstr "Файл"
 #: crates/ui-egui/src/workspace/export.rs
 msgid "File Name"
 msgstr "Имя файла"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Files & Sync"
+msgstr "Файлы и синхронизация"
 
 #: crates/ui-egui/src/workspace/export.rs
 msgid "Files are named after the items"
@@ -2596,6 +2631,9 @@ msgid "Fillet Sketch"
 msgstr "Скругление в эскизе"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Fillet and Chamfer stop at the biggest size that fits"
+msgstr "Скругление и фаска останавливаются на наибольшем подходящем размере"
+
 msgid "Fillet and Chamfer:"
 msgstr "Скругление и фаска:"
 
@@ -2969,7 +3007,6 @@ msgstr "Высокое (по умолчанию)"
 msgid "History"
 msgstr "История"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "History:"
 msgstr "История:"
 
@@ -3113,7 +3150,6 @@ msgstr "Импорт как новый проект…"
 msgid "Import canceled"
 msgstr "Импорт отменён"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Import:"
 msgstr "Импорт:"
 
@@ -3125,6 +3161,10 @@ msgstr "Импорт"
 #: crates/ui-egui/src/workspace/visual.rs
 msgid "Import…"
 msgstr "Импорт…"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Improves performance on large designs by drawing them with less detail while the view moves."
+msgstr "Ускоряет работу с крупными моделями, рисуя их проще во время движения вида."
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "In testing: an early look, not finished. Rough edges are expected."
@@ -3186,6 +3226,9 @@ msgid "Input"
 msgstr "Ввод"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Input Device"
+msgstr "Устройство ввода"
+
 msgid "Input Device:"
 msgstr "Устройство ввода:"
 
@@ -3417,10 +3460,10 @@ msgid "Keyboard\nShortcuts"
 msgstr "Сочетания\nклавиш"
 
 #: crates/ui-egui/src/landing.rs
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Keyboard Shortcuts"
 msgstr "Горячие клавиши"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Keyboard Shortcuts:"
 msgstr "Сочетания клавиш:"
 
@@ -3432,10 +3475,10 @@ msgstr "Сочетания клавиш…"
 msgid "Landscape"
 msgstr "Альбомная"
 
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Language"
 msgstr "Язык"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Language:"
 msgstr "Язык:"
 
@@ -3559,7 +3602,6 @@ msgstr "Линейный"
 msgid "Linear Pattern"
 msgstr "Линейный массив"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Lines and Points:"
 msgstr "Линии и точки:"
 
@@ -3760,6 +3802,9 @@ msgid "Medium"
 msgstr "Среднее"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Menu Icon Size"
+msgstr "Размер значков меню"
+
 msgid "Menu Icon Size:"
 msgstr "Размер значков меню:"
 
@@ -3881,6 +3926,7 @@ msgstr "Смоделируйте одну ручку. «Зеркало» сде�
 
 #: crates/ui-egui/src/workspace/drawings.rs
 #: crates/ui-egui/src/workspace/panels/left_toolbar.rs
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Modeling"
 msgstr "Моделирование"
 
@@ -3951,7 +3997,6 @@ msgstr "Переместить/Повернуть"
 msgid "Move/Rotate (M)"
 msgstr "Двигать/Повернуть (M)"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Move/Rotate:"
 msgstr "Переместить/Повернуть:"
 
@@ -3990,6 +4035,10 @@ msgstr "Имя (Я-А)"
 #: crates/ui-egui/src/workspace/drawings.rs
 msgid "Name:"
 msgstr "Имя:"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Navigation"
+msgstr "Навигация"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Navigation\nPresets"
@@ -4179,6 +4228,10 @@ msgstr "Проектов пока нет"
 #: crates/ui-egui/src/landing.rs
 msgid "No recently deleted projects"
 msgstr "Нет недавно удалённых проектов"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "No results"
+msgstr "Ничего не найдено"
 
 #: crates/ui-egui/src/landing.rs
 msgid "No results for \"{}\""
@@ -5060,6 +5113,10 @@ msgid "Popular Presets"
 msgstr "Популярные наборы"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Popups, panels and pages move into place."
+msgstr "Окна, панели и страницы плавно встают на место."
+
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Port:"
 msgstr "Порт:"
 
@@ -5325,7 +5382,6 @@ msgstr "Радиус"
 msgid "Radius and Diameter"
 msgstr "Радиус и диаметр"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Radius and Diameter labels circles and round holes by\ndiameter; Always Radius uses the radius everywhere."
 msgstr "«Радиус и диаметр» подписывает окружности и отверстия\nдиаметром; «Всегда радиус» везде использует радиус."
 
@@ -5447,6 +5503,9 @@ msgid "Rename Project…"
 msgstr "Переименовать проект…"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Rendering Quality"
+msgstr "Качество рендера"
+
 msgid "Rendering Quality:"
 msgstr "Качество рендера:"
 
@@ -5556,6 +5615,9 @@ msgid "Reveal in Items Sidebar"
 msgstr "Показать в списке элементов"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Reverse Zoom Scroll Direction"
+msgstr "Обратное направление прокрутки масштаба"
+
 msgid "Reverse scroll direction"
 msgstr "Обратная прокрутка"
 
@@ -5875,6 +5937,10 @@ msgstr "Поиск шагов"
 #: crates/ui-egui/src/workspace/viewport/in_place.rs
 msgid "Search fonts"
 msgstr "Поиск шрифтов"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Search settings"
+msgstr "Поиск настроек"
 
 #: crates/ui-egui/src/onboarding.rs
 msgid "Secondary click"
@@ -6312,7 +6378,6 @@ msgstr "Выбрать..."
 msgid "Selected Faces"
 msgstr "Выбранные грани"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Selection Extension:"
 msgstr "Расширение выбора:"
 
@@ -6380,6 +6445,10 @@ msgstr "Задайте толщину 8 мм"
 #: crates/ui-egui/src/tutorials.rs
 msgid "Set the walls to 3 mm"
 msgstr "Задайте стенки 3 мм"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Set to Radius and Diameter to define circles and periodic cylinders by diameter. Choose Always Radius to use radius only for any kind of geometry."
+msgstr "«Радиус и диаметр» задаёт окружности и цилиндры диаметром. «Всегда радиус» использует только радиус для любой геометрии."
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Set up the Work Folder and backups on the computer that runs ShapeCraft."
@@ -6586,6 +6655,9 @@ msgid "Show Log…"
 msgstr "Показать журнал…"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Show Menu Button Labels"
+msgstr "Подписи кнопок"
+
 msgid "Show Menu Button Labels:"
 msgstr "Подписи кнопок:"
 
@@ -6616,7 +6688,6 @@ msgstr "Показать версии"
 msgid "Show World Axes"
 msgstr "Показать оси"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Show every tool in the column"
 msgstr "Показывать все инструменты в колонке"
 
@@ -6700,6 +6771,9 @@ msgid "Single"
 msgstr "Одиночный"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Single Key Action"
+msgstr "Действие одной клавиши"
+
 msgid "Single Key Action:"
 msgstr "Действие одной клавиши:"
 
@@ -6746,6 +6820,9 @@ msgid "Sketches can't be duplicated: copy their curves instead"
 msgstr "Эскизы нельзя дублировать: скопируйте их кривые"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Sketches stay shown until every region is used"
+msgstr "Эскизы видны, пока не использована каждая область"
+
 msgid "Sketches:"
 msgstr "Эскизы:"
 
@@ -6951,6 +7028,9 @@ msgid "Start Plane"
 msgstr "Начальная плоскость"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Start ShapeCraft with"
+msgstr "Запускать ShapeCraft с"
+
 msgid "Start ShapeCraft with:"
 msgstr "Запускать ShapeCraft с:"
 
@@ -6962,7 +7042,6 @@ msgstr "Начните моделировать, и элементы появя�
 msgid "Starting…"
 msgstr "Запуск…"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Stay shown until every region is used"
 msgstr "Видны, пока не использованы все области"
 
@@ -6978,7 +7057,6 @@ msgstr "Как повторить (необязательно)"
 msgid "Stone & Ceramic"
 msgstr "Камень и керамика"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Stop at the biggest size that fits"
 msgstr "Остановиться на наибольшем возможном размере"
 
@@ -7192,6 +7270,9 @@ msgid "Tell us what you were doing, and we'll look into it."
 msgstr "Расскажите, что вы делали, и мы разберёмся."
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tessellation Quality"
+msgstr "Качество сетки"
+
 msgid "Tessellation Quality:"
 msgstr "Качество сетки:"
 
@@ -7384,10 +7465,10 @@ msgstr "Стенки такой толщины не помещаются."
 msgid "The whole picture restyled, your model included."
 msgstr "Всё изображение в новом стиле, включая модель."
 
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Theme"
 msgstr "Тема"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Theme:"
 msgstr "Тема:"
 
@@ -7751,6 +7832,9 @@ msgid "Turned off. Turn it on to change its settings."
 msgstr "Выключен. Включите, чтобы менять его настройки."
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tutorial Mode"
+msgstr "Режим показа"
+
 msgid "Tutorial Mode:"
 msgstr "Режим показа:"
 
@@ -7768,6 +7852,9 @@ msgid "Tutorials for everyone"
 msgstr "Уроки для всех"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tutorials show every tool in the column"
+msgstr "Уроки показывают все инструменты в столбце"
+
 msgid "Tutorials:"
 msgstr "Уроки:"
 
@@ -8063,6 +8150,9 @@ msgid "View 8"
 msgstr "Вид 8"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "View Navigation"
+msgstr "Навигация"
+
 msgid "View Navigation:"
 msgstr "Навигация:"
 
@@ -8414,7 +8504,6 @@ msgstr "Приблизить к грани."
 msgid "Zoom."
 msgstr "Масштаб."
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Zoom:"
 msgstr "Масштаб:"
 
@@ -8697,6 +8786,9 @@ msgid "⌘-click History steps to pick them, then group them here"
 msgstr "Выберите шаги истории ⌘-щелчком, затем сгруппируйте их здесь"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "⌘⌫ deletes the open History step"
+msgstr "⌘⌫ удаляет открытый шаг истории"
+
 msgid "⌘⌫ deletes the open step"
 msgstr "⌘⌫ удаляет открытый шаг"
 

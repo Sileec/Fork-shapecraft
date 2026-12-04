@@ -270,6 +270,9 @@ msgid "Absolute"
 msgstr "絶対"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Accent Color"
+msgstr "アクセントカラー"
+
 msgid "Accent Color:"
 msgstr "アクセントカラー:"
 
@@ -336,6 +339,10 @@ msgstr "ファイルから追加…"
 #: crates/ui-egui/src/plugins.rs
 msgid "Add {}?"
 msgstr "{}を追加しますか？"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Add-ons"
+msgstr "アドオン"
 
 #: crates/ui-egui/src/plugins.rs
 msgid "Added"
@@ -493,7 +500,6 @@ msgstr "角度の精度"
 msgid "Animate Camera"
 msgstr "カメラをアニメーション"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Animations:"
 msgstr "アニメーション："
 
@@ -514,6 +520,9 @@ msgid "Aperture"
 msgstr "絞り"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "App Version"
+msgstr "アプリのバージョン"
+
 msgid "App Version: {}"
 msgstr "アプリのバージョン：{}"
 
@@ -525,6 +534,10 @@ msgstr "外観"
 #: crates/ui-egui/src/workspace/panels/titlebar.rs
 msgid "Apple Pencil may not be connected"
 msgstr "Apple Pencilが接続されていないようです"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Application"
+msgstr "アプリケーション"
 
 #: crates/ui-egui/src/cloud.rs
 #: crates/ui-egui/src/workspace/slicers.rs
@@ -567,9 +580,12 @@ msgstr "範囲選択。"
 msgid "Arris parity"
 msgstr "Arrisの達成度"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Arrow keys nudge 1 mm or 1° (⇧ 10)"
 msgstr "矢印キーで 1 mm または 1° ずつ動かす(⇧ で 10)"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Arrow keys nudge Move/Rotate 1 mm or 1° (⇧ 10)"
+msgstr "矢印キーで移動/回転を 1 mm または 1°（⇧ 10）"
 
 #: crates/ui-egui/src/settings.rs
 #: crates/ui-egui/src/updates.rs
@@ -1091,6 +1107,9 @@ msgid "Circular"
 msgstr "円形"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Circular Annotations"
+msgstr "円の注記"
+
 msgid "Circular Annotations:"
 msgstr "円の注記："
 
@@ -1375,6 +1394,9 @@ msgid "Closest Point"
 msgstr "最も近い点"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Coarser While Moving"
+msgstr "移動中は粗く表示"
+
 msgid "Coarser While Moving:"
 msgstr "移動中は粗く表示:"
 
@@ -1655,6 +1677,9 @@ msgid "Create {}…"
 msgstr "{}を作成…"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Ctrl+Backspace deletes the open History step"
+msgstr "Ctrl+Backspace で開いている履歴ステップを削除"
+
 msgid "Ctrl+Backspace deletes the open step"
 msgstr "Ctrl+Backspace で開いているステップを削除"
 
@@ -2163,6 +2188,10 @@ msgstr "指1本でドラッグしてビューを回します"
 msgid "Draw (a round stroke makes a circle), and drag handles and arrows."
 msgstr "描く（丸く描くと円に）、ハンドルや矢印をドラッグ。"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Draw Lines and Points Thicker"
+msgstr "線と点を太く描く"
+
 #: crates/ui-egui/src/workspace/sheet_views.rs
 msgid "Draw a circle from its centre to define the magnified area"
 msgstr "中心から円を描いて拡大する範囲を決めます"
@@ -2191,7 +2220,6 @@ msgstr "スタンドの土台を描きましょう。"
 msgid "Draw the bottom of the cup."
 msgstr "カップの底を描きましょう。"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Draw thicker"
 msgstr "太く表示"
 
@@ -2529,6 +2557,9 @@ msgid "Factor"
 msgstr "係数"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Fancy Animations"
+msgstr "凝ったアニメーション"
+
 msgid "Fancy animations"
 msgstr "リッチなアニメーション"
 
@@ -2549,6 +2580,10 @@ msgstr "ファイル"
 #: crates/ui-egui/src/workspace/export.rs
 msgid "File Name"
 msgstr "ファイル名"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Files & Sync"
+msgstr "ファイルと同期"
 
 #: crates/ui-egui/src/workspace/export.rs
 msgid "Files are named after the items"
@@ -2596,6 +2631,9 @@ msgid "Fillet Sketch"
 msgstr "スケッチフィレット"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Fillet and Chamfer stop at the biggest size that fits"
+msgstr "フィレットと面取りは収まる最大サイズで止まる"
+
 msgid "Fillet and Chamfer:"
 msgstr "フィレットと面取り:"
 
@@ -2969,7 +3007,6 @@ msgstr "高（既定）"
 msgid "History"
 msgstr "履歴"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "History:"
 msgstr "履歴:"
 
@@ -3113,7 +3150,6 @@ msgstr "新規プロジェクトとして読み込み…"
 msgid "Import canceled"
 msgstr "読み込みをキャンセルしました"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Import:"
 msgstr "読み込み："
 
@@ -3125,6 +3161,10 @@ msgstr "読み込み中"
 #: crates/ui-egui/src/workspace/visual.rs
 msgid "Import…"
 msgstr "読み込み…"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Improves performance on large designs by drawing them with less detail while the view moves."
+msgstr "ビューの移動中は詳細を減らして描き、大きなデザインのパフォーマンスを高めます。"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "In testing: an early look, not finished. Rough edges are expected."
@@ -3186,6 +3226,9 @@ msgid "Input"
 msgstr "入力"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Input Device"
+msgstr "入力デバイス"
+
 msgid "Input Device:"
 msgstr "入力デバイス："
 
@@ -3417,10 +3460,10 @@ msgid "Keyboard\nShortcuts"
 msgstr "キーボード\nショートカット"
 
 #: crates/ui-egui/src/landing.rs
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Keyboard Shortcuts"
 msgstr "キーボードショートカット"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Keyboard Shortcuts:"
 msgstr "キーボードショートカット："
 
@@ -3432,10 +3475,10 @@ msgstr "キーボードショートカット…"
 msgid "Landscape"
 msgstr "横"
 
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Language"
 msgstr "言語"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Language:"
 msgstr "言語："
 
@@ -3559,7 +3602,6 @@ msgstr "リニア"
 msgid "Linear Pattern"
 msgstr "直線パターン"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Lines and Points:"
 msgstr "線と点:"
 
@@ -3760,6 +3802,9 @@ msgid "Medium"
 msgstr "中"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Menu Icon Size"
+msgstr "メニューアイコンのサイズ"
+
 msgid "Menu Icon Size:"
 msgstr "メニューアイコンのサイズ:"
 
@@ -3881,6 +3926,7 @@ msgstr "取っ手を1つ作れば、もう1つはミラーが作ります。"
 
 #: crates/ui-egui/src/workspace/drawings.rs
 #: crates/ui-egui/src/workspace/panels/left_toolbar.rs
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Modeling"
 msgstr "モデリング"
 
@@ -3951,7 +3997,6 @@ msgstr "移動/回転"
 msgid "Move/Rotate (M)"
 msgstr "移動/回転（M）"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Move/Rotate:"
 msgstr "移動/回転:"
 
@@ -3990,6 +4035,10 @@ msgstr "名前（Z→A）"
 #: crates/ui-egui/src/workspace/drawings.rs
 msgid "Name:"
 msgstr "名前："
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Navigation"
+msgstr "ナビゲーション"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Navigation\nPresets"
@@ -4179,6 +4228,10 @@ msgstr "プロジェクトはまだありません"
 #: crates/ui-egui/src/landing.rs
 msgid "No recently deleted projects"
 msgstr "最近削除したプロジェクトはありません"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "No results"
+msgstr "結果なし"
 
 #: crates/ui-egui/src/landing.rs
 msgid "No results for \"{}\""
@@ -5060,6 +5113,10 @@ msgid "Popular Presets"
 msgstr "人気のプリセット"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Popups, panels and pages move into place."
+msgstr "ポップアップ、パネル、ページが所定の位置に動きます。"
+
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Port:"
 msgstr "ポート："
 
@@ -5325,7 +5382,6 @@ msgstr "半径"
 msgid "Radius and Diameter"
 msgstr "半径と直径"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Radius and Diameter labels circles and round holes by\ndiameter; Always Radius uses the radius everywhere."
 msgstr "「半径と直径」は円と丸穴を直径で表示し、\n「常に半径」はすべて半径で表示します。"
 
@@ -5447,6 +5503,9 @@ msgid "Rename Project…"
 msgstr "プロジェクト名を変更…"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Rendering Quality"
+msgstr "レンダリング品質"
+
 msgid "Rendering Quality:"
 msgstr "レンダリング品質："
 
@@ -5556,6 +5615,9 @@ msgid "Reveal in Items Sidebar"
 msgstr "アイテムサイドバーに表示"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Reverse Zoom Scroll Direction"
+msgstr "ズームのスクロール方向を反転"
+
 msgid "Reverse scroll direction"
 msgstr "スクロール方向を反転"
 
@@ -5875,6 +5937,10 @@ msgstr "ステップを検索"
 #: crates/ui-egui/src/workspace/viewport/in_place.rs
 msgid "Search fonts"
 msgstr "フォントを検索"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Search settings"
+msgstr "設定を検索"
 
 #: crates/ui-egui/src/onboarding.rs
 msgid "Secondary click"
@@ -6312,7 +6378,6 @@ msgstr "選択..."
 msgid "Selected Faces"
 msgstr "選択した面"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Selection Extension:"
 msgstr "選択の拡張："
 
@@ -6380,6 +6445,10 @@ msgstr "厚さを8 mmに設定"
 #: crates/ui-egui/src/tutorials.rs
 msgid "Set the walls to 3 mm"
 msgstr "壁を3 mmに設定"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Set to Radius and Diameter to define circles and periodic cylinders by diameter. Choose Always Radius to use radius only for any kind of geometry."
+msgstr "「半径と直径」では円と円柱を直径で定義します。「常に半径」ではすべての形状に半径のみを使います。"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Set up the Work Folder and backups on the computer that runs ShapeCraft."
@@ -6586,6 +6655,9 @@ msgid "Show Log…"
 msgstr "ログを表示…"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Show Menu Button Labels"
+msgstr "ボタンのラベルを表示"
+
 msgid "Show Menu Button Labels:"
 msgstr "ボタンのラベルを表示："
 
@@ -6616,7 +6688,6 @@ msgstr "バージョンを表示"
 msgid "Show World Axes"
 msgstr "座標軸を表示"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Show every tool in the column"
 msgstr "列にすべてのツールを表示"
 
@@ -6700,6 +6771,9 @@ msgid "Single"
 msgstr "単一"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Single Key Action"
+msgstr "1キーの動作"
+
 msgid "Single Key Action:"
 msgstr "1キーの動作："
 
@@ -6746,6 +6820,9 @@ msgid "Sketches can't be duplicated: copy their curves instead"
 msgstr "スケッチは複製できません。曲線をコピーしてください"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Sketches stay shown until every region is used"
+msgstr "すべての領域を使うまでスケッチを表示"
+
 msgid "Sketches:"
 msgstr "スケッチ："
 
@@ -6951,6 +7028,9 @@ msgid "Start Plane"
 msgstr "開始平面"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Start ShapeCraft with"
+msgstr "ShapeCraftの起動時"
+
 msgid "Start ShapeCraft with:"
 msgstr "ShapeCraftの起動時："
 
@@ -6962,7 +7042,6 @@ msgstr "モデリングを始めると項目がここに表示されます"
 msgid "Starting…"
 msgstr "起動中…"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Stay shown until every region is used"
 msgstr "すべての領域を使うまで表示する"
 
@@ -6978,7 +7057,6 @@ msgstr "再現手順（任意）"
 msgid "Stone & Ceramic"
 msgstr "石・セラミック"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Stop at the biggest size that fits"
 msgstr "入る最大の大きさで止める"
 
@@ -7192,6 +7270,9 @@ msgid "Tell us what you were doing, and we'll look into it."
 msgstr "何をしていたか教えてください。調べます。"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tessellation Quality"
+msgstr "メッシュの品質"
+
 msgid "Tessellation Quality:"
 msgstr "メッシュの品質："
 
@@ -7384,10 +7465,10 @@ msgstr "この厚さでは壁が収まりません。"
 msgid "The whole picture restyled, your model included."
 msgstr "モデルも含めて画像全体のスタイルを変えます。"
 
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Theme"
 msgstr "テーマ"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Theme:"
 msgstr "テーマ："
 
@@ -7751,6 +7832,9 @@ msgid "Turned off. Turn it on to change its settings."
 msgstr "オフです。設定を変えるにはオンにします。"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tutorial Mode"
+msgstr "デモモード"
+
 msgid "Tutorial Mode:"
 msgstr "デモモード："
 
@@ -7768,6 +7852,9 @@ msgid "Tutorials for everyone"
 msgstr "みんなのためのチュートリアル"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tutorials show every tool in the column"
+msgstr "チュートリアルで列のすべてのツールを表示"
+
 msgid "Tutorials:"
 msgstr "チュートリアル："
 
@@ -8063,6 +8150,9 @@ msgid "View 8"
 msgstr "ビュー8"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "View Navigation"
+msgstr "ビューの操作"
+
 msgid "View Navigation:"
 msgstr "ビューの操作："
 
@@ -8414,7 +8504,6 @@ msgstr "面にズーム。"
 msgid "Zoom."
 msgstr "ズーム。"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Zoom:"
 msgstr "ズーム："
 
@@ -8697,6 +8786,9 @@ msgid "⌘-click History steps to pick them, then group them here"
 msgstr "⌘クリックで履歴のステップを選び、ここでグループにします"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "⌘⌫ deletes the open History step"
+msgstr "⌘⌫ で開いている履歴ステップを削除"
+
 msgid "⌘⌫ deletes the open step"
 msgstr "⌘⌫ で開いているステップを削除"
 

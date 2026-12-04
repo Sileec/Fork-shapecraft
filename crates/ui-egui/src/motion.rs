@@ -629,6 +629,18 @@ fn throw(from: f32, to: f32, t: f32) -> (f32, bool) {
 /// (sliding in or out, overshoot included), or none once it's gone, so what's docked beside it rides along.
 /// Draw the column between [`column_begin`] and [`column_end`].
 pub fn column(ctx: &Context, name: &str, rect: Option<Rect>, edge: Edge) -> Option<f32> {
+    column_after(ctx, name, rect, edge, 0.0)
+}
+
+/// Whether a column is on its way out this frame.
+pub fn column_leaving(ctx: &Context, name: &str) -> bool {
+    let id = key().with(name);
+    with(ctx, |m| m.columns.get(&id).is_some_and(|c| c.exit.is_some()))
+}
+
+/// [`column`], a new entrance waiting `delay` seconds off screen first (one column making way for another in the
+/// same place, as History does for Visualization's panel).
+pub fn column_after(ctx: &Context, name: &str, rect: Option<Rect>, edge: Edge, delay: f32) -> Option<f32> {
     let now = ctx.input(|i| i.time);
     let pass = ctx.cumulative_pass_nr();
     let on = enabled();
@@ -650,7 +662,7 @@ pub fn column(ctx: &Context, name: &str, rect: Option<Rect>, edge: Edge) -> Opti
                 };
                 if !was_shown && on {
                     let from = if col.exit.is_some() { col.at } else { col.away };
-                    col.enter = Some((now, from));
+                    col.enter = Some((now + f64::from(delay.max(0.0)), from));
                     col.exit = None;
                 }
                 col.shown = true;
@@ -658,7 +670,7 @@ pub fn column(ctx: &Context, name: &str, rect: Option<Rect>, edge: Edge) -> Opti
                 col.at = 0.0;
                 if let Some((t0, from)) = col.enter.filter(|_| on) {
                     let t = (now - t0) as f32;
-                    let x = spring(from, t);
+                    let x = if t < 0.0 { from } else { spring(from, t) };
                     if t > 0.15 && x.abs() < 0.25 {
                         col.enter = None;
                     } else {

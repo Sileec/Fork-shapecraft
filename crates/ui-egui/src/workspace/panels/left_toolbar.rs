@@ -31,8 +31,12 @@ pub(in crate::workspace) fn context_tools(ws: &Workspace) -> (Vec<ToolDef>, Opti
     if ws.creating_drawing {
         return (toolbar::CREATE_DRAWING.to_vec(), None);
     }
+    // Visualization: with something picked, Deselect All comes first and nothing else joins (no Delete), as observed (s132).
     if ws.visualizing {
-        return (vec![EXIT_VISUALIZATION], None);
+        if ws.session.selection.is_empty() {
+            return (vec![EXIT_VISUALIZATION], None);
+        }
+        return (vec![toolbar::SELECTION_HEAD, EXIT_VISUALIZATION], None);
     }
     if ws.session.active_sketch.is_some() && !ws.session.selection.iter().any(|p| matches!(p, Pick::Region { .. })) {
         v.push(EXIT_SKETCHING);
@@ -584,6 +588,7 @@ impl Workspace {
         // Edges have no Delete in the reference.
         let idle_column = self.idle_column();
         let delete_tail = !idle_column
+            && !self.visualizing
             && (!matches!(self.session.selection_kind(), SelectionKind::Nothing | SelectionKind::Edges)
                 || self.session.active_sketch.is_some());
         let sketching =

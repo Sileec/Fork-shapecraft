@@ -323,17 +323,17 @@ fn check(ui: &mut Ui, at: Pos2, id: &str, value: &mut bool, text: &str) {
 
 fn small_button(ui: &mut Ui, at: Pos2, id: &str, text: &str) -> bool {
     let p = ui.painter().clone();
-    let g = p.layout_no_wrap(crate::i18n::tr_s(text), theme::body(12.0), Tokens::text_strong());
-    let r = Rect::from_min_size(pos2(at.x, at.y - 10.0), vec2(g.size().x + 18.0, 20.0));
+    let g = p.layout_no_wrap(crate::i18n::tr_s(text), theme::body(13.0), Tokens::text_strong());
+    let r = Rect::from_min_size(pos2(at.x, at.y - 10.5), vec2(g.size().x + 22.0, 21.0));
     let resp = ui.interact(r, ui.scope_id().with(id), Sense::click());
     p.rect_filled(r, radius(5), if resp.hovered() { theme::c(0x68686c) } else { theme::c(0x58585c) });
-    p.galley(pos2(r.left() + 9.0, at.y - g.size().y / 2.0), g, Tokens::text_strong());
+    p.galley(pos2(r.left() + 11.0, at.y - g.size().y / 2.0), g, Tokens::text_strong());
     resp.clicked()
 }
 
 /// Where buttons in a row start so the last one ends at `right`, whatever their words come to in the language.
 fn ends(ui: &Ui, right: f32, texts: &[&str]) -> Vec<f32> {
-    let width = |t: &&str| ui.painter().layout_no_wrap(crate::i18n::tr_s(*t), theme::body(12.0), Tokens::text_strong()).size().x + 18.0;
+    let width = |t: &&str| ui.painter().layout_no_wrap(crate::i18n::tr_s(*t), theme::body(13.0), Tokens::text_strong()).size().x + 22.0;
     let mut x = right;
     let mut out: Vec<f32> = texts
         .iter()
@@ -353,7 +353,8 @@ fn ends(ui: &Ui, right: f32, texts: &[&str]) -> Vec<f32> {
 /// no accounts). Changes apply at once and are saved by the app.
 fn preferences(ws: &mut Workspace, ui: &mut Ui, full: Rect) {
     let mut s = ws.settings.clone();
-    let out = window(ui, full, &mut ws.prefs_tab, &mut s, true, &mut ws.prefs_picks);
+    let glass = ws.glass();
+    let out = window(ui, full, &mut ws.prefs_tab, &mut s, true, &mut ws.prefs_picks, glass);
     if s != ws.settings {
         ws.settings = s;
     }
@@ -382,98 +383,457 @@ pub(crate) struct PrefsOut {
 }
 
 /// The Preferences window itself, with no Workspace behind it, so the projects screen can show it too.
-/// `shortcuts` is false where the Keyboard Shortcuts window can't open (projects screen).
-pub(crate) fn window(ui: &mut Ui, full: Rect, tab: &mut usize, s: &mut Settings, shortcuts: bool, picks: &mut SyncPicks) -> PrefsOut {
-    let height = prefs_h(*tab);
-    if full.height() >= height + 2.0 * PREFS_MARGIN {
-        return window_in(ui, full, tab, s, shortcuts, picks);
+/// `shortcuts` is false where the Keyboard Shortcuts window can't open (projects screen). `glass` is the blurred view
+/// behind it: with Rendering Quality on High the window is frosted glass over the model.
+pub(crate) fn window(
+    ui: &mut Ui,
+    full: Rect,
+    tab: &mut usize,
+    s: &mut Settings,
+    shortcuts: bool,
+    picks: &mut SyncPicks,
+    glass: Option<(egui::TextureId, Rect)>,
+) -> PrefsOut {
+    if full.height() >= PREFS_H + 2.0 * PREFS_MARGIN {
+        return window_in(ui, full, tab, s, shortcuts, picks, glass);
     }
     // A short screen (a phone held sideways): the whole window scrolls, so every setting and Done stay in reach.
     let mut out = PrefsOut { done: false, customize: false, presets: false, report: false };
     ui.painter().rect_filled(full, 0.0, Color32::from_black_alpha(90));
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(full));
     egui::ScrollArea::vertical().id_salt("prefs-scroll").auto_shrink([false, false]).show(&mut child, |ui| {
-        let (tall, _) = ui.allocate_exact_size(vec2(full.width(), height + 2.0 * PREFS_MARGIN), Sense::hover());
-        out = window_in(ui, tall, tab, s, shortcuts, picks);
+        let (tall, _) = ui.allocate_exact_size(vec2(full.width(), PREFS_H + 2.0 * PREFS_MARGIN), Sense::hover());
+        out = window_in(ui, tall, tab, s, shortcuts, picks, None);
     });
     out
 }
 
-/// The Preferences window's height, and the space kept above and below it on a short screen.
-const PREFS_H: f32 = 932.0;
+/// The window as the reference's 26.220 lays it out (s132): 800 × 680, a 240 pt list of pages on the left, the page
+/// on the right in grouped cards of 40 pt rows, Done in a 60 pt footer.
+const PREFS_W: f32 = 800.0;
+const PREFS_H: f32 = 680.0;
 const PREFS_MARGIN: f32 = 12.0;
+const SIDE_W: f32 = 240.0;
+const FOOT_H: f32 = 60.0;
+/// The old pages (ShapeCraft, Tablet, Plugins, Sync, Advanced) were laid out for a 560 pt window whose content
+/// started 92 pt down; they scroll inside the page area at that size.
+const OLD_PAGE_H: f32 = 930.0;
 
-/// Advanced runs longer in other languages.
-fn prefs_h(tab: usize) -> f32 {
-    if tab == 5 && crate::i18n::current() != "English" { PREFS_H + 70.0 } else { PREFS_H }
+/// The pages in the list: (tab index, name), under their group headings; the indices stay as before (scripts,
+/// plugins and `ui.toggle` open a page by number).
+const GROUPS: &[(&str, &[(usize, &str)])] = &[
+    ("Application", &[(0, "General"), (1, "User Interface"), (2, "Input"), (3, "Graphics"), (6, "Tablet")]),
+    ("Files & Sync", &[(4, "Import"), (8, "Sync")]),
+    ("Add-ons", &[(7, "Plugins")]),
+    ("ShapeCraft", &[(5, "ShapeCraft"), (9, "Advanced")]),
+];
+
+/// What the search box finds on each page, besides its name.
+const PAGE_WORDS: &[(usize, &str)] = &[
+    (0, "language start recents projects sketches fillet chamfer history move rotate arrow tutorials version"),
+    (1, "theme dark light menu button labels icon size accent color circular annotations radius diameter animations lines points thicker"),
+    (
+        2,
+        "single key action hotkeys command search keyboard shortcuts navigation presets input device mouse trackpad zoom scroll orbit selection extension shift tutorial clicks",
+    ),
+    (3, "rendering quality tessellation coarser moving level of detail"),
+    (4, "import advanced"),
+    (5, "graphics gpu metal vulkan opengl kernel"),
+    (6, "tablet ipad iphone pen pencil browser touch"),
+    (7, "plugins generative render"),
+    (8, "sync cloud icloud dropbox drive onedrive work folder backup"),
+    (9, "advanced kernel arris occt report problem log"),
+];
+
+fn tile_color(tab: usize) -> Color32 {
+    theme::fixed(match tab {
+        0 | 9 => 0x8e8e93,
+        4 | 8 => 0x30b74a,
+        5 => 0xf08a24,
+        7 => 0x9a5cf0,
+        _ => 0x2e68ff,
+    })
 }
 
-fn window_in(ui: &mut Ui, full: Rect, tab: &mut usize, s: &mut Settings, shortcuts: bool, picks: &mut SyncPicks) -> PrefsOut {
-    let r = dialog(ui, full, vec2(560.0, prefs_h(*tab)), "Preferences");
+/// A page's little square icon: a white glyph on its colour, 16 pt as observed.
+fn tile(p: &egui::Painter, c: Pos2, tab: usize, alpha: f32) {
+    let r = Rect::from_center_size(c, vec2(16.0, 16.0));
+    p.rect_filled(r, radius(4), tile_color(tab).gamma_multiply(alpha));
+    let w = Color32::WHITE.gamma_multiply(alpha);
+    let s = Stroke::new(1.1, w);
+    let g = r.shrink(3.5);
+    match tab {
+        // User Interface: a window with a sidebar.
+        1 => {
+            p.rect_stroke(g, radius(1), s, StrokeKind::Inside);
+            p.line_segment([pos2(g.left() + 3.2, g.top()), pos2(g.left() + 3.2, g.bottom())], s);
+        }
+        // Input: a mouse.
+        2 => {
+            let m = Rect::from_center_size(c, vec2(6.0, 9.5));
+            p.rect_stroke(m, radius(3), s, StrokeKind::Inside);
+            p.line_segment([pos2(c.x, m.top() + 1.5), pos2(c.x, m.top() + 3.5)], s);
+        }
+        // Graphics: a screen on a stand.
+        3 => {
+            let m = Rect::from_min_max(pos2(g.left(), g.top() + 0.5), pos2(g.right(), g.bottom() - 2.5));
+            p.rect_stroke(m, radius(1), s, StrokeKind::Inside);
+            p.line_segment([pos2(c.x - 2.0, g.bottom()), pos2(c.x + 2.0, g.bottom())], s);
+        }
+        _ => {
+            let icon = match tab {
+                0 => Icon::Gear,
+                4 => Icon::Import,
+                5 => Icon::Primitives,
+                6 => Icon::Tablet,
+                7 => Icon::Insert,
+                8 => Icon::Cloud,
+                _ => Icon::Construct,
+            };
+            icons::paint(p, r.shrink(2.5), icon, w);
+        }
+    }
+}
+
+fn window_in(
+    ui: &mut Ui,
+    full: Rect,
+    tab: &mut usize,
+    s: &mut Settings,
+    shortcuts: bool,
+    picks: &mut SyncPicks,
+    glass: Option<(egui::TextureId, Rect)>,
+) -> PrefsOut {
     let p = ui.painter().clone();
-    // Touch screens: a round ✕ in the top corner closes it, as on iPad (Done sits at
-    // the bottom, out of reach on a short screen until scrolled to).
+    p.rect_filled(full, 0.0, Color32::from_black_alpha(90));
+    // Narrow screens shrink the window (and its list) to fit.
+    let w = PREFS_W.min(full.width() - 2.0 * PREFS_MARGIN);
+    let side_w = SIDE_W.min(w * 0.34);
+    // It moves when dragged by any part that isn't a control, and stays where it was put while the app runs.
+    let at_key = egui::Id::unique("prefs-window-offset");
+    let offset: egui::Vec2 = ui.ctx().data(|d| d.get_temp(at_key)).unwrap_or_default();
+    let home = Rect::from_center_size(full.center(), vec2(w, PREFS_H));
+    let keep_in = |o: egui::Vec2| {
+        let room = ((full.size() - home.size()) / 2.0).max(egui::Vec2::ZERO);
+        vec2(o.x.clamp(-room.x, room.x), o.y.clamp(-room.y, room.y))
+    };
+    let r = home.translate(keep_in(offset));
+    let grab = ui.interact(r, ui.scope_id().with("prefs-move"), Sense::drag());
+    if grab.dragged() {
+        ui.ctx().data_mut(|d| d.insert_temp(at_key, keep_in(offset + grab.drag_delta())));
+    }
+    if grab.hovered() && ui.input(|i| i.pointer.primary_down()) {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+    }
+    let rad = radius(12);
+    p.add(egui::epaint::Shadow { offset: [0, 10], blur: 40, spread: 0, color: Color32::from_black_alpha(120) }.as_shape(r, rad));
+    let side = Rect::from_min_max(r.min, pos2(r.left() + side_w, r.bottom() - FOOT_H));
+    let pane = Rect::from_min_max(pos2(side.right() + 1.0, r.top()), pos2(r.right(), r.bottom() - FOOT_H));
+    let glassy = glass.filter(|(_, v)| v.width() > 1.0 && v.height() > 1.0 && s.rendering_quality == "High");
+    // Frosted: the blurred view shows through, tinted so the text stays easy to read.
+    let (side_fill, pane_fill, card_fill, card_rim, sel_fill) = match glassy {
+        Some((tex, view)) => {
+            let uv = Rect::from_min_max(
+                pos2((r.left() - view.left()) / view.width(), (r.top() - view.top()) / view.height()),
+                pos2((r.right() - view.left()) / view.width(), (r.bottom() - view.top()) / view.height()),
+            );
+            p.add(egui::epaint::RectShape::filled(r, rad, Color32::WHITE).with_texture(tex, uv));
+            let dark = !theme::is_light();
+            (
+                if dark { Color32::from_rgba_unmultiplied(30, 31, 36, 150) } else { Color32::from_rgba_unmultiplied(236, 236, 240, 170) },
+                if dark { Color32::from_rgba_unmultiplied(22, 23, 27, 185) } else { Color32::from_rgba_unmultiplied(246, 246, 248, 200) },
+                if dark { Color32::from_white_alpha(10) } else { Color32::from_white_alpha(120) },
+                if dark { Color32::from_white_alpha(22) } else { Color32::from_black_alpha(18) },
+                if dark { Color32::from_white_alpha(34) } else { Color32::from_black_alpha(22) },
+            )
+        }
+        None => (theme::c(0x2b2a2a), theme::c(0x1e1e1e), theme::c(0x212121), theme::c(0x262626), Tokens::accent()),
+    };
+    p.rect_filled(r, rad, pane_fill);
+    p.rect_filled(side, egui::CornerRadius { nw: 12, ne: 0, sw: 0, se: 0 }, side_fill);
+    p.line_segment(
+        [pos2(side.right() + 0.5, r.top()), pos2(side.right() + 0.5, side.bottom())],
+        Stroke::new(1.0, Color32::from_black_alpha(200)),
+    );
+    p.line_segment([pos2(r.left(), side.bottom() + 0.5), pos2(r.right(), side.bottom() + 0.5)], Stroke::new(1.0, theme::c(0x343434)));
+    // Touch screens: a round ✕ in the top corner closes it, as on iPad.
     let closed = crate::tablet::touch_ui() && {
-        let c = pos2(r.right() - 26.0, r.top() + 24.0);
+        let c = pos2(r.right() - 26.0, r.top() + 26.0);
         let resp = ui.interact(Rect::from_center_size(c, vec2(43.0, 44.0)), ui.scope_id().with("prefs-close"), Sense::click());
         p.circle_filled(c, 15.0, if resp.hovered() { theme::c(0x4a4a4c) } else { theme::c(0x3a3a3c) });
         p.line_segment([c + vec2(-5.0, -5.0), c + vec2(5.0, 5.0)], Stroke::new(2.0, theme::c(0xb0b0b4)));
         p.line_segment([c + vec2(-5.0, 5.0), c + vec2(5.0, -5.0)], Stroke::new(2.0, theme::c(0xb0b0b4)));
         resp.clicked()
     };
-    let tabs = [
-        ("General", Icon::Tools, true),
-        ("User Interface", Icon::Visualize, true),
-        ("Input", Icon::MoveRotate, true),
-        ("Graphics", Icon::DisplayModes, true),
-        ("Import", Icon::Import, true),
-        ("ShapeCraft", Icon::Gear, true),
-        ("Tablet", Icon::Tablet, true),
-        ("Plugins", Icon::Insert, true),
-        ("Sync", Icon::Cloud, true),
-        ("Advanced", Icon::Construct, true),
-    ];
-    let middle = (tabs.len() as f32 - 1.0) / 2.0;
-    // 58 apart, or as far as the longest name in the language needs (and fits).
-    let name_w = |l: &str| p.layout_no_wrap(crate::i18n::tr_s(l), theme::body(9.5), Tokens::text_dim()).size().x;
-    let pitch = tabs.iter().map(|t| name_w(t.0) + 10.0).fold(58.0, f32::max).min((r.width() - 24.0) / tabs.len() as f32);
-    // The selected tab's highlight glides to a newly picked tab (crate::motion).
-    let lit_x = crate::motion::tween(ui.ctx(), "prefs-tab", (*tab as f32 - middle) * pitch, 0.2);
-    p.rect_filled(Rect::from_center_size(pos2(r.center().x + lit_x, r.top() + 48.0), vec2(pitch - 2.0, 36.0)), radius(5), Tokens::button());
-    for (k, (label, icon, enabled)) in tabs.into_iter().enumerate() {
-        let c = pos2(r.center().x + (k as f32 - middle) * pitch, r.top() + 44.0);
-        let cell = Rect::from_center_size(c + vec2(0.0, 4.0), vec2(pitch - 2.0, 36.0));
-        let on = enabled && *tab == k;
-        if enabled && ui.interact(cell, ui.scope_id().with(("pref-tab", k)), Sense::click()).clicked() {
-            *tab = k;
+    // The list: a search box, then the pages under their headings.
+    let query_key = egui::Id::unique("prefs-search");
+    let mut query: String = ui.ctx().data(|d| d.get_temp(query_key)).unwrap_or_default();
+    let field = Rect::from_min_size(side.min + vec2(10.0, 10.0), vec2(side_w - 20.0, 28.0));
+    p.rect_filled(field, radius(7), if glassy.is_some() { Color32::from_black_alpha(60) } else { theme::c(0x1f1f1f) });
+    p.rect_stroke(field, radius(7), Stroke::new(1.0, card_rim), StrokeKind::Inside);
+    icons::paint(
+        &p,
+        Rect::from_center_size(pos2(field.left() + 15.0, field.center().y), vec2(13.0, 13.0)),
+        Icon::Search,
+        Tokens::text_dim(),
+    );
+    let edit = egui::TextEdit::singleline(&mut query)
+        .frame(egui::Frame::NONE)
+        .hint_text(crate::i18n::tr("Search settings"))
+        .font(theme::body(13.0))
+        .align(egui::Align2::LEFT_CENTER);
+    ui.put(Rect::from_min_max(pos2(field.left() + 28.0, field.top()), pos2(field.right() - 6.0, field.bottom())), edit);
+    let q = query.trim().to_lowercase();
+    let matches = |k: usize, name: &str| {
+        q.is_empty()
+            || crate::i18n::tr_s(name).to_lowercase().contains(&q)
+            || PAGE_WORDS.iter().any(|(t, words)| *t == k && words.contains(q.as_str()))
+    };
+    let mut y = field.bottom() + 10.0;
+    let mut shown = Vec::new();
+    let mut lit_at = None;
+    for (heading, pages) in GROUPS {
+        let pages: Vec<_> = pages.iter().filter(|(k, name)| matches(*k, name)).collect();
+        if pages.is_empty() {
+            continue;
         }
-        let col = if on {
-            Tokens::icon_blue()
-        } else if enabled {
-            Tokens::text_dim()
-        } else {
-            Tokens::text_faint()
-        };
-        icons::paint(&p, Rect::from_center_size(c, vec2(15.0, 15.0)), icon, col);
-        p.text(c + vec2(0.0, 15.0), Align2::CENTER_CENTER, crate::i18n::tr_s(label), theme::body(9.5), col);
+        p.text(
+            pos2(side.left() + 20.0, y + 11.0),
+            Align2::LEFT_CENTER,
+            crate::i18n::tr_s(*heading).to_uppercase(),
+            theme::strong(10.5),
+            Tokens::text_faint(),
+        );
+        y += 24.0;
+        for (k, _) in pages {
+            let row = Rect::from_min_size(pos2(side.left() + 10.0, y), vec2(side_w - 20.0, 32.0));
+            shown.push(*k);
+            if *k == *tab {
+                lit_at = Some(row.top());
+            }
+            let resp = ui.interact(row, ui.scope_id().with(("pref-tab", *k)), Sense::click());
+            if resp.clicked() {
+                *tab = *k;
+            }
+            if resp.hovered() && *k != *tab {
+                p.rect_filled(row, radius(6), Color32::from_white_alpha(8));
+            }
+            y += 32.0;
+        }
+        y += 6.0;
     }
-    p.line_segment([pos2(r.left(), r.top() + 70.0), pos2(r.right(), r.top() + 70.0)], Stroke::new(1.0, Tokens::chip_border()));
+    // A search that leaves the page off the list opens the first page it found.
+    if !q.is_empty()
+        && !shown.contains(tab)
+        && let Some(first) = shown.first()
+    {
+        *tab = *first;
+    }
+    ui.ctx().data_mut(|d| d.insert_temp(query_key, query.clone()));
+    // The highlight glides to a newly picked page (crate::motion); names and tiles go over it.
+    if let Some(top) = lit_at {
+        let at = crate::motion::tween(ui.ctx(), "prefs-tab", top - r.top(), 0.2);
+        let row = Rect::from_min_size(pos2(side.left() + 10.0, r.top() + at), vec2(side_w - 20.0, 32.0));
+        p.rect_filled(row, radius(6), sel_fill);
+        if glassy.is_some() {
+            p.rect_stroke(row, radius(6), Stroke::new(1.0, Color32::from_white_alpha(40)), StrokeKind::Inside);
+        }
+    }
+    let mut y = field.bottom() + 10.0;
+    for (heading, pages) in GROUPS {
+        let pages: Vec<_> = pages.iter().filter(|(k, name)| matches(*k, name)).collect();
+        if pages.is_empty() {
+            continue;
+        }
+        let _ = heading;
+        y += 24.0;
+        for (k, name) in pages {
+            let c = pos2(side.left() + 31.0, y + 16.0);
+            tile(&p, c, *k, 1.0);
+            let col = if *k == *tab && glassy.is_none() { Color32::WHITE } else { Tokens::text_strong() };
+            let g = super::drawings::fit_text(&p, &crate::i18n::tr_s(*name), 13.0, side_w - 66.0, col);
+            p.galley(pos2(side.left() + 46.0, c.y - g.size().y / 2.0), g, col);
+            y += 32.0;
+        }
+        y += 6.0;
+    }
+    if shown.is_empty() {
+        p.text(
+            pos2(side.center().x, field.bottom() + 40.0),
+            Align2::CENTER_CENTER,
+            crate::i18n::tr("No results"),
+            theme::body(12.0),
+            Tokens::text_dim(),
+        );
+    }
+    // The page: its name, then its settings.
+    let name = GROUPS.iter().flat_map(|g| g.1.iter()).find(|(k, _)| k == tab).map_or("General", |(_, n)| *n);
     let (mut customize, mut presets, mut report) = (false, false, false);
-    // A newly picked tab's page fades in (crate::motion).
     let page = crate::motion::swap_begin(ui);
+    p.text(
+        pos2(pane.left() + 30.0, r.top() + 30.0),
+        Align2::LEFT_CENTER,
+        crate::i18n::tr_s(name),
+        theme::strong(15.0),
+        Tokens::text_strong(),
+    );
+    let body = Rect::from_min_max(pos2(pane.left(), r.top() + 48.0), pane.max);
+    let look = CardLook { fill: card_fill, rim: card_rim };
     match *tab {
-        5 => shapecraft_tab(ui, r, s),
-        6 => tablet_tab(ui, r, s),
-        7 => plugins_tab(ui, r),
-        8 => sync_tab(ui, r, s, picks),
-        9 => report = advanced_tab(ui, r, s),
-        k => (customize, presets) = general_tab(ui, r, s, shortcuts, k),
+        0..=4 => (customize, presets) = card_pages(ui, body, s, shortcuts, *tab, look),
+        _ => {
+            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body));
+            egui::ScrollArea::vertical().id_salt(("prefs-page", *tab)).auto_shrink([false, false]).show(&mut child, |ui| {
+                let (room, _) = ui.allocate_exact_size(vec2(body.width(), OLD_PAGE_H - 92.0 + 8.0), Sense::hover());
+                // The old page's own rect: its first row lands 8 pt under the page name.
+                let old = Rect::from_min_size(room.min - vec2(0.0, 84.0), vec2(body.width(), OLD_PAGE_H));
+                match *tab {
+                    5 => shapecraft_tab(ui, old, s),
+                    6 => tablet_tab(ui, old, s),
+                    7 => plugins_tab(ui, old),
+                    8 => sync_tab(ui, old, s, picks),
+                    _ => report = advanced_tab(ui, old, s),
+                }
+            });
+        }
     }
     crate::motion::swap_end(ui, "prefs-tab", page, *tab as u64);
-    let footer = Rect::from_min_max(pos2(r.left(), r.bottom() - 52.0), r.max);
-    p.rect_filled(footer, egui::CornerRadius { nw: 0, ne: 0, sw: 11, se: 11 }, theme::c(0x232325));
-    let done = button(ui, Rect::from_min_size(pos2(r.right() - 86.0, r.bottom() - 36.0), vec2(70.0, 20.0)), "Done", true, "pref-done");
+    // The rim: a dark edge with a faint light line inside, as observed; brighter on glass.
+    p.rect_stroke(r, rad, Stroke::new(1.0, Color32::from_black_alpha(230)), StrokeKind::Outside);
+    p.rect_stroke(
+        r,
+        rad,
+        Stroke::new(1.0, if glassy.is_some() { Color32::from_white_alpha(46) } else { theme::c(0x4b4b4b) }),
+        StrokeKind::Inside,
+    );
+    let done_r = Rect::from_min_size(pos2(r.right() - 68.0, r.bottom() - FOOT_H / 2.0 - 10.0), vec2(52.0, 20.0));
+    if glassy.is_some() {
+        p.add(
+            egui::epaint::Shadow { offset: [0, 0], blur: 14, spread: 0, color: Tokens::accent().gamma_multiply(0.55) }
+                .as_shape(done_r, radius(6)),
+        );
+    }
+    let done = button(ui, done_r, "Done", true, "pref-done");
     PrefsOut { done: done || closed || close_on_escape(ui), customize, presets, report }
+}
+
+#[derive(Clone, Copy)]
+struct CardLook {
+    fill: Color32,
+    rim: Color32,
+}
+
+/// Grouped rows as the reference draws its pages: optional small headings, and cards of 40 pt rows with the
+/// name on the left and the control on the right.
+struct Cards {
+    left: f32,
+    right: f32,
+    y: f32,
+    look: CardLook,
+    open: Option<(egui::layers::ShapeIdx, f32)>,
+    rows: usize,
+}
+
+impl Cards {
+    fn new(body: Rect, look: CardLook) -> Self {
+        Cards { left: body.left() + 19.0, right: body.right() - 16.0, y: body.top() + 1.0, look, open: None, rows: 0 }
+    }
+
+    fn heading(&mut self, p: &egui::Painter, text: &str) {
+        self.y += 2.0;
+        p.text(
+            pos2(self.left + 11.0, self.y + 13.0),
+            Align2::LEFT_CENTER,
+            crate::i18n::tr_s(text),
+            theme::strong(13.0),
+            Tokens::text_strong(),
+        );
+        self.y += 28.0;
+    }
+
+    fn begin(&mut self, p: &egui::Painter) {
+        self.open = Some((p.add(Shape::Noop), self.y));
+        self.rows = 0;
+    }
+
+    /// A row; returns its middle height. `detail` is a line or two of grey text under the name.
+    fn row(&mut self, p: &egui::Painter, name: &str, detail: Option<&str>, control_w: f32) -> f32 {
+        if self.open.is_none() {
+            self.begin(p);
+        }
+        if self.rows > 0 {
+            p.line_segment([pos2(self.left, self.y), pos2(self.right, self.y)], Stroke::new(1.0, theme::c(0x373737)));
+        }
+        self.rows += 1;
+        let name = p.layout_no_wrap(crate::i18n::tr_s(name), theme::body(13.0), Tokens::text_strong());
+        let h = match detail {
+            None => 41.0,
+            Some(d) => {
+                let room = (self.right - self.left - 22.0 - control_w - 16.0).max(120.0);
+                let g = p.layout(crate::i18n::tr_s(d), theme::body(10.5), Tokens::text_dim(), room);
+                let h = (name.size().y + g.size().y + 16.0).max(41.0);
+                let top = self.y + (h - name.size().y - g.size().y) / 2.0;
+                p.galley(pos2(self.left + 11.0, top + name.size().y), g, Tokens::text_dim());
+                p.galley(pos2(self.left + 11.0, top), name, Tokens::text_strong());
+                self.y += h;
+                return self.y - h / 2.0;
+            }
+        };
+        let c = self.y + h / 2.0;
+        p.galley(pos2(self.left + 11.0, c - name.size().y / 2.0), name, Tokens::text_strong());
+        self.y += h;
+        c
+    }
+
+    /// A row of grey text only (a note at a card's end).
+    fn note(&mut self, p: &egui::Painter, text: &str) {
+        if self.rows > 0 {
+            p.line_segment([pos2(self.left, self.y), pos2(self.right, self.y)], Stroke::new(1.0, theme::c(0x373737)));
+        }
+        self.rows += 1;
+        p.text(pos2(self.left + 11.0, self.y + 20.5), Align2::LEFT_CENTER, crate::i18n::tr_s(text), theme::body(11.5), Tokens::text_dim());
+        self.y += 41.0;
+    }
+
+    fn end(&mut self, p: &egui::Painter) {
+        if let Some((idx, top)) = self.open.take() {
+            let r = Rect::from_min_max(pos2(self.left, top), pos2(self.right, self.y));
+            p.set(idx, egui::epaint::RectShape::new(r, radius(7), self.look.fill, Stroke::new(1.0, self.look.rim), StrokeKind::Inside));
+            self.y += 9.0;
+        }
+    }
+
+    /// Where controls end: the card's right edge less its padding.
+    fn ctl(&self) -> f32 {
+        self.right - 10.0
+    }
+}
+
+/// How wide a card row's pop-up comes out for its shown choice (it grows to fit the language's words).
+fn pill_w(p: &egui::Painter, current: &str, min: f32) -> f32 {
+    (p.layout_no_wrap(crate::i18n::tr_s(current), theme::body(13.0), Tokens::text_strong()).size().x + 32.0).max(min)
+}
+
+/// A pop-up at the right of a card row.
+fn pick(ui: &mut Ui, right: f32, y: f32, width: f32, id: &str, current: &mut String, options: &[&str]) {
+    let names: Vec<String> = options.iter().map(|o| (*o).to_string()).collect();
+    let now = names.iter().position(|n| n == current);
+    if let Some(i) = super::popover::pill_select(ui, id, pos2(right, y), width, &names, now)
+        && let Some(n) = names.get(i)
+    {
+        *current = n.clone();
+    }
+}
+
+/// A push button at the right of a card row.
+fn push(ui: &mut Ui, right: f32, y: f32, id: &str, text: &str) -> bool {
+    let x = ends(ui, right, &[text]).first().copied().unwrap_or(right);
+    small_button(ui, pos2(x, y), id, text)
+}
+
+/// A switch at the right of a card row, the reference's size.
+fn toggle(ui: &Ui, right: f32, y: f32, id: &str, on: &mut bool) {
+    crate::report::switch(ui, right, y, (id, 0), on);
 }
 
 /// A radio row: the name, and a line of detail under it. Disabled rows are shown but can't be picked.
@@ -1433,165 +1793,138 @@ fn on_network(dir: &std::path::Path) -> bool {
     false
 }
 
-/// The General tab, as observed. Returns whether Keyboard Shortcuts or Navigation Presets was pressed.
-/// The General, User Interface, Input, Graphics and Import tabs (`section` 0-4), grouped as the manual's Settings
-/// article groups them; ShapeCraft's own behaviour switches sit under General.
-fn general_tab(ui: &mut Ui, r: Rect, s: &mut Settings, shortcuts: bool, section: usize) -> (bool, bool) {
+/// The General, User Interface, Input, Graphics and Import pages (`section` 0-4) in the reference's cards (s132);
+/// ShapeCraft's own switches get a card of their own under the reference's. Returns whether Keyboard Shortcuts or
+/// Navigation Presets was pressed.
+fn card_pages(ui: &mut Ui, body: Rect, s: &mut Settings, shortcuts: bool, section: usize, look: CardLook) -> (bool, bool) {
     let p = ui.painter().clone();
-    let col = r.left() + 216.0;
-    let mut y = r.top() + 92.0;
-    let pitch = 30.0;
-    let sep = |p: &egui::Painter, y: f32| {
-        p.line_segment([pos2(r.left() + 20.0, y), pos2(r.right() - 20.0, y)], Stroke::new(1.0, Tokens::chip_border()))
-    };
+    let mut c = Cards::new(body, look);
+    let x = c.ctl();
     let (mut customize, mut presets) = (false, false);
     match section {
         1 => {
-            row_label(&p, col, y, "Theme:");
-            popup(ui, pos2(col, y), 120.0, "pref-theme", &mut s.theme, &["System", "Light", "Dark"]);
-            y += pitch;
-            row_label(&p, col, y, "Show Menu Button Labels:");
-            popup(
+            let y = c.row(&p, "Theme", None, 120.0);
+            pick(ui, x, y, 120.0, "pref-theme", &mut s.theme, &["System", "Light", "Dark"]);
+            let y = c.row(&p, "Show Menu Button Labels", None, 183.0);
+            pick(
                 ui,
-                pos2(col, y),
-                190.0,
+                x,
+                y,
+                183.0,
                 "pref-labels",
                 &mut s.menu_labels,
                 &["Always", "On Hover, On All Buttons", "Only for Hovered Buttons", "Never"],
             );
-            y += pitch;
-            row_label(&p, col, y, "Menu Icon Size:");
-            popup(ui, pos2(col, y), 120.0, "pref-icon-size", &mut s.menu_icons, &["Small", "Large"]);
-            y += pitch;
-            row_label(&p, col, y, "Accent Color:");
+            let y = c.row(&p, "Menu Icon Size", None, 120.0);
+            pick(ui, x, y, 120.0, "pref-icon-size", &mut s.menu_icons, &["Small", "Large"]);
+            let y = c.row(&p, "Accent Color", None, 120.0);
             let accents: Vec<&str> = crate::theme::ACCENTS.iter().map(|a| a.0).collect();
-            popup(ui, pos2(col, y), 120.0, "pref-accent", &mut s.accent, &accents);
-            y += pitch;
-            row_label(&p, col, y, "Circular Annotations:");
-            popup(ui, pos2(col, y), 160.0, "pref-circ", &mut s.circular_annotations, &["Radius and Diameter", "Always Radius"]);
-            y += 22.0;
-            let tip = "Radius and Diameter labels circles and round holes by\ndiameter; Always Radius uses the radius everywhere.";
-            p.text(pos2(col, y), Align2::LEFT_TOP, crate::i18n::tr_s(tip), theme::body(10.0), Tokens::text_dim());
-            y += 44.0;
-            // Everything in `crate::motion`: off for the slowest machines (the camera has its own switch in View).
-            row_label(&p, col, y, "Animations:");
-            check(ui, pos2(col, y), "pref-fancy", &mut s.fancy_animations, "Fancy animations");
-            y += pitch;
-            // Off by default (#107 asked for heavier ones).
-            row_label(&p, col, y, "Lines and Points:");
-            check(ui, pos2(col, y), "pref-thick-lines", &mut s.thick_lines, "Draw thicker");
+            pick(ui, x, y, 120.0, "pref-accent", &mut s.accent, &accents);
+            c.end(&p);
+            let tip = "Set to Radius and Diameter to define circles and periodic cylinders by diameter. Choose Always Radius to use radius only for any kind of geometry.";
+            let y = c.row(&p, "Circular Annotations", Some(tip), pill_w(&p, &s.circular_annotations, 158.0));
+            pick(ui, x, y, 158.0, "pref-circ", &mut s.circular_annotations, &["Radius and Diameter", "Always Radius"]);
+            c.end(&p);
+            // Ours: everything in `crate::motion`, and heavier lines (#107).
+            let y = c.row(&p, "Fancy Animations", Some("Popups, panels and pages move into place."), 38.0);
+            toggle(ui, x, y, "pref-fancy", &mut s.fancy_animations);
+            let y = c.row(&p, "Draw Lines and Points Thicker", None, 38.0);
+            toggle(ui, x, y, "pref-thick-lines", &mut s.thick_lines);
+            c.end(&p);
         }
         2 => {
-            row_label(&p, col, y, "Single Key Action:");
-            popup(ui, pos2(col, y), 120.0, "pref-single", &mut s.single_key_action, &["Command Search", "Hotkeys", "Off"]);
-            y += pitch;
-            row_label(&p, col, y, "Keyboard Shortcuts:");
-            customize = if shortcuts {
-                small_button(ui, pos2(col, y), "pref-keys", "Customize…")
+            c.heading(&p, "Preferences");
+            let y = c.row(&p, "Single Key Action", None, 120.0);
+            pick(ui, x, y, 120.0, "pref-single", &mut s.single_key_action, &["Command Search", "Hotkeys", "Off"]);
+            let y = c.row(&p, "Keyboard Shortcuts", None, 90.0);
+            if shortcuts {
+                customize = push(ui, x, y, "pref-keys", "Customize…");
             } else {
                 p.text(
-                    pos2(col, y),
-                    Align2::LEFT_CENTER,
+                    pos2(x, y),
+                    Align2::RIGHT_CENTER,
                     crate::i18n::tr("Open a project to customize"),
                     theme::body(12.0),
                     Tokens::text_dim(),
                 );
-                false
-            };
-            y += pitch;
-            row_label(&p, col, y, "View Navigation:");
-            presets = small_button(ui, pos2(col, y), "pref-nav", "Navigation Presets…");
-            y += pitch;
+            }
+            c.end(&p);
+            c.heading(&p, "Navigation");
+            let y = c.row(&p, "View Navigation", None, 140.0);
+            presets = push(ui, x, y, "pref-nav", "Navigation Presets…");
             // The first run's device question (onboarding); changing it picks that device's navigation preset.
-            row_label(&p, col, y, "Input Device:");
+            let y = c.row(&p, "Input Device", None, 170.0);
             let names: Vec<&str> = crate::onboarding::DEVICES.iter().map(|d| d.0).collect();
             let mut device = crate::onboarding::DEVICES.iter().find(|d| d.1 == s.device).map_or("Mouse and Keyboard", |d| d.0).to_string();
             let before = device.clone();
-            popup(ui, pos2(col, y), 170.0, "pref-device", &mut device, &names);
+            pick(ui, x, y, 170.0, "pref-device", &mut device, &names);
             if device != before
                 && let Some(d) = crate::onboarding::DEVICES.iter().find(|d| d.0 == device)
             {
                 s.device = d.1.to_string();
                 s.nav_preset = d.2.to_string();
             }
-            y += pitch;
-            row_label(&p, col, y, "Zoom:");
-            check(ui, pos2(col, y), "pref-zoom", &mut s.reverse_scroll, "Reverse scroll direction");
-            y += pitch;
-            row_label(&p, col, y, "Orbit:");
-            check(ui, pos2(col, y), "pref-free-orbit", &mut s.free_orbit, "Turn freely in every direction");
-            y += pitch;
-            row_label(&p, col, y, "Selection Extension:");
-            check(ui, pos2(col, y), "pref-ext", &mut s.extend_needs_shift, "Require holding shift");
-            y += 24.0;
-            sep(&p, y);
-            y += 24.0;
-            row_label(&p, col, y, "Tutorial Mode:");
-            check(ui, pos2(col, y), "pref-clicks", &mut s.tutorial_clicks, "Display clicks");
-            y += 26.0;
-            check(ui, pos2(col, y), "pref-keyshow", &mut s.tutorial_keys, "Display keyboard presses");
-            y += 22.0;
-            p.text(
-                pos2(col, y),
-                Align2::LEFT_CENTER,
-                crate::i18n::tr("Restart the app to apply these settings."),
-                theme::body(10.0),
-                Tokens::text_dim(),
-            );
+            let y = c.row(&p, "Reverse Zoom Scroll Direction", None, 38.0);
+            toggle(ui, x, y, "pref-zoom", &mut s.reverse_scroll);
+            let y = c.row(&p, "Require holding shift", None, 38.0);
+            toggle(ui, x, y, "pref-ext", &mut s.extend_needs_shift);
+            let y = c.row(&p, "Turn freely in every direction", None, 38.0);
+            toggle(ui, x, y, "pref-free-orbit", &mut s.free_orbit);
+            c.end(&p);
+            c.heading(&p, "Tutorial Mode");
+            let y = c.row(&p, "Display clicks", None, 38.0);
+            toggle(ui, x, y, "pref-clicks", &mut s.tutorial_clicks);
+            let y = c.row(&p, "Display keyboard presses", None, 38.0);
+            toggle(ui, x, y, "pref-keyshow", &mut s.tutorial_keys);
+            c.note(&p, "Restart the app to apply these settings.");
+            c.end(&p);
         }
         3 => {
-            row_label(&p, col, y, "Rendering Quality:");
-            popup(ui, pos2(col, y), 120.0, "pref-render", &mut s.rendering_quality, &["High", "Medium", "Low"]);
-            y += pitch;
-            row_label(&p, col, y, "Tessellation Quality:");
-            popup(ui, pos2(col, y), 120.0, "pref-tess", &mut s.tessellation_quality, &["Very High", "High (Default)", "Medium", "Low"]);
-            y += pitch;
-            // Heavy bodies drawn coarser while the view turns, pans or zooms.
-            row_label(&p, col, y, "Coarser While Moving:");
-            popup(ui, pos2(col, y), 120.0, "pref-coarse", &mut s.coarse_moving, &super::viewport::detail::CHOICES);
+            let y = c.row(&p, "Rendering Quality", None, 120.0);
+            pick(ui, x, y, 120.0, "pref-render", &mut s.rendering_quality, &["High", "Medium", "Low"]);
+            let y = c.row(&p, "Tessellation Quality", None, 120.0);
+            pick(ui, x, y, 120.0, "pref-tess", &mut s.tessellation_quality, &["Very High", "High (Default)", "Medium", "Low"]);
+            // Heavy bodies drawn coarser while the view turns, pans or zooms (the reference's Level of Detail is a
+            // switch; ours picks how much).
+            let detail = "Improves performance on large designs by drawing them with less detail while the view moves.";
+            let y = c.row(&p, "Coarser While Moving", Some(detail), pill_w(&p, &s.coarse_moving, 120.0));
+            pick(ui, x, y, 120.0, "pref-coarse", &mut s.coarse_moving, &super::viewport::detail::CHOICES);
+            c.end(&p);
         }
         4 => {
-            row_label(&p, col, y, "Import:");
-            check(ui, pos2(col, y), "pref-import", &mut s.always_advanced_import, "Always show advanced preferences");
+            let y = c.row(&p, "Always show advanced preferences", None, 38.0);
+            toggle(ui, x, y, "pref-import", &mut s.always_advanced_import);
+            c.end(&p);
         }
         _ => {
-            row_label(&p, col, y, "Language:");
-            popup(ui, pos2(col, y), 150.0, "pref-lang", &mut s.language, crate::i18n::LANGUAGES);
-            y += pitch;
-            row_label(&p, col, y, "Start ShapeCraft with:");
-            popup(ui, pos2(col, y), 120.0, "pref-start", &mut s.start_with, &["Recents", "Projects"]);
-            y += 24.0;
-            sep(&p, y);
-            y += 24.0;
-            row_label(&p, col, y, "Sketches:");
-            check(ui, pos2(col, y), "pref-keep-sketches", &mut s.keep_sketches, "Stay shown until every region is used");
-            y += pitch;
-            row_label(&p, col, y, "Fillet and Chamfer:");
-            check(ui, pos2(col, y), "pref-fillet-limit", &mut s.fillet_limit, "Stop at the biggest size that fits");
-            y += pitch;
-            // Asked for in #118 and #51; off by default.
-            row_label(&p, col, y, "History:");
-            let del = if cfg!(target_os = "macos") { "⌘⌫ deletes the open step" } else { "Ctrl+Backspace deletes the open step" };
-            check(ui, pos2(col, y), "pref-delete-step", &mut s.delete_step_key, del);
-            y += pitch;
-            row_label(&p, col, y, "Move/Rotate:");
-            check(ui, pos2(col, y), "pref-arrow-nudge", &mut s.arrow_nudge, "Arrow keys nudge 1 mm or 1° (⇧ 10)");
-            y += pitch;
-            row_label(&p, col, y, "Tutorials:");
-            check(ui, pos2(col, y), "pref-tutorial-column", &mut s.tutorial_full_column, "Show every tool in the column");
-            y += 24.0;
-            sep(&p, y);
-            y += 20.0;
-            p.text(
-                pos2(r.center().x, y),
-                Align2::CENTER_CENTER,
-                crate::i18n::tr_s(format!("App Version: {}", env!("CARGO_PKG_VERSION"))),
-                theme::body(10.5),
-                Tokens::text_dim(),
-            );
+            let y = c.row(&p, "Language", None, 120.0);
+            pick(ui, x, y, 120.0, "pref-lang", &mut s.language, crate::i18n::LANGUAGES);
+            let y = c.row(&p, "Start ShapeCraft with", None, 120.0);
+            pick(ui, x, y, 120.0, "pref-start", &mut s.start_with, &["Recents", "Projects"]);
+            c.end(&p);
+            let y = c.row(&p, "App Version", None, 160.0);
+            p.text(pos2(x, y), Align2::RIGHT_CENTER, env!("CARGO_PKG_VERSION"), theme::body(13.0), Tokens::text_dim());
+            c.end(&p);
+            // ShapeCraft's own switches (asked for in #118, #51 and #48; off by default).
+            c.heading(&p, "Modeling");
+            let y = c.row(&p, "Sketches stay shown until every region is used", None, 38.0);
+            toggle(ui, x, y, "pref-keep-sketches", &mut s.keep_sketches);
+            let y = c.row(&p, "Fillet and Chamfer stop at the biggest size that fits", None, 38.0);
+            toggle(ui, x, y, "pref-fillet-limit", &mut s.fillet_limit);
+            let del = if cfg!(target_os = "macos") {
+                "⌘⌫ deletes the open History step"
+            } else {
+                "Ctrl+Backspace deletes the open History step"
+            };
+            let y = c.row(&p, del, None, 38.0);
+            toggle(ui, x, y, "pref-delete-step", &mut s.delete_step_key);
+            let y = c.row(&p, "Arrow keys nudge Move/Rotate 1 mm or 1° (⇧ 10)", None, 38.0);
+            toggle(ui, x, y, "pref-arrow-nudge", &mut s.arrow_nudge);
+            let y = c.row(&p, "Tutorials show every tool in the column", None, 38.0);
+            toggle(ui, x, y, "pref-tutorial-column", &mut s.tutorial_full_column);
+            c.end(&p);
         }
     }
-    let _ = y;
     (customize, presets)
 }
 

@@ -270,6 +270,9 @@ msgid "Absolute"
 msgstr "絕對"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Accent Color"
+msgstr "強調色"
+
 msgid "Accent Color:"
 msgstr "強調色:"
 
@@ -336,6 +339,10 @@ msgstr "從檔案新增…"
 #: crates/ui-egui/src/plugins.rs
 msgid "Add {}?"
 msgstr "新增 {}？"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Add-ons"
+msgstr "附加元件"
 
 #: crates/ui-egui/src/plugins.rs
 msgid "Added"
@@ -493,7 +500,6 @@ msgstr "角度精度"
 msgid "Animate Camera"
 msgstr "相機動畫"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Animations:"
 msgstr "動畫："
 
@@ -514,6 +520,9 @@ msgid "Aperture"
 msgstr "光圈"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "App Version"
+msgstr "App 版本"
+
 msgid "App Version: {}"
 msgstr "應用版本：{}"
 
@@ -525,6 +534,10 @@ msgstr "外觀"
 #: crates/ui-egui/src/workspace/panels/titlebar.rs
 msgid "Apple Pencil may not be connected"
 msgstr "Apple Pencil 可能未連線"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Application"
+msgstr "應用程式"
 
 #: crates/ui-egui/src/cloud.rs
 #: crates/ui-egui/src/workspace/slicers.rs
@@ -567,9 +580,12 @@ msgstr "區域選擇。"
 msgid "Arris parity"
 msgstr "Arris 完成度"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Arrow keys nudge 1 mm or 1° (⇧ 10)"
 msgstr "方向鍵微調 1 mm 或 1°(⇧ 10)"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Arrow keys nudge Move/Rotate 1 mm or 1° (⇧ 10)"
+msgstr "方向鍵將移動/旋轉 1 mm 或 1°（⇧ 10）"
 
 #: crates/ui-egui/src/settings.rs
 #: crates/ui-egui/src/updates.rs
@@ -1091,6 +1107,9 @@ msgid "Circular"
 msgstr "圓形"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Circular Annotations"
+msgstr "圓的標註"
+
 msgid "Circular Annotations:"
 msgstr "圓的標註："
 
@@ -1375,6 +1394,9 @@ msgid "Closest Point"
 msgstr "最近點"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Coarser While Moving"
+msgstr "移動時簡化顯示"
+
 msgid "Coarser While Moving:"
 msgstr "移動時簡化顯示："
 
@@ -1655,6 +1677,9 @@ msgid "Create {}…"
 msgstr "建立 {}…"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Ctrl+Backspace deletes the open History step"
+msgstr "Ctrl+Backspace 刪除開啟的歷史步驟"
+
 msgid "Ctrl+Backspace deletes the open step"
 msgstr "Ctrl+Backspace 刪除開啟的步驟"
 
@@ -2163,6 +2188,10 @@ msgstr "用一根手指拖動來轉動檢視"
 msgid "Draw (a round stroke makes a circle), and drag handles and arrows."
 msgstr "繪製（畫一圈得到圓），拖動手柄和箭頭。"
 
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Draw Lines and Points Thicker"
+msgstr "線和點畫得更粗"
+
 #: crates/ui-egui/src/workspace/sheet_views.rs
 msgid "Draw a circle from its centre to define the magnified area"
 msgstr "從中心畫圓，確定放大區域"
@@ -2191,7 +2220,6 @@ msgstr "畫出支架的底座。"
 msgid "Draw the bottom of the cup."
 msgstr "畫出筆筒的底。"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Draw thicker"
 msgstr "繪製得更粗"
 
@@ -2529,6 +2557,9 @@ msgid "Factor"
 msgstr "係數"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Fancy Animations"
+msgstr "精美動畫"
+
 msgid "Fancy animations"
 msgstr "精美動畫"
 
@@ -2549,6 +2580,10 @@ msgstr "檔案"
 #: crates/ui-egui/src/workspace/export.rs
 msgid "File Name"
 msgstr "檔名"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Files & Sync"
+msgstr "檔案與同步"
 
 #: crates/ui-egui/src/workspace/export.rs
 msgid "Files are named after the items"
@@ -2596,6 +2631,9 @@ msgid "Fillet Sketch"
 msgstr "草圖圓角"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Fillet and Chamfer stop at the biggest size that fits"
+msgstr "圓角和倒角停在能容納的最大尺寸"
+
 msgid "Fillet and Chamfer:"
 msgstr "圓角和倒角："
 
@@ -2969,7 +3007,6 @@ msgstr "高（預設）"
 msgid "History"
 msgstr "歷史記錄"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "History:"
 msgstr "歷史記錄:"
 
@@ -3113,7 +3150,6 @@ msgstr "作為新專案匯入…"
 msgid "Import canceled"
 msgstr "已取消匯入"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Import:"
 msgstr "匯入："
 
@@ -3125,6 +3161,10 @@ msgstr "正在匯入"
 #: crates/ui-egui/src/workspace/visual.rs
 msgid "Import…"
 msgstr "匯入…"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Improves performance on large designs by drawing them with less detail while the view moves."
+msgstr "在視圖移動時以較少細節繪製，提升大型設計的效能。"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "In testing: an early look, not finished. Rough edges are expected."
@@ -3186,6 +3226,9 @@ msgid "Input"
 msgstr "輸入"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Input Device"
+msgstr "輸入裝置"
+
 msgid "Input Device:"
 msgstr "輸入裝置："
 
@@ -3417,10 +3460,10 @@ msgid "Keyboard\nShortcuts"
 msgstr "鍵盤\n快捷鍵"
 
 #: crates/ui-egui/src/landing.rs
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Keyboard Shortcuts"
 msgstr "鍵盤快速鍵"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Keyboard Shortcuts:"
 msgstr "鍵盤快捷鍵："
 
@@ -3432,10 +3475,10 @@ msgstr "鍵盤快捷鍵…"
 msgid "Landscape"
 msgstr "橫向"
 
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Language"
 msgstr "語言"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Language:"
 msgstr "語言："
 
@@ -3559,7 +3602,6 @@ msgstr "線性"
 msgid "Linear Pattern"
 msgstr "線性陣列"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Lines and Points:"
 msgstr "線條和點："
 
@@ -3760,6 +3802,9 @@ msgid "Medium"
 msgstr "中"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Menu Icon Size"
+msgstr "選單圖示大小"
+
 msgid "Menu Icon Size:"
 msgstr "選單圖示大小："
 
@@ -3881,6 +3926,7 @@ msgstr "做一個把手。另一個交給“映象”。"
 
 #: crates/ui-egui/src/workspace/drawings.rs
 #: crates/ui-egui/src/workspace/panels/left_toolbar.rs
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Modeling"
 msgstr "建模"
 
@@ -3951,7 +3997,6 @@ msgstr "移動/旋轉"
 msgid "Move/Rotate (M)"
 msgstr "移動/旋轉（M）"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Move/Rotate:"
 msgstr "移動/旋轉:"
 
@@ -3990,6 +4035,10 @@ msgstr "名稱（Z 到 A）"
 #: crates/ui-egui/src/workspace/drawings.rs
 msgid "Name:"
 msgstr "名稱："
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Navigation"
+msgstr "導覽"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Navigation\nPresets"
@@ -4179,6 +4228,10 @@ msgstr "還沒有專案"
 #: crates/ui-egui/src/landing.rs
 msgid "No recently deleted projects"
 msgstr "沒有最近刪除的專案"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "No results"
+msgstr "沒有結果"
 
 #: crates/ui-egui/src/landing.rs
 msgid "No results for \"{}\""
@@ -5060,6 +5113,10 @@ msgid "Popular Presets"
 msgstr "常用預設"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Popups, panels and pages move into place."
+msgstr "彈出視窗、面板和頁面滑入到位。"
+
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Port:"
 msgstr "埠："
 
@@ -5325,7 +5382,6 @@ msgstr "半徑"
 msgid "Radius and Diameter"
 msgstr "半徑和直徑"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Radius and Diameter labels circles and round holes by\ndiameter; Always Radius uses the radius everywhere."
 msgstr "“半徑和直徑”用直徑標註圓和圓孔；\n“始終為半徑”處處用半徑。"
 
@@ -5447,6 +5503,9 @@ msgid "Rename Project…"
 msgstr "重新命名專案…"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Rendering Quality"
+msgstr "渲染質量"
+
 msgid "Rendering Quality:"
 msgstr "渲染質量："
 
@@ -5556,6 +5615,9 @@ msgid "Reveal in Items Sidebar"
 msgstr "在條目側邊欄中顯示"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Reverse Zoom Scroll Direction"
+msgstr "反轉縮放捲動方向"
+
 msgid "Reverse scroll direction"
 msgstr "反轉滾動方向"
 
@@ -5875,6 +5937,10 @@ msgstr "搜尋步驟"
 #: crates/ui-egui/src/workspace/viewport/in_place.rs
 msgid "Search fonts"
 msgstr "搜尋字型"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Search settings"
+msgstr "搜尋設定"
 
 #: crates/ui-egui/src/onboarding.rs
 msgid "Secondary click"
@@ -6312,7 +6378,6 @@ msgstr "選取..."
 msgid "Selected Faces"
 msgstr "選中的面"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Selection Extension:"
 msgstr "擴充套件選擇："
 
@@ -6380,6 +6445,10 @@ msgstr "把厚度設為 8 mm"
 #: crates/ui-egui/src/tutorials.rs
 msgid "Set the walls to 3 mm"
 msgstr "把壁厚設為 3 mm"
+
+#: crates/ui-egui/src/workspace/prefs.rs
+msgid "Set to Radius and Diameter to define circles and periodic cylinders by diameter. Choose Always Radius to use radius only for any kind of geometry."
+msgstr "「半徑和直徑」以直徑定義圓和圓柱。選擇「一律半徑」則對任何幾何只使用半徑。"
 
 #: crates/ui-egui/src/workspace/prefs.rs
 msgid "Set up the Work Folder and backups on the computer that runs ShapeCraft."
@@ -6586,6 +6655,9 @@ msgid "Show Log…"
 msgstr "顯示日誌…"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Show Menu Button Labels"
+msgstr "顯示按鈕標籤"
+
 msgid "Show Menu Button Labels:"
 msgstr "顯示按鈕標籤："
 
@@ -6616,7 +6688,6 @@ msgstr "顯示版本"
 msgid "Show World Axes"
 msgstr "顯示座標軸"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Show every tool in the column"
 msgstr "在工具列中顯示所有工具"
 
@@ -6700,6 +6771,9 @@ msgid "Single"
 msgstr "單一"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Single Key Action"
+msgstr "單鍵動作"
+
 msgid "Single Key Action:"
 msgstr "單鍵動作："
 
@@ -6746,6 +6820,9 @@ msgid "Sketches can't be duplicated: copy their curves instead"
 msgstr "草圖不能直接複製：請複製其中的曲線"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Sketches stay shown until every region is used"
+msgstr "草圖保持顯示，直到每個區域都被使用"
+
 msgid "Sketches:"
 msgstr "草圖："
 
@@ -6951,6 +7028,9 @@ msgid "Start Plane"
 msgstr "起始平面"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Start ShapeCraft with"
+msgstr "ShapeCraft 啟動時"
+
 msgid "Start ShapeCraft with:"
 msgstr "ShapeCraft 啟動時："
 
@@ -6962,7 +7042,6 @@ msgstr "開始建模，條目會顯示在這裡"
 msgid "Starting…"
 msgstr "正在啟動…"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Stay shown until every region is used"
 msgstr "在所有區域用完之前保持顯示"
 
@@ -6978,7 +7057,6 @@ msgstr "重現步驟（可選）"
 msgid "Stone & Ceramic"
 msgstr "石材與陶瓷"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Stop at the biggest size that fits"
 msgstr "停在可容納的最大尺寸"
 
@@ -7192,6 +7270,9 @@ msgid "Tell us what you were doing, and we'll look into it."
 msgstr "告訴我們你當時在做什麼，我們會檢視。"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tessellation Quality"
+msgstr "網格質量"
+
 msgid "Tessellation Quality:"
 msgstr "網格質量："
 
@@ -7384,10 +7465,10 @@ msgstr "這個厚度放不下壁。"
 msgid "The whole picture restyled, your model included."
 msgstr "整張圖片換一種風格，包括模型。"
 
+#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Theme"
 msgstr "主題"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Theme:"
 msgstr "主題："
 
@@ -7751,6 +7832,9 @@ msgid "Turned off. Turn it on to change its settings."
 msgstr "已關閉。開啟後才能更改它的設定。"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tutorial Mode"
+msgstr "演示模式"
+
 msgid "Tutorial Mode:"
 msgstr "演示模式："
 
@@ -7768,6 +7852,9 @@ msgid "Tutorials for everyone"
 msgstr "人人都能學的教程"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "Tutorials show every tool in the column"
+msgstr "教學在欄中顯示所有工具"
+
 msgid "Tutorials:"
 msgstr "教學："
 
@@ -8063,6 +8150,9 @@ msgid "View 8"
 msgstr "檢視 8"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "View Navigation"
+msgstr "檢視導航"
+
 msgid "View Navigation:"
 msgstr "檢視導航："
 
@@ -8414,7 +8504,6 @@ msgstr "縮放到該面。"
 msgid "Zoom."
 msgstr "縮放。"
 
-#: crates/ui-egui/src/workspace/prefs.rs
 msgid "Zoom:"
 msgstr "縮放："
 
@@ -8697,6 +8786,9 @@ msgid "⌘-click History steps to pick them, then group them here"
 msgstr "按住 ⌘ 點按歷史步驟來選擇，然後在此群組"
 
 #: crates/ui-egui/src/workspace/prefs.rs
+msgid "⌘⌫ deletes the open History step"
+msgstr "⌘⌫ 刪除開啟的歷史步驟"
+
 msgid "⌘⌫ deletes the open step"
 msgstr "⌘⌫ 刪除開啟的步驟"
 

@@ -1044,7 +1044,11 @@ fn properties(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     y = card.bottom() + 22.0;
     // Look ▸ its settings: which apply depends on the material.
     let face_only = ws.session.selection.iter().any(|p| matches!(p, Pick::Face { .. }));
-    if let Some(a) = look.as_ref().filter(|_| !face_only) {
+    // The default material only colours (its colour and opacity are in the picker below), as observed.
+    let plain = look
+        .as_ref()
+        .is_some_and(|a| a.texture.is_none() && *a == Appearance { color: a.color, opacity: a.opacity, ..Appearance::default() });
+    if let Some(a) = look.as_ref().filter(|_| !face_only && !plain) {
         type Setting = (&'static str, &'static str, fn(&Appearance) -> f64, fn(&mut Appearance, f64), (f64, f64), &'static str);
         let mut rows: Vec<Setting> = Vec::new();
         if a.transmission > 0.0 || a.full_name().contains("Glass") {
@@ -1055,8 +1059,9 @@ fn properties(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
             rows.push(("Emission", "mat-emission", |a| a.emission.into(), |a, v| a.emission = (v as f32).max(0.01), (0.0, 1.0), ""));
         }
         rows.push(("Roughness", "mat-rough", |a| f64::from(1.0 - a.gloss), |a, v| a.gloss = 1.0 - v as f32, (0.0, 1.0), ""));
-        rows.push(("Opacity", "mat-opacity", |a| a.opacity.into(), |a, v| a.opacity = v as f32, (0.0, 1.0), ""));
         if a.texture.is_some() {
+            // A picture material has no picker, so its opacity has a row of its own.
+            rows.push(("Opacity", "mat-opacity", |a| a.opacity.into(), |a, v| a.opacity = v as f32, (0.0, 1.0), ""));
             rows.push(("Rotate X", "mat-rx", |a| a.rotate[0].into(), |a, v| a.rotate[0] = v as f32, (-180.0, 180.0), "°"));
             rows.push(("Rotate Y", "mat-ry", |a| a.rotate[1].into(), |a, v| a.rotate[1] = v as f32, (-180.0, 180.0), "°"));
             rows.push(("Rotate Z", "mat-rz", |a| a.rotate[2].into(), |a, v| a.rotate[2] = v as f32, (-180.0, 180.0), "°"));
@@ -1121,7 +1126,26 @@ fn properties(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     y += 12.0;
     let base = face_color.or(look.as_ref().map(|a| a.color)).unwrap_or([0.627, 0.627, 0.643]);
     let c = ws.vis_draft.unwrap_or(srgb(base));
-    let (picked, used) = color_picker(ui, r.left() + 14.0, y, r.width() - 28.0, c, "body");
+    // Bodies (not faces) also get the opacity bar; it is the body's own, shown in Modeling too.
+    let opacity = (!ws.session.selection.iter().any(|p| matches!(p, Pick::Face { .. })))
+        .then(|| ws.vis_alpha_draft.unwrap_or(look.as_ref().map_or(1.0, |a| a.opacity)));
+    let (picked, alpha, used) = color_alpha_picker(ui, r.left() + 14.0, y, r.width() - 28.0, c, opacity, "body");
+    if let Some(a) = alpha {
+        if ws.vis_alpha_draft.is_none() {
+            ws.live_step = None;
+        }
+        if ws.vis_alpha_draft != Some(a) {
+            let mut look = look_or_default(ws);
+            look.opacity = a;
+            let ids: Vec<u64> = targets(ws).iter().map(|i| i.0).collect();
+            ws.live_run("set_appearance", json!({ "items": ids, "appearance": look }));
+        }
+        ws.vis_alpha_draft = Some(a);
+    }
+    if ws.vis_alpha_draft.is_some() && !ui.input(|i| i.pointer.any_down()) {
+        ws.vis_alpha_draft = None;
+        ws.live_step = None;
+    }
     let request = |ws: &Workspace, c: Color32| -> (&'static str, serde_json::Value) {
         let rgb = [c.r() as f32 / 255.0, c.g() as f32 / 255.0, c.b() as f32 / 255.0];
         if ws.session.selection.iter().any(|p| matches!(p, Pick::Face { .. })) {
@@ -1328,6 +1352,22 @@ fn custom(ws: &mut Workspace, ui: &mut Ui, w: f32, header: &dyn Fn(&mut Ui, &str
 /// it, then "Hexadecimal" with the code in a small field (type one and press Return). Returns a new color while it's
 /// dragged or typed, and where the picker ends.
 pub(super) fn color_picker(ui: &mut Ui, left: f32, top: f32, width: f32, color: Color32, id: &str) -> (Option<Color32>, f32) {
+    let (picked, _, used) = color_alpha_picker(ui, left, top, width, color, None, id);
+    (picked, used)
+}
+
+/// The color picker with the reference's opacity bar under the hue (s132): a checkered track fading in to the colour,
+/// and the percentage beside it, typed or dragged. Returns the colour picked, the opacity picked (0-1) and how far down
+/// it reaches.
+pub(super) fn color_alpha_picker(
+    ui: &mut Ui,
+    left: f32,
+    top: f32,
+    width: f32,
+    color: Color32,
+    alpha: Option<f32>,
+    id: &str,
+) -> (Option<Color32>, Option<f32>, f32) {
     use egui::ecolor::Hsva;
     let p = ui.painter().clone();
     let key = ui.scope_id().with(("picker", id));
@@ -1394,8 +1434,15 @@ pub(super) fn color_picker(ui: &mut Ui, left: f32, top: f32, width: f32, color: 
     let hc: Color32 = Hsva::new(hsv.h, 1.0, 1.0, 1.0).into();
     p.circle_filled(pos2(hx, bar.center().y), 7.5, hc);
     p.circle_stroke(pos2(hx, bar.center().y), 7.5, Stroke::new(2.0, Color32::WHITE));
+    let mut alpha_out = None;
+    let mut below = bar.bottom();
+    if let Some(a) = alpha {
+        let (picked, bottom) = alpha_bar(ui, left, bar.bottom() + 10.0, width, out.unwrap_or(color), a, key);
+        alpha_out = picked;
+        below = bottom;
+    }
     // Hexadecimal.
-    let y = bar.bottom() + 24.0;
+    let y = below + 24.0;
     p.text(pos2(left, y), Align2::LEFT_CENTER, crate::i18n::tr("Hexadecimal"), theme::body(11.0), Tokens::text_dim());
     let field = Rect::from_min_max(pos2(left + width - 66.0, y - 10.0), pos2(left + width, y + 10.0));
     p.rect_filled(field, radius(4), theme::c(0x1e1e1f));
@@ -1423,7 +1470,87 @@ pub(super) fn color_picker(ui: &mut Ui, left: f32, top: f32, width: f32, color: 
     }
     let shown = out.unwrap_or(color);
     ui.data_mut(|d| d.insert_temp(key, (shown, hsv)));
-    (out, y + 12.0)
+    (out, alpha_out, y + 12.0)
+}
+
+/// The opacity bar: 20 pt tall like the hue bar, less the 38 pt percentage field at its right.
+fn alpha_bar(ui: &mut Ui, left: f32, top: f32, width: f32, color: Color32, alpha: f32, key: egui::Id) -> (Option<f32>, f32) {
+    let p = ui.painter().clone();
+    let field_w = 38.0;
+    let bar = Rect::from_min_size(pos2(left, top), vec2(width - field_w - 7.0, 20.0));
+    let r = bar.height() / 2.0;
+    let resp = ui.interact(bar, key.with("alpha"), Sense::click_and_drag());
+    // The checks, clipped to the bar's round shape by drawing them square inside and capping the ends.
+    let clip = p.with_clip_rect(bar);
+    clip.rect_filled(bar, radius(10), theme::fixed(0x8a8a8a));
+    let cell = 5.0;
+    let mut x = bar.left();
+    let mut i = 0;
+    while x < bar.right() {
+        for (j, yy) in [bar.top(), bar.top() + cell, bar.top() + 2.0 * cell, bar.top() + 3.0 * cell].into_iter().enumerate() {
+            if (i + j) % 2 == 0 {
+                let c = Rect::from_min_size(pos2(x, yy), vec2(cell, cell)).intersect(bar.shrink2(vec2(r * 0.3, 0.0)));
+                if c.is_positive() {
+                    clip.rect_filled(c, 0.0, theme::fixed(0x5a5a5a));
+                }
+            }
+        }
+        x += cell;
+        i += 1;
+    }
+    // Fading in to the colour, left to right.
+    let mut mesh = egui::Mesh::default();
+    let steps = 16;
+    for k in 0..=steps {
+        let t = k as f32 / steps as f32;
+        let c = Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), (t * 255.0) as u8);
+        let x = bar.left() + t * bar.width();
+        mesh.colored_vertex(pos2(x, bar.top()), c);
+        mesh.colored_vertex(pos2(x, bar.bottom()), c);
+        if k > 0 {
+            let q = (k * 2) as u32;
+            mesh.add_triangle(q - 2, q - 1, q);
+            mesh.add_triangle(q - 1, q + 1, q);
+        }
+    }
+    clip.add(mesh);
+    // Round ends in the window's colour over the square corners.
+    p.rect_stroke(bar.expand(1.0), radius(11), Stroke::new(2.0, theme::c(0x2b2b2d)), StrokeKind::Inside);
+    let mut picked = None;
+    if let Some(pos) = resp.interact_pointer_pos().filter(|_| resp.dragged() || resp.clicked()) {
+        picked = Some(((pos.x - bar.left() - r) / (bar.width() - 2.0 * r)).clamp(0.0, 1.0));
+    }
+    let shown = picked.unwrap_or(alpha).clamp(0.0, 1.0);
+    let kx = bar.left() + r + shown * (bar.width() - 2.0 * r);
+    let solid = Color32::from_rgb(color.r(), color.g(), color.b());
+    p.circle_filled(pos2(kx, bar.center().y), 7.5, solid);
+    p.circle_stroke(pos2(kx, bar.center().y), 7.5, Stroke::new(2.0, Color32::WHITE));
+    // The percentage: typed in, it applies when the field is left.
+    let field = Rect::from_min_size(pos2(bar.right() + 7.0, bar.center().y - 10.0), vec2(field_w, 20.0));
+    p.rect_filled(field, radius(4), theme::c(0x1e1e1f));
+    let tkey = key.with("alpha-text");
+    let pct = format!("{:.0}%", shown * 100.0);
+    let mut text: String = ui.data(|d| d.get_temp::<String>(tkey)).unwrap_or_else(|| pct.clone());
+    let edit = ui.put(
+        field.shrink2(vec2(3.0, 2.0)),
+        egui::TextEdit::singleline(&mut text)
+            .frame(egui::Frame::NONE)
+            .font(theme::strong(11.0))
+            .align(egui::Align2::CENTER_CENTER)
+            .char_limit(4),
+    );
+    if edit.has_focus() {
+        ui.data_mut(|d| d.insert_temp(tkey, text.clone()));
+    } else {
+        ui.data_mut(|d| d.remove::<String>(tkey));
+    }
+    if edit.lost_focus()
+        && let Ok(v) = text.trim().trim_end_matches('%').trim().parse::<f32>()
+        && v.is_finite()
+    {
+        picked = Some((v / 100.0).clamp(0.0, 1.0));
+    }
+    (picked, bar.bottom())
 }
 
 /// The thin line between the material sections.

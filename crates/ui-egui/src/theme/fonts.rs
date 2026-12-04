@@ -38,9 +38,14 @@ pub fn install_fonts(ctx: &egui::Context) {
     let mut found = false;
     for path in candidates {
         let Ok(bytes) = std::fs::read(path) else { continue };
+        // The system draws its UI text with SF's Text optical size (17), which spaces letters wider than the file's
+        // default Display size (28): without it every label came out 7-13% narrower than the reference's at the
+        // same point size (measured s132: "Start Shapr3D with" at 13 pt).
+        let sf = path.contains("/SF");
         let weight = |bytes: &[u8], w: f32| {
             let mut d = FontData::from_owned(bytes.to_vec());
-            d.tweak = FontTweak { coords: VariationCoords::new([(b"wght", w)]), ..Default::default() };
+            let coords = if sf { VariationCoords::new([(b"wght", w), (b"opsz", 17.0)]) } else { VariationCoords::new([(b"wght", w)]) };
+            d.tweak = FontTweak { coords, ..Default::default() };
             d
         };
         // Segoe UI has no weight axis: its semibold is a file of its own.
