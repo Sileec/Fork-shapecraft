@@ -488,7 +488,7 @@ fn build(
         .collect();
     // Custom environments whose files are missing or unreadable are left out (sanitized() then lets go of one that
     // was selected).
-    let mut visual = file.visual;
+    let mut visual = file.visual.migrated();
     let selected = visual.panorama().map(|p| p.id);
     visual.panoramas = std::mem::take(&mut visual.panoramas)
         .into_iter()

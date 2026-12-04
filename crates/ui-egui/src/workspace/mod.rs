@@ -156,11 +156,25 @@ pub struct ViewOptions {
     pub sketches: bool,
     /// Display Modes ▸ Curve Analysis ▸ Show Curvature Combs: a comb on every curved sketch curve shown.
     pub combs: bool,
+    /// The combs' Scale (how long the teeth are) and Density (how close together), 0.1–3×.
+    pub comb_scale: f64,
+    pub comb_density: f64,
 }
 
 impl Default for ViewOptions {
     fn default() -> Self {
-        Self { grid: false, axes: true, edges: true, hidden_edges: false, decals: true, pinned: true, sketches: false, combs: false }
+        Self {
+            grid: false,
+            axes: true,
+            edges: true,
+            hidden_edges: false,
+            decals: true,
+            pinned: true,
+            sketches: false,
+            combs: false,
+            comb_scale: 1.0,
+            comb_density: 1.0,
+        }
     }
 }
 

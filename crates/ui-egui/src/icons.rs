@@ -160,6 +160,7 @@ pub enum Icon {
     /// Project as Edge: a line over a curved strip, like Project's. Project as Sketch: an outlined cube with
     /// a sheet beside it (s11-133).
     ProjectEdge,
+    Primitives,
     ProjectSketch,
     /// Create Drawing: a sheet with a block on it and a plus badge.
     CreateDrawing,
@@ -320,7 +321,7 @@ fn sketch_dots(pen: &Pen, color: Color32, pts: &[(f32, f32)]) {
 /// The icon colour and its grey (the reference's two tones), so dimmed icons dim both.
 /// The colour behind an icon, for the gaps cut into it: white on a lit tool's white cell (dark ink), else the button.
 fn cutout(color: Color32) -> Color32 {
-    if color.r().max(color.g()).max(color.b()) < 77 { Color32::WHITE } else { Tokens::button() }
+    if color.r().max(color.g()).max(color.b()) < 77 { Color32::WHITE } else { gap() }
 }
 
 fn two_tone(color: Color32) -> (Color32, Color32) {
@@ -944,11 +945,22 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
                 dark.line(&[(x, 11.5), (x, 18.5)]);
             }
         }
-        // A white block with an arrow up its face (as observed).
+        // A white block, round-shouldered, rising off a grey base with an arrow up its face (as observed).
         Extrude => {
-            let (light, _) = two_tone(color);
-            pen.fill(&hexagon(12.0, 12.5, 10.0), light);
-            arrow(&pen, (12.0, 17.0), (12.0, 7.5), cutout(color));
+            let (light, grey) = two_tone(color);
+            pen.fill(&[(3.5, 17.5), (12.0, 21.5), (20.5, 17.5), (20.5, 19.0), (12.0, 23.0), (3.5, 19.0)], grey);
+            let mut block = vec![(7.0, 17.5), (7.0, 7.0)];
+            block.extend((0..=8).map(|k| {
+                let a = (180.0 + 90.0 * k as f32 / 8.0).to_radians();
+                (9.5 + 2.5 * a.cos(), 5.0 + 2.5 * a.sin())
+            }));
+            block.extend((0..=8).map(|k| {
+                let a = (270.0 + 90.0 * k as f32 / 8.0).to_radians();
+                (14.5 + 2.5 * a.cos(), 5.0 + 2.5 * a.sin())
+            }));
+            block.extend([(17.0, 17.5), (12.0, 20.0)]);
+            pen.fill(&block, light);
+            arrow(&pen, (12.0, 16.0), (12.0, 7.0), cutout(color));
         }
         // A thin slab with an arrow up and one down (s16-005, Sides ▸ Symmetric).
         ExtrudeSymmetric => {
@@ -1055,12 +1067,12 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             pen.fill(&hexagon(14.0, 14.5, 7.0), light);
             arrow(&pen, (14.0, 19.0), (14.0, 11.5), cutout(color));
         }
-        // A flat slab, white on top, with an arrow up off it (as observed).
+        // A thick slab, white on top, with an arrow up off it (as observed).
         OffsetFace => {
             let (light, grey) = two_tone(color);
-            pen.fill(&[(3.5, 14.0), (12.0, 18.5), (20.5, 14.0), (20.5, 16.5), (12.0, 21.0), (3.5, 16.5)], grey);
+            pen.fill(&[(3.5, 14.0), (12.0, 18.5), (20.5, 14.0), (20.5, 17.5), (12.0, 22.0), (3.5, 17.5)], grey);
             pen.fill(&[(12.0, 9.5), (20.5, 14.0), (12.0, 18.5), (3.5, 14.0)], light);
-            arrow(&pen, (12.0, 12.5), (12.0, 4.0), light);
+            arrow(&pen, (12.0, 13.0), (12.0, 3.5), light);
         }
         MArea => {
             let r = Rect::from_min_max(pen.at(5.0, 5.0), pen.at(19.0, 19.0));
@@ -1300,22 +1312,43 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
         // A white pipe bending through the icon (as observed).
         Sweep => {
             let (light, grey) = two_tone(color);
-            let pipe: Vec<(f32, f32)> = (0..=20)
+            let pipe: Vec<(f32, f32)> = (0..=40)
                 .map(|i| {
-                    let t = i as f32 / 20.0;
+                    let t = i as f32 / 40.0;
                     let x = 5.0 + 14.0 * t;
-                    (x, 19.0 - 12.0 * (3.0 * t * t - 2.0 * t * t * t))
+                    // Eased twice: level at both ends, a steep bend between (as observed).
+                    let e = 3.0 * t * t - 2.0 * t * t * t;
+                    (x, 19.0 - 12.0 * (3.0 * e * e - 2.0 * e * e * e))
                 })
                 .collect();
-            Pen { p: painter, o, s: pen.s, stroke: Stroke::new(5.0 * pen.s, light) }.line(&pipe);
-            painter.add(Shape::ellipse_filled(pen.at(19.0, 7.0), vec2(2.5, 1.2) * pen.s, grey));
+            // A thick pipe, round at its start, its far end open (a grey oval).
+            // (Round discs along the path: a wide polyline thins where it turns.)
+            for &(x, y) in &pipe {
+                painter.circle_filled(pen.at(x, y), 3.4 * pen.s, light);
+            }
+            painter.add(Shape::ellipse_filled(pen.at(19.5, 7.0), vec2(1.6, 3.3) * pen.s, grey));
         }
         // A curled white sheet (as observed).
+        // A grey curled lump with a white sheet laid against it (as observed).
         WrapEmboss => {
             let (light, grey) = two_tone(color);
-            let curl = Pen { p: painter, o, s: pen.s, stroke: Stroke::new(3.2 * pen.s, light) };
-            curl.arc(9.5, 13.0, 5.0, 120.0, 400.0);
-            pen.fill(&[(9.0, 18.0), (20.0, 15.5), (20.5, 19.0), (9.5, 21.0)], grey);
+            painter.circle_filled(pen.at(9.0, 14.0), 5.8 * pen.s, grey);
+            pen.fill(&[(4.0, 15.0), (14.0, 15.0), (14.0, 20.0), (4.0, 20.0)], grey);
+            Pen { p: painter, o, s: pen.s, stroke: Stroke::new(1.4 * pen.s, cutout(color)) }.arc(9.5, 13.0, 2.4, 160.0, 420.0);
+            pen.fill(&[(12.5, 16.0), (20.5, 12.5), (20.5, 18.0), (12.5, 21.5)], light);
+            pen.with(grey).line(&[(16.5, 14.25), (16.5, 19.75)]);
+        }
+        // A solid cube with a ⊕ on its front: shapes ready to place (as observed).
+        Primitives => {
+            let (light, grey) = two_tone(color);
+            let h = hexagon(12.0, 12.0, 9.5);
+            pen.fill(&h, grey);
+            pen.fill(&[h[0], h[1], (12.0, 12.0), h[5]], light);
+            pen.fill(&[h[5], (12.0, 12.0), h[3], h[4]], light.gamma_multiply(0.85));
+            let ink = Pen { p: painter, o, s: pen.s, stroke: Stroke::new(1.2 * pen.s, cutout(color)) };
+            ink.circle(12.0, 16.0, 2.6);
+            ink.line(&[(10.6, 16.0), (13.4, 16.0)]);
+            ink.line(&[(12.0, 14.6), (12.0, 17.4)]);
         }
         // A short white rod with grooves round its middle.
         Thread => {
@@ -1703,12 +1736,15 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             pen.line(&[(16.0, 10.0), (16.0, 12.0)]);
             painter.add(Shape::rect_filled(Rect::from_min_max(pen.at(6.0, 11.5), pen.at(18.0, 20.5)), 2.0 * pen.s, color));
         }
+        // A filled page, its corner turned down, with a dark cube on it (as observed).
         Merged => {
-            pen.closed(&[(5.5, 3.0), (14.0, 3.0), (18.5, 7.5), (18.5, 21.0), (5.5, 21.0)]);
-            pen.line(&[(14.0, 3.0), (14.0, 7.5), (18.5, 7.5)]);
-            pen.closed(&[(12.0, 10.0), (15.5, 12.0), (15.5, 16.0), (12.0, 18.0), (8.5, 16.0), (8.5, 12.0)]);
-            pen.line(&[(8.5, 12.0), (12.0, 14.0), (15.5, 12.0)]);
-            pen.line(&[(12.0, 14.0), (12.0, 18.0)]);
+            let (light, grey) = two_tone(color);
+            pen.fill(&[(5.5, 3.0), (14.0, 3.0), (18.5, 7.5), (18.5, 21.0), (5.5, 21.0)], light.gamma_multiply(0.8));
+            pen.fill(&[(14.0, 3.0), (18.5, 7.5), (14.0, 7.5)], grey);
+            let ink = pen.with(cutout(color));
+            ink.closed(&[(12.0, 10.0), (15.5, 12.0), (15.5, 16.0), (12.0, 18.0), (8.5, 16.0), (8.5, 12.0)]);
+            ink.line(&[(8.5, 12.0), (12.0, 14.0), (15.5, 12.0)]);
+            ink.line(&[(12.0, 14.0), (12.0, 18.0)]);
         }
         // Shaded: a soft rounded lump with a rounded step cut out of its lower right, lit from above, darkening
         // downwards, with a dark rim (as observed, s30-100).

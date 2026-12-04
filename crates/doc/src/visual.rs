@@ -193,6 +193,14 @@ pub struct VisualSettings {
     /// [`BUILTIN_ENVIRONMENTS`] + k picks the k-th. Each file is saved as images/<id>.<ext>.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub panoramas: Vec<Panorama>,
+    /// How many built-in environments there were when this was saved (files from before 0.13.27 had 9), so a custom
+    /// environment's or a backdrop's index still points at the same one after more built-ins are added.
+    #[serde(default = "legacy_builtins")]
+    pub builtins: usize,
+}
+
+fn legacy_builtins() -> usize {
+    9
 }
 
 impl Default for VisualSettings {
@@ -209,6 +217,7 @@ impl Default for VisualSettings {
             blur: 1.0,
             focus: None,
             panoramas: Vec::new(),
+            builtins: BUILTIN_ENVIRONMENTS,
         }
     }
 }
@@ -221,7 +230,23 @@ pub const BLUR: (f64, f64) = (0.5, 2.0);
 
 impl VisualSettings {
     /// Every value clamped into its range (hostile project files and commands).
-    pub fn sanitized(mut self) -> Self {
+    /// Read from a file saved with fewer built-in environments: indexes past them move up by the new ones.
+    pub fn migrated(mut self) -> Self {
+        let was = self.builtins.min(BUILTIN_ENVIRONMENTS);
+        let shift = |e: usize| if e >= was { e + (BUILTIN_ENVIRONMENTS - was) } else { e };
+        self.environment = shift(self.environment);
+        for (e, _) in &mut self.backgrounds {
+            *e = shift(*e);
+        }
+        self.builtins = BUILTIN_ENVIRONMENTS;
+        self
+    }
+
+    pub fn sanitized(self) -> Self {
+        self.migrated().checked()
+    }
+
+    fn checked(mut self) -> Self {
         let fix = |v: f64, (lo, hi): (f64, f64), d: f64| if v.is_finite() { v.clamp(lo, hi) } else { d };
         let d = Self::default();
         self.panoramas.truncate(MAX_PANORAMAS);
@@ -263,7 +288,7 @@ impl VisualSettings {
 
 /// The built-in environments (Default, Transparent, the moods, stages, exhibition spaces, carousels); custom
 /// panoramas follow them in the list.
-pub const BUILTIN_ENVIRONMENTS: usize = 9;
+pub const BUILTIN_ENVIRONMENTS: usize = 13;
 /// Custom panoramas a project holds at most.
 pub const MAX_PANORAMAS: usize = 32;
 /// The largest panorama accepted, width × height (8K equirectangular).
@@ -401,4 +426,27 @@ fn limits_for_decode() -> image::Limits {
     // An 8192×4096 float panorama is 400 MB decoded.
     limits.max_alloc = Some(1 << 30);
     limits
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A file from before the last four built-in environments: its custom environment and a backdrop colour keep
+    /// pointing at the same ones, and a built-in stays the built-in it was.
+    #[test]
+    fn older_files_keep_their_environment() {
+        let old = r#"{"environment": 10, "backgrounds": [[2, [1.0, 0.0, 0.0]], [9, [0.0, 1.0, 0.0]]]}"#;
+        let v: VisualSettings = serde_json::from_str(old).unwrap();
+        assert_eq!(v.builtins, 9);
+        let v = v.migrated();
+        assert_eq!(v.environment, BUILTIN_ENVIRONMENTS + 1);
+        assert_eq!(v.background(2), Some([1.0, 0.0, 0.0]));
+        assert_eq!(v.background(BUILTIN_ENVIRONMENTS), Some([0.0, 1.0, 0.0]));
+        // Saved again it says how many there are, and reads back unchanged.
+        let again: VisualSettings = serde_json::from_str(&serde_json::to_string(&v).unwrap()).unwrap();
+        assert_eq!(again.migrated(), v);
+        let builtin: VisualSettings = serde_json::from_str(r#"{"environment": 7}"#).unwrap();
+        assert_eq!(builtin.migrated().environment, 7);
+    }
 }

@@ -1212,6 +1212,11 @@ impl Workspace {
                     }
                     label_at = s0 + (e - s0) * 0.5 - vec2(-sdir.y, sdir.x) * 14.0;
                     label_dir = sdir;
+                    // A lead too short to carry it (the fillet seen end-on): the value goes on past the handle's
+                    // arrow along the lead, glyph then pill, rather than over the arrow (as observed).
+                    if (e - s0).length() < 60.0 {
+                        label_at = s0 + out * (26.0 + shown.chars().count() as f32 * 3.3 + 6.0);
+                    }
                 }
                 // The profile slider's knob on that dimension (black, as observed s29-016).
                 if let Some((_, _, knob)) = self.fillet_slider() {

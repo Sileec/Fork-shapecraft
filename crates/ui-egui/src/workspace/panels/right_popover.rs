@@ -36,6 +36,11 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
                 _ => 1.0,
             });
             let mut rows = rows.to_vec();
+            // With combs on, their Scale and Density follow the switch (as observed); the rows after move down.
+            let comb_scale = std::cell::Cell::new(ws.view_opts.comb_scale);
+            let comb_density = std::cell::Cell::new(ws.view_opts.comb_density);
+            let combs = ws.view_opts.combs;
+            let k = if combs { 2 } else { 0 };
             match d {
                 D::Zebra { vertical, .. } if !ws.visualizing => rows.extend([
                     Row::Header("Zebra Analysis"),
@@ -46,9 +51,14 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
                     rows.extend([Row::Header("Curvature Map Analysis"), Row::Scale { label: "Scale", value: &scale, min: 0.2, max: 2.0 }])
                 }
                 _ => {
+                    rows.extend([Row::Header("Curve Analysis"), Row::Switch { label: "Show Curvature Combs", on: combs }]);
+                    if combs {
+                        rows.extend([
+                            Row::Scale { label: "Scale", value: &comb_scale, min: 0.1, max: 3.0 },
+                            Row::Scale { label: "Density", value: &comb_density, min: 0.1, max: 3.0 },
+                        ]);
+                    }
                     rows.extend([
-                        Row::Header("Curve Analysis"),
-                        Row::Switch { label: "Show Curvature Combs", on: ws.view_opts.combs },
                         Row::Separator,
                         Row::Header("Options"),
                         Row::Switch { label: "Show Edges", on: ws.view_opts.edges },
@@ -90,11 +100,13 @@ pub(super) fn right_popover(ws: &mut Workspace, ui: &mut Ui, pop: RightPop, at: 
                         _ => D::Curvature { scale: pct },
                     };
                 }
-                (Some((19, _)), false) if d == D::XRay => ws.xray_opacity = scale.get().clamp(0.05, 0.9) as f32,
+                (Some((i, _)), false) if i == 19 + k && d == D::XRay => ws.xray_opacity = scale.get().clamp(0.05, 0.9) as f32,
                 (Some((11, _)), false) => ws.view_opts.combs = !ws.view_opts.combs,
-                (Some((14, _)), false) => ws.view_opts.edges = !ws.view_opts.edges,
-                (Some((15, _)), false) => ws.view_opts.hidden_edges = !ws.view_opts.hidden_edges,
-                (Some((16, _)), false) => ws.view_opts.decals = !ws.view_opts.decals,
+                (Some((12, _)), false) if combs => ws.view_opts.comb_scale = comb_scale.get().clamp(0.1, 3.0),
+                (Some((13, _)), false) if combs => ws.view_opts.comb_density = comb_density.get().clamp(0.1, 3.0),
+                (Some((i, _)), false) if i == 14 + k => ws.view_opts.edges = !ws.view_opts.edges,
+                (Some((i, _)), false) if i == 15 + k => ws.view_opts.hidden_edges = !ws.view_opts.hidden_edges,
+                (Some((i, _)), false) if i == 16 + k => ws.view_opts.decals = !ws.view_opts.decals,
                 _ => {}
             }
             (c, r)

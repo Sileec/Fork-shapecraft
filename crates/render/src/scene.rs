@@ -386,10 +386,12 @@ pub(crate) fn build(scene: &SceneInput, camera: &Camera, size: DVec2) -> Built {
             (c.plane_tile.with_alpha(40), c.plane_tile.with_alpha(170))
         };
         let [a, b, cc, d] = pl.corners();
-        out.fills.push(([a, b, cc], fill, false));
-        out.fills.push(([a, cc, d], fill, false));
+        // A tool's pending plane shows through the bodies, as the origin's tiles do.
+        let through = tint.is_some();
+        out.fills.push(([a, b, cc], fill, through));
+        out.fills.push(([a, cc, d], fill, through));
         for (p, q) in [(a, b), (b, cc), (cc, d), (d, a)] {
-            out.segments.push(Segment { a: p, b: q, color: edge, width: 1.2, overlay: false, clip: false });
+            out.segments.push(Segment { a: p, b: q, color: edge, width: 1.2, overlay: through, clip: false });
         }
     }
 

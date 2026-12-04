@@ -1901,6 +1901,10 @@ msgstr "Eliminato tra 1 giorno"
 msgid "Deletes in {#} days"
 msgstr "Eliminato tra {#} giorni"
 
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
+msgid "Density"
+msgstr "Densità"
+
 #: crates/ui-egui/src/plugins.rs
 msgid "Describe a scene and get a picture of your model in it."
 msgstr "Descrivi una scena e ottieni un'immagine del modello al suo interno."

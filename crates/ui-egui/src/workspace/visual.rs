@@ -10,7 +10,7 @@ use crate::theme::{self, Tokens, radius};
 
 /// Studio backdrops for Visualization (name, color, shadow strength), in the order observed (s13-018). Transparent
 /// shows the default backdrop in the view (a capture keeps it see-through).
-pub const ENVIRONMENTS: [(&str, u32, f32); 9] = [
+pub const ENVIRONMENTS: [(&str, u32, f32); shapecraft_doc::BUILTIN_ENVIRONMENTS] = [
     ("Default", 0x101010, 0.6),
     ("Transparent", 0x101010, 0.6),
     ("Colored Mood", 0xd9d5ce, 0.35),
@@ -20,6 +20,10 @@ pub const ENVIRONMENTS: [(&str, u32, f32); 9] = [
     ("Dark Exhibition Space", 0x1b1b1d, 0.55),
     ("Carousel 1", 0x232325, 0.55),
     ("Carousel 2", 0x2a2a2c, 0.55),
+    ("Bright Salon 1", 0xdcdcdc, 0.3),
+    ("Bright Salon 2", 0xe4e4e4, 0.3),
+    ("Dark Salon", 0x1e1e20, 0.55),
+    ("Minimalistic", 0x262628, 0.5),
 ];
 
 /// The environments whose backdrop color can be picked (s13-027).

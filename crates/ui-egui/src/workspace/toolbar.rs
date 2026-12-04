@@ -760,7 +760,7 @@ const TOOLS: &[ToolDef] = &[
     t(Icon::ProjectEdge, "Project as Edge", "", Tool(ToolKind::ProjectEdge)),
     t(Icon::WrapEmboss, "Wrap & Emboss", "", Tool(ToolKind::WrapEmboss)),
     t(Icon::Thread, "Thread", "", Tool(ToolKind::Thread)),
-    ToolDef { flyout: true, ..t(Icon::Body, "Primitives", "", Flyout(Category::Primitives)) },
+    ToolDef { flyout: true, ..t(Icon::Primitives, "Primitives", "", Flyout(Category::Primitives)) },
 ];
 
 /// Transform ▸ Pattern's cascade.

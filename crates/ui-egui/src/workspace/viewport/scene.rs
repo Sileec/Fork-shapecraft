@@ -695,21 +695,21 @@ impl Workspace {
 
     fn split_tints_of_tool(&self) -> Vec<(shapecraft_doc::ItemId, Rgba)> {
         let grey = if theme::is_light() { SceneColors::light() } else { SceneColors::default() }.body;
-        // Section View waiting for its plane: every body see-through, so the origin's planes show inside (as observed).
-        if self.section_pick.is_some() {
-            return self
-                .session
-                .doc
-                .bodies
-                .iter()
-                .map(|b| {
-                    let own = b
-                        .appearance
-                        .as_ref()
-                        .map_or(grey, |a| Rgba((a.color[0] * 255.0) as u8, (a.color[1] * 255.0) as u8, (a.color[2] * 255.0) as u8, 255));
-                    (b.id, Rgba(own.0, own.1, own.2, 190))
-                })
-                .collect();
+        // Section View waiting for its plane, and Plane - Midplane: every body see-through, so the origin's planes
+        // (and the new midplane, green until Done) show inside (as observed).
+        if self.section_pick.is_some() || matches!(self.tool, Tool::Midplane | Tool::MidplanePick) {
+            let own = |b: &shapecraft_doc::Body| {
+                b.appearance
+                    .as_ref()
+                    .map_or(grey, |a| Rgba((a.color[0] * 255.0) as u8, (a.color[1] * 255.0) as u8, (a.color[2] * 255.0) as u8, 255))
+            };
+            let mut tints: Vec<_> = self.session.doc.bodies.iter().map(|b| (b.id, own(b).with_alpha(190))).collect();
+            if matches!(self.tool, Tool::Midplane)
+                && let Some(p) = self.session.doc.planes.last()
+            {
+                tints.push((p.id, Rgba(60, 200, 70, 66)));
+            }
+            return tints;
         }
         if let Some((body, _)) = self.growing_face() {
             return vec![(body, Rgba(grey.0, grey.1, grey.2, 150))];
@@ -726,8 +726,6 @@ impl Workspace {
             return shown.bodies.iter().filter(|b| base.body(b.id).is_none()).map(|b| (b.id, Rgba(grey.0, grey.1, grey.2, 205))).collect();
         }
         match &self.tool {
-            // The new midplane waits for Done in translucent green (as observed).
-            Tool::Midplane => self.session.doc.planes.last().map(|p| (p.id, Rgba(60, 200, 70, 66))).into_iter().collect(),
             Tool::Mirror(t) if t.split && self.is_live() => t.items.iter().chain(&t.pieces).map(|b| (*b, Rgba::hex(0x7da6b4))).collect(),
             _ => Vec::new(),
         }
@@ -787,7 +785,22 @@ impl Workspace {
                     let out_dir = -tangent.perp() * k.signum();
                     Some((b, out_dir, k.abs()))
                 };
-                let samples: Vec<_> = (0..n).filter_map(at).collect();
+                let found: Vec<_> = (0..n).filter_map(at).collect();
+                // Density: teeth every 1/density of a sample, in between ones interpolated.
+                let density = self.view_opts.comb_density.clamp(0.1, 3.0);
+                let mut samples = Vec::new();
+                let mut f = 0.0;
+                while f <= (found.len().max(1) - 1) as f64 + 1e-9 && samples.len() < 4000 {
+                    let (i, t) = (f.floor() as usize, f.fract());
+                    match (found.get(i), found.get(i + 1)) {
+                        (Some(a), Some(b)) if t > 1e-9 => {
+                            samples.push((a.0.lerp(b.0, t), a.1.lerp(b.1, t).normalize_or_zero(), a.2 + (b.2 - a.2) * t))
+                        }
+                        (Some(a), _) => samples.push(*a),
+                        _ => break,
+                    }
+                    f += 1.0 / density;
+                }
                 let (lo, hi) = pts.iter().fold((pts[0], pts[0]), |(lo, hi), p| (lo.min(*p), hi.max(*p)));
                 let size = (hi - lo).length().max(1e-6);
                 let kmax = samples.iter().map(|s| s.2).fold(0.0, f64::max);
@@ -795,7 +808,7 @@ impl Workspace {
                     continue;
                 }
                 // The longest tooth is 4% of the curve's size (a circle's band: 8% of its radius, as observed).
-                let scale = 0.04 * size / kmax;
+                let scale = 0.04 * size / kmax * self.view_opts.comb_scale.clamp(0.1, 3.0);
                 let ends: Vec<glam::DVec2> = samples.iter().map(|(p, d, k)| *p + *d * (k * scale)).collect();
                 for ((p, _, _), end) in samples.iter().zip(&ends) {
                     out.push(Overlay::Line { a: sk.plane.to_world(*p), b: sk.plane.to_world(*end), color: tooth, width: 1.0 });

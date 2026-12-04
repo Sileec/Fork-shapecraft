@@ -2,6 +2,20 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
+## 0.13.27-alpha
+**Four more Visualization environments, curvature combs you can scale and thin out, redrawn tool icons, and a
+Midplane you can see.**
+### New
+- **Environments**: Bright Salon 1, Bright Salon 2, Dark Salon and Minimalistic. Projects saved before keep their
+  own panoramas and backdrop colours.
+- **Display Modes ▸ Show Curvature Combs ▸ Scale and Density**: longer or shorter teeth, closer together or further
+  apart.
+### Changed
+- **Icons**: Extrude (a block rising off its base), Sweep (a thick pipe), Wrap & Emboss, Offset Face (a thicker
+  slab), Insert ▸ Project (a filled page) and Tools ▸ Primitives (a solid cube with ⊕) are redrawn.
+- **Plane - Midplane**: bodies turn see-through while it runs, and the new green plane shows through them.
+- **Fillet seen end-on**: the value sits past the handle's arrow instead of over it.
+
 ## 0.13.26-alpha
 **Visualization's panel laid out the way it should be, two new PLA materials, a way back to modeling, and clearer
 Section View, Midplane and face Scale previews.**

@@ -1901,6 +1901,10 @@ msgstr "Odstráni sa o 1 deň"
 msgid "Deletes in {#} days"
 msgstr "Odstráni sa o {#} dní"
 
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
+msgid "Density"
+msgstr "Hustota"
+
 #: crates/ui-egui/src/plugins.rs
 msgid "Describe a scene and get a picture of your model in it."
 msgstr "Opíšte scénu a dostanete obrázok svojho modelu v nej."
