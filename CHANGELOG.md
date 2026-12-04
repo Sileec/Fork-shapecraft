@@ -2,6 +2,11 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
+## 0.13.29-alpha
+**Fixes a freeze in Preferences.**
+### Fixed
+- **Preferences no longer freezes the app** when you click a page in its sidebar.
+
 ## 0.13.28-alpha
 **Preferences redone as a sidebar of grouped pages with search, see-through bodies in Visualization, a taller title bar
 you can drag from anywhere, and Visualization's panel sliding in again.**

@@ -522,7 +522,10 @@ fn window_in(
     if !crate::tablet::touch_ui() {
         let grab = ui.interact(r, ui.scope_id().with("prefs-move"), Sense::drag());
         if grab.dragged() {
-            ui.ctx().data_mut(|d| d.insert_temp(at_key, keep_in(offset + grab.drag_delta())));
+            // Read the drag before taking the data lock: drag_delta() reads the context too, and inside data_mut
+            // that deadlocks (every click on the page list hung the app).
+            let moved = keep_in(offset + grab.drag_delta());
+            ui.ctx().data_mut(|d| d.insert_temp(at_key, moved));
         }
         if grab.hovered() && ui.input(|i| i.pointer.primary_down()) {
             ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
