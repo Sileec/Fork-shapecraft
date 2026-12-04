@@ -1339,7 +1339,7 @@ impl Workspace {
         // a column are carried along, overshoot and all.
         let items_edge = crate::motion::column(ui.ctx(), "items", items_rect, crate::motion::Edge::Left);
         // History and Visualization's panel are columns of their own: entering or leaving Visualization throws one
-        // out to the right and slides the other in once it has made way (observed s132, ~0.15 s apart).
+        // out to the right and slides the other in once it has made way (~0.15 s apart).
         let vis_side = self.visualizing && self.drawings.is_none();
         let (side_name, other) = if vis_side { ("side-vis", "side") } else { ("side", "side-vis") };
         let _ = crate::motion::column(ui.ctx(), other, None, crate::motion::Edge::Right);

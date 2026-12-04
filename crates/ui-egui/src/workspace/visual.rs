@@ -1044,7 +1044,7 @@ fn properties(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     y = card.bottom() + 22.0;
     // Look ▸ its settings: which apply depends on the material.
     let face_only = ws.session.selection.iter().any(|p| matches!(p, Pick::Face { .. }));
-    // The default material only colours (its colour and opacity are in the picker below), as observed.
+    // The default material only colours (its colour and opacity are in the picker below).
     let plain = look
         .as_ref()
         .is_some_and(|a| a.texture.is_none() && *a == Appearance { color: a.color, opacity: a.opacity, ..Appearance::default() });
@@ -1356,7 +1356,7 @@ pub(super) fn color_picker(ui: &mut Ui, left: f32, top: f32, width: f32, color: 
     (picked, used)
 }
 
-/// The color picker with the reference's opacity bar under the hue (s132): a checkered track fading in to the colour,
+/// The color picker with an opacity bar under the hue: a checkered track fading in to the colour,
 /// and the percentage beside it, typed or dragged. Returns the colour picked, the opacity picked (0-1) and how far down
 /// it reaches.
 pub(super) fn color_alpha_picker(

@@ -31,7 +31,7 @@ pub(in crate::workspace) fn context_tools(ws: &Workspace) -> (Vec<ToolDef>, Opti
     if ws.creating_drawing {
         return (toolbar::CREATE_DRAWING.to_vec(), None);
     }
-    // Visualization: with something picked, Deselect All comes first and nothing else joins (no Delete), as observed (s132).
+    // Visualization: with something picked, Deselect All comes first and nothing else joins (no Delete).
     if ws.visualizing {
         if ws.session.selection.is_empty() {
             return (vec![EXIT_VISUALIZATION], None);

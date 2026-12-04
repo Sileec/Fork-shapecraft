@@ -70,7 +70,7 @@ pub(in crate::workspace) fn titlebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     let system_menu_bar = cfg!(target_os = "macos") && !crate::tablet::on_tablet();
     let fullscreen = ui.input(|i| i.viewport().fullscreen).unwrap_or(false);
     let shift = if fullscreen || !system_menu_bar { 77.0 } else { 0.0 };
-    // The whole bar drags the window, as the reference's does (the name too: it only takes clicks); the buttons and
+    // The whole bar drags the window (the name too: it only takes clicks); the buttons and
     // menus are registered after this, so they keep their clicks. Where the menus join the bar, they start at
     // menus_at and keep their row.
     let drag_right =

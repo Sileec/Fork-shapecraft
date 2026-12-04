@@ -221,7 +221,7 @@ pub(crate) fn edges_of(scene: &SceneInput, body: &shapecraft_doc::Body, mesh: &M
     // The Visualize look draws no edges, only the outline of what's picked (a picked face isn't filled there).
     if scene.presentation {
         for (i, (line, &edge)) in mesh.edges.iter().zip(&mesh.edge_ids).enumerate() {
-            // A picked body is outlined the same way, in its own look (observed s132), so its colour and opacity
+            // A picked body is outlined the same way, in its own look, so its colour and opacity
             // show while they're changed.
             let picked = chosen.edge(body.id, edge)
                 || chosen.whole(body)

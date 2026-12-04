@@ -498,7 +498,7 @@ impl Workspace {
             };
         }
         // Visualization: a double-click on a face or edge selects its whole body, so a look or a colour (and its
-        // opacity) goes onto the object rather than one face (observed s132).
+        // opacity) goes onto the object rather than one face.
         if self.visualizing && self.session.active_sketch.is_none() && self.drawings.is_none() && matches!(self.tool, Tool::Idle) {
             return match self.pick_at(c).map(|(p, _)| p) {
                 Some(Pick::Face { body, .. } | Pick::Edge { body, .. }) => {

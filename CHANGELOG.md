@@ -2,6 +2,29 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
+## 0.13.28-alpha
+**Preferences redone as a sidebar of grouped pages with search, see-through bodies in Visualization, a taller title bar
+you can drag from anywhere, and Visualization's panel sliding in again.**
+### New
+- **Opacity in Visualization.** Double-click a body to pick the whole of it (handy when it has many faces); the
+  colour picker then has an opacity bar and a percentage under the hue. The opacity carries over into modeling, and
+  see-through bodies stack in depth order, so several in a row layer up cleanly with their edges still crisp.
+- **Search in Preferences**: type to find a setting; matching pages stay in the list.
+### Changed
+- **Preferences** is laid out as a list of pages on the left (Application, Files & Sync, Add-ons, ShapeCraft) with
+  coloured icons, and settings in grouped cards on the right. On High rendering quality the window is frosted glass.
+  It moves when you drag it, and still grows into view.
+- **Text** is drawn at the system font's text optical size, so labels come out a little wider and easier to read
+  everywhere, Preferences most of all.
+- **Title bar (macOS)**: taller, with the window buttons in its middle, and the whole bar drags the window.
+- **Visualization**: a picked body is outlined instead of filled, so its own colour and material show; with
+  something picked the tool column offers Deselect All; the Roughness and Opacity rows show only for materials that
+  use them.
+### Fixed
+- **Entering and leaving Visualization** animates again: History slides out to the right and Visualization's panel
+  slides in once it has made way (and back).
+- **Preferences couldn't be moved** any more.
+
 ## 0.13.27-alpha
 **Scale a single face into a taper, Visualization's panel laid out properly with new materials and environments,
 curvature combs you can tune, and many icons redrawn.**

@@ -39,8 +39,8 @@ pub fn install_fonts(ctx: &egui::Context) {
     for path in candidates {
         let Ok(bytes) = std::fs::read(path) else { continue };
         // The system draws its UI text with SF's Text optical size (17), which spaces letters wider than the file's
-        // default Display size (28): without it every label came out 7-13% narrower than the reference's at the
-        // same point size (measured s132: "Start Shapr3D with" at 13 pt).
+        // default Display size (28): without it every label came out 7-13% narrower than the system's at the
+        // same point size.
         let sf = path.contains("/SF");
         let weight = |bytes: &[u8], w: f32| {
             let mut d = FontData::from_owned(bytes.to_vec());

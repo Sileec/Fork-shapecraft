@@ -408,7 +408,7 @@ pub(crate) fn window(
     out
 }
 
-/// The window as the reference's 26.220 lays it out (s132): 800 × 680, a 240 pt list of pages on the left, the page
+/// The window: 800 × 680, a 240 pt list of pages on the left, the page
 /// on the right in grouped cards of 40 pt rows, Done in a 60 pt footer.
 const PREFS_W: f32 = 800.0;
 const PREFS_H: f32 = 680.0;
@@ -455,7 +455,7 @@ fn tile_color(tab: usize) -> Color32 {
     })
 }
 
-/// A page's little square icon: a white glyph on its colour, 16 pt as observed.
+/// A page's little square icon: a white glyph on its colour, 16 pt.
 fn tile(p: &egui::Painter, c: Pos2, tab: usize, alpha: f32) {
     let r = Rect::from_center_size(c, vec2(16.0, 16.0));
     p.rect_filled(r, radius(4), tile_color(tab).gamma_multiply(alpha));
@@ -518,12 +518,15 @@ fn window_in(
         vec2(o.x.clamp(-room.x, room.x), o.y.clamp(-room.y, room.y))
     };
     let r = home.translate(keep_in(offset));
-    let grab = ui.interact(r, ui.scope_id().with("prefs-move"), Sense::drag());
-    if grab.dragged() {
-        ui.ctx().data_mut(|d| d.insert_temp(at_key, keep_in(offset + grab.drag_delta())));
-    }
-    if grab.hovered() && ui.input(|i| i.pointer.primary_down()) {
-        ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+    // Not on touch screens: there it stays put, so a slow tap on a page or switch is never taken for a drag.
+    if !crate::tablet::touch_ui() {
+        let grab = ui.interact(r, ui.scope_id().with("prefs-move"), Sense::drag());
+        if grab.dragged() {
+            ui.ctx().data_mut(|d| d.insert_temp(at_key, keep_in(offset + grab.drag_delta())));
+        }
+        if grab.hovered() && ui.input(|i| i.pointer.primary_down()) {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+        }
     }
     let rad = radius(12);
     p.add(egui::epaint::Shadow { offset: [0, 10], blur: 40, spread: 0, color: Color32::from_black_alpha(120) }.as_shape(r, rad));
@@ -698,7 +701,7 @@ fn window_in(
         }
     }
     crate::motion::swap_end(ui, "prefs-tab", page, *tab as u64);
-    // The rim: a dark edge with a faint light line inside, as observed; brighter on glass.
+    // The rim: a dark edge with a faint light line inside; brighter on glass.
     p.rect_stroke(r, rad, Stroke::new(1.0, Color32::from_black_alpha(230)), StrokeKind::Outside);
     p.rect_stroke(
         r,
@@ -723,7 +726,7 @@ struct CardLook {
     rim: Color32,
 }
 
-/// Grouped rows as the reference draws its pages: optional small headings, and cards of 40 pt rows with the
+/// Grouped rows for the pages: optional small headings, and cards of 40 pt rows with the
 /// name on the left and the control on the right.
 struct Cards {
     left: f32,
@@ -831,7 +834,7 @@ fn push(ui: &mut Ui, right: f32, y: f32, id: &str, text: &str) -> bool {
     small_button(ui, pos2(x, y), id, text)
 }
 
-/// A switch at the right of a card row, the reference's size.
+/// A switch at the right of a card row.
 fn toggle(ui: &Ui, right: f32, y: f32, id: &str, on: &mut bool) {
     crate::report::switch(ui, right, y, (id, 0), on);
 }
@@ -1793,8 +1796,8 @@ fn on_network(dir: &std::path::Path) -> bool {
     false
 }
 
-/// The General, User Interface, Input, Graphics and Import pages (`section` 0-4) in the reference's cards (s132);
-/// ShapeCraft's own switches get a card of their own under the reference's. Returns whether Keyboard Shortcuts or
+/// The General, User Interface, Input, Graphics and Import pages (`section` 0-4) in grouped cards;
+/// ShapeCraft's own switches get a card of their own under the others. Returns whether Keyboard Shortcuts or
 /// Navigation Presets was pressed.
 fn card_pages(ui: &mut Ui, body: Rect, s: &mut Settings, shortcuts: bool, section: usize, look: CardLook) -> (bool, bool) {
     let p = ui.painter().clone();
@@ -1884,7 +1887,7 @@ fn card_pages(ui: &mut Ui, body: Rect, s: &mut Settings, shortcuts: bool, sectio
             pick(ui, x, y, 120.0, "pref-render", &mut s.rendering_quality, &["High", "Medium", "Low"]);
             let y = c.row(&p, "Tessellation Quality", None, 120.0);
             pick(ui, x, y, 120.0, "pref-tess", &mut s.tessellation_quality, &["Very High", "High (Default)", "Medium", "Low"]);
-            // Heavy bodies drawn coarser while the view turns, pans or zooms (the reference's Level of Detail is a
+            // Heavy bodies drawn coarser while the view turns, pans or zooms (a plain Level of Detail would be a
             // switch; ours picks how much).
             let detail = "Improves performance on large designs by drawing them with less detail while the view moves.";
             let y = c.row(&p, "Coarser While Moving", Some(detail), pill_w(&p, &s.coarse_moving, 120.0));

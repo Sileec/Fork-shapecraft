@@ -136,7 +136,7 @@ pub fn drag_area(ui: &mut Ui, rect: Rect, id: &str) {
     }
 }
 
-/// macOS: the title bar the reference has, 52 pt tall with the window buttons in its middle and the whole bar
+/// macOS: a unified title bar, 52 pt tall with the window buttons in its middle and the whole bar
 /// dragging the window. An empty unified toolbar gives exactly that; our own bar is drawn under it. Done once per
 /// window (`done` is the app's flag).
 #[cfg(target_os = "macos")]
