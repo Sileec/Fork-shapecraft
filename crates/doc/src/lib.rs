@@ -178,6 +178,8 @@ impl Appearance {
                     a("Standard", "Acrylic", 0x3c3c40, 0.0, 0.9),
                     a("Glossy", "Carbon Fiber", 0x1c1c1e, 0.0, 0.8),
                     a("Matte", "Carbon Fiber", 0x202022, 0.0, 0.3),
+                    a("Standard", "Colored PLA - Side", 0x1f3fe6, 0.0, 0.5),
+                    a("Standard", "Colored PLA - Top/Bottom Layer", 0x1f3fe6, 0.0, 0.62),
                     a("Glossy", "Melamine", 0x8e1c2a, 0.0, 0.8),
                     a("Matte", "PVC", 0xd9a020, 0.0, 0.25),
                     a("Glossy", "White Plastic", 0xf2f2ee, 0.0, 0.7),

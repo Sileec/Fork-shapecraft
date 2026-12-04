@@ -2397,6 +2397,10 @@ msgstr "스크린샷 끝내기"
 msgid "Exit Sketching"
 msgstr "스케치 종료"
 
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
+msgid "Exit Visualization"
+msgstr "시각화 종료"
+
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Expand All Folders"
 msgstr "모든 폴더 펼치기"
@@ -4012,6 +4016,12 @@ msgstr "Open CASCADE 커널이 필요합니다(환경설정 ▸ 고급)"
 #: crates/ui-egui/src/workspace/panels/right_column.rs
 msgid "Never"
 msgstr "안 함"
+
+#: crates/doc/src/project.rs
+#: crates/shapr/src/lib.rs
+#: crates/ui-egui/src/folder_access.rs
+msgid "New"
+msgstr "신규"
 
 #: crates/ui-egui/src/workspace/badges.rs
 #: crates/ui-egui/src/workspace/history.rs

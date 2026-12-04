@@ -82,19 +82,20 @@ pub(super) struct SliderOut {
 pub(super) fn slider<K: std::hash::Hash + std::fmt::Debug>(ui: &mut Ui, s: Slider<K>) -> SliderOut {
     let p = ui.painter().clone();
     let mut out = SliderOut::default();
-    p.text(pos2(s.left, s.top), Align2::LEFT_CENTER, crate::i18n::tr_s(s.label), theme::strong(12.5), Tokens::text_strong());
+    p.text(pos2(s.left, s.top), Align2::LEFT_CENTER, crate::i18n::tr_s(s.label), theme::strong(13.5), Tokens::text_strong());
     let (lo, hi) = s.range;
     let to_t = |v: f64| if s.log { (v.max(lo) / lo).ln() / (hi / lo).ln() } else { (v - lo) / (hi - lo) };
     let from_t = |t: f64| if s.log { lo * (hi / lo).powf(t) } else { lo + (hi - lo) * t };
-    let track = Rect::from_min_max(pos2(s.left + 2.0, s.top + 16.0), pos2(s.left + s.width - 70.0, s.top + 26.0));
+    // Measured: the track's middle 24 pt under the label's, 4 pt thick, a 20 pt knob, a 54 × 20 value box.
+    let track = Rect::from_min_max(pos2(s.left + 2.0, s.top + 19.0), pos2(s.left + s.width - 72.0, s.top + 29.0));
     let t = to_t(s.value).clamp(0.0, 1.0) as f32;
     let knob = pos2(track.left() + track.width() * t, track.center().y);
-    let line = |a: f32, b: f32, c: Color32| p.line_segment([pos2(a, track.center().y), pos2(b, track.center().y)], Stroke::new(3.0, c));
-    line(track.left(), track.right(), theme::c(0x48484c));
-    line(track.left(), knob.x, theme::c(0x3b5bdb));
-    p.circle_filled(knob + vec2(0.0, 1.0), 8.5, Color32::from_black_alpha(70));
-    p.circle_filled(knob, 8.0, Color32::WHITE);
-    let resp = ui.interact(track.expand2(vec2(8.0, 6.0)), ui.scope_id().with(("slider", &s.id)), Sense::click_and_drag());
+    let line = |a: f32, b: f32, c: Color32| p.line_segment([pos2(a, track.center().y), pos2(b, track.center().y)], Stroke::new(4.0, c));
+    line(track.left(), track.right(), theme::c(0x403f43));
+    line(track.left(), knob.x, theme::c(0x2b62f0));
+    p.circle_filled(knob + vec2(0.0, 1.0), 10.5, Color32::from_black_alpha(70));
+    p.circle_filled(knob, 10.0, Color32::WHITE);
+    let resp = ui.interact(track.expand2(vec2(10.0, 6.0)), ui.scope_id().with(("slider", &s.id)), Sense::click_and_drag());
     out.started = resp.drag_started();
     out.stopped = resp.drag_stopped();
     if (resp.dragged() || resp.clicked())
@@ -104,9 +105,9 @@ pub(super) fn slider<K: std::hash::Hash + std::fmt::Debug>(ui: &mut Ui, s: Slide
         out.value = Some(from_t(t));
     }
     // The value box: shows the value, takes a typed one.
-    let bx = Rect::from_min_max(pos2(s.left + s.width - 48.0, s.top + 12.0), pos2(s.left + s.width, s.top + 30.0));
-    p.rect_filled(bx, radius(4), theme::c(0x1e1e20));
-    p.rect_stroke(bx, radius(4), Stroke::new(1.0, theme::c(0x3a3a3c)), StrokeKind::Inside);
+    let bx = Rect::from_min_max(pos2(s.left + s.width - 54.0, track.center().y - 10.0), pos2(s.left + s.width, track.center().y + 10.0));
+    p.rect_filled(bx, radius(5), theme::c(0x333233));
+    p.rect_stroke(bx, radius(5), Stroke::new(1.0, theme::c(0x3e3d3e)), StrokeKind::Inside);
     let edit_id = ui.scope_id().with(("slider-text", &s.id));
     let mut text = ui.data(|d| d.get_temp::<String>(edit_id)).unwrap_or_else(|| s.text.to_string());
     let te = ui.put(
@@ -114,7 +115,7 @@ pub(super) fn slider<K: std::hash::Hash + std::fmt::Debug>(ui: &mut Ui, s: Slide
         egui::TextEdit::singleline(&mut text)
             .frame(egui::Frame::NONE)
             .align(egui::Align2::CENTER_CENTER)
-            .font(theme::body(11.0))
+            .font(theme::body(12.5))
             .text_color(Tokens::text()),
     );
     if te.has_focus() {
@@ -292,13 +293,15 @@ pub fn ball(painter: &egui::Painter, center: Pos2, r: f32, look: Option<&Appeara
 
 fn tabs(ui: &mut Ui, r: Rect, labels: &[&str], sel: usize) -> Option<usize> {
     let p = ui.painter();
-    p.rect_filled(r, radius(7), theme::c(0x1f1f21));
+    // Measured: a #333233 bar with a hairline edge, the picked segment #666566.
+    p.rect_filled(r, radius(7), theme::c(0x333233));
+    p.rect_stroke(r, radius(7), Stroke::new(1.0, theme::c(0x444344)), egui::StrokeKind::Inside);
     let w = r.width() / labels.len() as f32;
     let mut out = None;
     for (k, l) in labels.iter().enumerate() {
-        let seg = Rect::from_min_size(pos2(r.left() + w * k as f32, r.top()), vec2(w, r.height())).shrink(2.0);
+        let seg = Rect::from_min_size(pos2(r.left() + w * k as f32, r.top()), vec2(w, r.height())).shrink(1.0);
         if k == sel {
-            ui.painter().rect_filled(seg, radius(6), theme::c(0x5a5a5e));
+            ui.painter().rect_filled(seg, radius(6), theme::c(0x666566));
         }
         ui.painter().text(seg.center(), Align2::CENTER_CENTER, crate::i18n::tr_s(*l), theme::body(12.5), Tokens::text());
         if ui.interact(seg, ui.scope_id().with(("vis-tab", k)), Sense::click()).clicked() {
@@ -366,15 +369,20 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
         properties(ws, ui, r);
         return;
     }
-    // Measured (L22): content 20 px in from either side.
-    let tab_rect = Rect::from_min_size(r.min + vec2(20.0, 10.0), vec2(r.width() - 40.0, 26.0));
+    // Measured: content 9 pt in from the panel's edge on either side, the tabs 22 pt tall.
+    let tab_rect = Rect::from_min_size(r.min + vec2(11.0, 8.0), vec2(r.width() - 22.0, 22.0));
     if let Some(k) = tabs(ui, tab_rect, &["Material", "Environment", "Camera"], ws.vis_tab) {
         ws.vis_tab = k;
     }
-    let body = Rect::from_min_max(pos2(r.left() + 18.0, tab_rect.bottom() + 8.0), pos2(r.right() - 6.0, r.bottom() - 6.0));
+    if ws.vis_tab == 2 {
+        let y = tab_rect.bottom() + 8.0;
+        ui.painter().line_segment([pos2(r.left() + 2.0, y), pos2(r.right() - 2.0, y)], Stroke::new(1.0, theme::c(0x3e3d3e)));
+    }
+    let body = Rect::from_min_max(pos2(r.left() + 11.0, tab_rect.bottom() + 10.0), pos2(r.right() - 3.0, r.bottom() - 6.0));
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body));
     egui::ScrollArea::vertical().id_salt("vis-scroll").show(&mut child, |ui| {
-        ui.set_width(body.width() - 10.0);
+        // (Every row is `w - 8` wide: flush with the tabs.)
+        ui.set_width(body.width());
         match ws.vis_tab {
             0 => materials(ws, ui),
             1 => environments(ws, ui),
@@ -383,12 +391,15 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     });
 }
 
+/// Library looks that are new in this version: their tiles carry a New tag.
+const NEW_LOOKS: [&str; 2] = ["Colored PLA - Side", "Colored PLA - Top/Bottom Layer"];
+
 fn materials(ws: &mut Workspace, ui: &mut Ui) {
     let w = ui.available_width();
-    ui.add_space(2.0);
-    // A grey field with a magnifier (as observed).
-    let (field, _) = ui.allocate_exact_size(vec2(w - 8.0, 24.0), Sense::hover());
-    ui.painter().rect_filled(field, radius(6), theme::c(0x353334));
+    // A grey field with a magnifier and a hairline edge (measured 20 pt tall), a rule under it.
+    let (field, _) = ui.allocate_exact_size(vec2(w - 8.0, 20.0), Sense::hover());
+    ui.painter().rect_filled(field, radius(6), theme::c(0x302f30));
+    ui.painter().rect_stroke(field, radius(6), Stroke::new(1.0, theme::c(0x444344)), egui::StrokeKind::Inside);
     crate::icons::paint(
         ui.painter(),
         Rect::from_center_size(pos2(field.left() + 13.0, field.center().y), vec2(13.0, 13.0)),
@@ -400,8 +411,10 @@ fn materials(ws: &mut Workspace, ui: &mut Ui) {
         .frame(egui::Frame::NONE)
         .font(theme::body(12.5))
         .desired_width(field.width() - 34.0);
-    ui.put(Rect::from_min_max(pos2(field.left() + 26.0, field.top() + 3.0), pos2(field.right() - 6.0, field.bottom() - 2.0)), edit);
-    ui.add_space(14.0);
+    ui.put(Rect::from_min_max(pos2(field.left() + 26.0, field.top() + 1.0), pos2(field.right() - 6.0, field.bottom() - 1.0)), edit);
+    ui.add_space(2.0);
+    section_line(ui, w);
+    ui.add_space(6.0);
     let q = ws.vis_search.to_lowercase();
     // Used materials.
     let mut used: Vec<Option<Appearance>> = Vec::new();
@@ -418,7 +431,7 @@ fn materials(ws: &mut Workspace, ui: &mut Ui) {
         );
         ui.add_space(4.0);
         for look in &used {
-            let (rect, resp) = ui.allocate_exact_size(vec2(w - 8.0, 52.0), Sense::click());
+            let (rect, resp) = ui.allocate_exact_size(vec2(w - 8.0, 64.0), Sense::click());
             // A right-click offers to take it off again.
             if resp.secondary_clicked() {
                 ws.vis_used_menu = resp.interact_pointer_pos().map(|q| (q, look.clone()));
@@ -432,20 +445,20 @@ fn materials(ws: &mut Workspace, ui: &mut Ui) {
                 ws.note_selection();
             }
             let p = ui.painter();
-            p.rect_filled(rect, radius(7), if resp.hovered() { theme::c(0x3a3a3c) } else { theme::c(0x303032) });
-            ball(p, pos2(rect.left() + 26.0, rect.center().y), 19.0, look.as_ref());
+            p.rect_filled(rect, radius(7), if resp.hovered() { theme::c(0x3a3a3c) } else { theme::c(0x323232) });
+            ball(p, pos2(rect.left() + 31.0, rect.center().y), 22.0, look.as_ref());
             let (finish, name, col) = match look {
                 Some(a) => (a.finish.clone(), a.name.clone(), a.color),
                 None => ("Standard".into(), "Default Material".into(), [0.627, 0.627, 0.643]),
             };
             p.text(
-                pos2(rect.left() + 54.0, rect.top() + 13.0),
+                pos2(rect.left() + 66.0, rect.top() + 17.0),
                 Align2::LEFT_CENTER,
                 crate::i18n::tr_s(finish),
                 theme::body(9.5),
                 Tokens::text_dim(),
             );
-            p.text(pos2(rect.left() + 54.0, rect.top() + 27.0), Align2::LEFT_CENTER, name, theme::strong(12.0), Tokens::text_strong());
+            p.text(pos2(rect.left() + 66.0, rect.top() + 32.0), Align2::LEFT_CENTER, name, theme::strong(13.0), Tokens::text_strong());
             let hex = format!(
                 "#{:02X}{:02X}{:02X}",
                 (col[0] * 255.0).round() as u8,
@@ -458,8 +471,8 @@ fn materials(ws: &mut Workspace, ui: &mut Ui) {
                 crate::icons::Icon::ChevronRight,
                 Tokens::text_dim(),
             );
-            p.circle_filled(pos2(rect.left() + 58.0, rect.top() + 41.0), 4.0, srgb(col));
-            p.text(pos2(rect.left() + 66.0, rect.top() + 41.0), Align2::LEFT_CENTER, hex, theme::body(9.5), Tokens::text_dim());
+            p.circle_filled(pos2(rect.left() + 70.0, rect.top() + 47.0), 4.0, srgb(col));
+            p.text(pos2(rect.left() + 78.0, rect.top() + 47.0), Align2::LEFT_CENTER, hex, theme::body(10.0), Tokens::text_dim());
             ui.add_space(4.0);
         }
         ui.add_space(10.0);
@@ -501,29 +514,36 @@ fn materials(ws: &mut Workspace, ui: &mut Ui) {
             continue;
         }
         ui.add_space(6.0);
-        let cw = (w - 14.0) / 2.0;
+        // Measured: two 132 pt tiles 4 pt apart, 166 pt tall, 5 pt between rows.
+        let cw = (w - 12.0) / 2.0;
         for pair in looks.chunks(2) {
             ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 6.0;
+                ui.spacing_mut().item_spacing.x = 4.0;
                 for look in pair {
-                    let (rect, resp) = ui.allocate_exact_size(vec2(cw, cw + 30.0), Sense::click_and_drag());
+                    let (rect, resp) = ui.allocate_exact_size(vec2(cw, cw + 34.0), Sense::click_and_drag());
                     let p = ui.painter();
-                    p.rect_filled(rect, radius(6), if resp.hovered() { theme::c(0x48484b) } else { theme::c(0x3a3a3c) });
-                    ball(p, pos2(rect.center().x, rect.top() + cw * 0.5), cw * 0.42, Some(look));
+                    p.rect_filled(rect, radius(6), if resp.hovered() { theme::c(0x504f53) } else { theme::c(0x454448) });
+                    p.rect_stroke(rect, radius(6), Stroke::new(1.0, theme::c(0x3b3a3d)), egui::StrokeKind::Inside);
+                    ball(p, pos2(rect.center().x, rect.top() + cw * 0.5 + 2.0), cw * 0.44, Some(look));
+                    // A long name wraps onto a second line, the finish riding above it.
+                    let name = p.layout(look.name.clone(), theme::strong(12.5), Tokens::text_strong(), cw - 14.0);
+                    let name_top = rect.bottom() - 7.0 - name.size().y;
                     p.text(
-                        pos2(rect.left() + 8.0, rect.bottom() - 22.0),
-                        Align2::LEFT_CENTER,
+                        pos2(rect.left() + 8.0, name_top - 1.0),
+                        Align2::LEFT_BOTTOM,
                         &look.finish,
                         theme::body(9.5),
                         Tokens::text_dim(),
                     );
-                    p.text(
-                        pos2(rect.left() + 8.0, rect.bottom() - 9.0),
-                        Align2::LEFT_CENTER,
-                        &look.name,
-                        theme::strong(11.5),
-                        Tokens::text_strong(),
-                    );
+                    p.galley(pos2(rect.left() + 8.0, name_top), name, Tokens::text_strong());
+                    // The library's latest additions wear a blue New tag.
+                    if NEW_LOOKS.contains(&look.name.as_str()) {
+                        let tag = p.layout_no_wrap(crate::i18n::tr("New").to_string(), theme::strong(10.5), Color32::WHITE);
+                        let box_ =
+                            Rect::from_min_size(pos2(rect.right() - tag.size().x - 14.0, rect.top() + 3.0), tag.size() + vec2(10.0, 3.0));
+                        p.rect_filled(box_, radius(4), Tokens::accent());
+                        p.galley(box_.min + vec2(5.0, 1.5), tag, Color32::WHITE);
+                    }
                     if resp.clicked() {
                         apply(ws, look);
                         ws.vis_changing = false;
@@ -546,7 +566,6 @@ fn materials(ws: &mut Workspace, ui: &mut Ui) {
                     }
                 }
             });
-            ui.add_space(6.0);
         }
         ui.add_space(8.0);
     }
@@ -554,11 +573,13 @@ fn materials(ws: &mut Workspace, ui: &mut Ui) {
 
 fn environments(ws: &mut Workspace, ui: &mut Ui) {
     let w = ui.available_width() - 8.0;
-    ui.label(egui::RichText::new(crate::i18n::tr("Studio")).font(theme::strong(12.5)).color(Tokens::text_strong()));
-    ui.add_space(6.0);
+    // Measured: 120 pt cards 4 pt apart under a Studio title.
+    ui.add_space(8.0);
+    ui.label(egui::RichText::new(crate::i18n::tr("Studio")).font(theme::strong(13.5)).color(Tokens::text_strong()));
+    ui.add_space(4.0);
     let current = ws.session.doc.visual.environment;
     for (i, (name, _, _)) in ENVIRONMENTS.iter().enumerate() {
-        let (rect, resp) = ui.allocate_exact_size(vec2(w, 102.0), Sense::click());
+        let (rect, resp) = ui.allocate_exact_size(vec2(w, 120.0), Sense::click());
         let p = ui.painter().clone();
         let mut look = ws.session.doc.visual.clone();
         look.environment = i;
@@ -578,12 +599,12 @@ fn environments(ws: &mut Workspace, ui: &mut Ui) {
             p.rect_filled(rect, radius(6), theme::c(bg));
         }
         // A chrome ball on its own little shadow, the reference's preview.
-        let c = pos2(rect.center().x, rect.center().y - 8.0);
-        p.add(egui::Shape::ellipse_filled(c + vec2(0.0, 32.0), vec2(26.0, 5.0), Color32::from_black_alpha(70)));
+        let c = pos2(rect.center().x, rect.center().y - 9.0);
+        p.add(egui::Shape::ellipse_filled(c + vec2(0.0, 38.0), vec2(30.0, 6.0), Color32::from_black_alpha(70)));
         ball(
             &p,
             c,
-            30.0,
+            35.0,
             Some(&Appearance {
                 name: String::new(),
                 finish: String::new(),
@@ -595,13 +616,13 @@ fn environments(ws: &mut Workspace, ui: &mut Ui) {
         );
         let dark = (bg >> 16) < 0x80 || i == 1;
         let ink = if dark { Color32::WHITE } else { theme::c(0x1c1c1e) };
-        let title = p.layout_no_wrap(name.to_string(), theme::strong(11.0), ink);
+        let title = p.layout_no_wrap(name.to_string(), theme::strong(12.0), ink);
         let tw = title.size().x;
-        let ty = if COLORED.contains(&i) { rect.bottom() - 24.0 } else { rect.bottom() - 13.0 };
-        p.galley(pos2(rect.left() + 10.0, ty - title.size().y / 2.0), title, ink);
+        let ty = if COLORED.contains(&i) { rect.bottom() - 28.0 } else { rect.bottom() - 15.0 };
+        p.galley(pos2(rect.left() + 12.0, ty - title.size().y / 2.0), title, ink);
         if COLORED.contains(&i) {
             p.text(
-                pos2(rect.left() + 24.0, rect.bottom() - 12.0),
+                pos2(rect.left() + 28.0, rect.bottom() - 14.0),
                 Align2::LEFT_CENTER,
                 format!("#{bg:06X}"),
                 theme::body(9.0),
@@ -609,7 +630,7 @@ fn environments(ws: &mut Workspace, ui: &mut Ui) {
             );
         }
         if current == i {
-            if selected_marks(ui, &p, rect, pos2(rect.left() + 18.0 + tw, ty), dark, bg, ink, i) {
+            if selected_marks(ui, &p, rect, pos2(rect.left() + 20.0 + tw, ty), dark, bg, ink, i) {
                 ws.env_settings = true;
                 continue;
             }
@@ -619,7 +640,6 @@ fn environments(ws: &mut Workspace, ui: &mut Ui) {
         if resp.clicked() && current != i {
             let _ = ws.run("visual_settings", json!({ "environment": i }));
         }
-        ui.add_space(6.0);
     }
     custom_environments(ws, ui, w);
 }
@@ -879,9 +899,13 @@ fn env_properties(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
 /// The Camera tab (s13-022): Field of View, Aperture (ƒ1.4–ƒ32) and Blur Intensity, and how to set the focus.
 fn camera(ws: &mut Workspace, ui: &mut Ui) {
     let w = ui.available_width() - 8.0;
-    let (rect, _) = ui.allocate_exact_size(vec2(w, 170.0), Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(vec2(w, 200.0), Sense::hover());
     let left = rect.left();
-    let mut y = rect.top() + 10.0;
+    // Measured: the rows 63 and 57 pt apart.
+    let mut y = rect.top() + 23.0;
+    // A rule under the tabs and one between the view's Field of View and the project's lens (as observed).
+    let rule = |y: f32| ui.painter().line_segment([pos2(left - 11.0, y), pos2(left + w + 11.0, y)], Stroke::new(1.0, theme::c(0x3e3d3e)));
+    rule(rect.top() + 63.0);
     let fov = ws.camera.fov_y.to_degrees();
     let out = slider(
         ui,
@@ -900,7 +924,7 @@ fn camera(ws: &mut Workspace, ui: &mut Ui) {
     if let Some(v) = out.value {
         ws.camera.fov_y = v.to_radians();
     }
-    y += 54.0;
+    y += 63.0;
     let v = ws.session.doc.visual.clone();
     visual_slider(
         ws,
@@ -918,7 +942,7 @@ fn camera(ws: &mut Workspace, ui: &mut Ui) {
         },
         "aperture",
     );
-    y += 50.0;
+    y += 57.0;
     visual_slider(
         ws,
         ui,
@@ -935,10 +959,10 @@ fn camera(ws: &mut Workspace, ui: &mut Ui) {
         },
         "blur",
     );
-    y += 40.0;
+    y += 46.0;
     let hint = ui.painter().layout(
         crate::i18n::tr_s("Right click anywhere on your model to move the focus point."),
-        theme::body(10.0),
+        theme::body(11.0),
         Tokens::text_dim(),
         w,
     );

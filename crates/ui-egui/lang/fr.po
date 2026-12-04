@@ -2397,6 +2397,10 @@ msgstr "Quitter la capture"
 msgid "Exit Sketching"
 msgstr "Quitter l'esquisse"
 
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
+msgid "Exit Visualization"
+msgstr "Quitter la visualisation"
+
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Expand All Folders"
 msgstr "Déplier tous les dossiers"
@@ -4012,6 +4016,12 @@ msgstr "Nécessite le noyau Open CASCADE (Préférences ▸ Avancé)"
 #: crates/ui-egui/src/workspace/panels/right_column.rs
 msgid "Never"
 msgstr "Jamais"
+
+#: crates/doc/src/project.rs
+#: crates/shapr/src/lib.rs
+#: crates/ui-egui/src/folder_access.rs
+msgid "New"
+msgstr "Nouveau"
 
 #: crates/ui-egui/src/workspace/badges.rs
 #: crates/ui-egui/src/workspace/history.rs

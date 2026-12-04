@@ -24,6 +24,26 @@ impl Workspace {
         if self.view_opts.combs {
             self.curvature_combs(&mut out);
         }
+        // Scaling one face: the face as it was stays light blue under the scaled preview (as observed, #121).
+        if let Tool::Scale(t) = &self.tool
+            && let Some((body, face)) = t.face
+            && self.preview.as_ref().is_some_and(|p| p.doc.is_some())
+            && let Some(b) = self.session.doc.body(body)
+        {
+            let m = &b.mesh;
+            let p = |i: &u32| m.positions.get(*i as usize).map(|q| DVec3::new(f64::from(q[0]), f64::from(q[1]), f64::from(q[2])));
+            let tris: Vec<[DVec3; 3]> = m
+                .triangle_faces
+                .iter()
+                .enumerate()
+                .filter(|(_, f)| **f == face)
+                .filter_map(|(k, _)| match m.indices.get(k * 3..k * 3 + 3)? {
+                    [a, b, c] => Some([p(a)?, p(b)?, p(c)?]),
+                    _ => None,
+                })
+                .collect();
+            out.push(Overlay::Fill { tris, color: Rgba(120, 200, 240, 110) });
+        }
         // A History step under the pointer: what it made, as it was then, tinted green over everything (as observed).
         // A step that took material away (a fillet, a cut): the faces it made green, what it took a dark see-through
         // ghost (as observed; #118).
@@ -675,6 +695,22 @@ impl Workspace {
 
     fn split_tints_of_tool(&self) -> Vec<(shapecraft_doc::ItemId, Rgba)> {
         let grey = if theme::is_light() { SceneColors::light() } else { SceneColors::default() }.body;
+        // Section View waiting for its plane: every body see-through, so the origin's planes show inside (as observed).
+        if self.section_pick.is_some() {
+            return self
+                .session
+                .doc
+                .bodies
+                .iter()
+                .map(|b| {
+                    let own = b
+                        .appearance
+                        .as_ref()
+                        .map_or(grey, |a| Rgba((a.color[0] * 255.0) as u8, (a.color[1] * 255.0) as u8, (a.color[2] * 255.0) as u8, 255));
+                    (b.id, Rgba(own.0, own.1, own.2, 190))
+                })
+                .collect();
+        }
         if let Some((body, _)) = self.growing_face() {
             return vec![(body, Rgba(grey.0, grey.1, grey.2, 150))];
         }
@@ -690,6 +726,8 @@ impl Workspace {
             return shown.bodies.iter().filter(|b| base.body(b.id).is_none()).map(|b| (b.id, Rgba(grey.0, grey.1, grey.2, 205))).collect();
         }
         match &self.tool {
+            // The new midplane waits for Done in translucent green (as observed).
+            Tool::Midplane => self.session.doc.planes.last().map(|p| (p.id, Rgba(60, 200, 70, 66))).into_iter().collect(),
             Tool::Mirror(t) if t.split && self.is_live() => t.items.iter().chain(&t.pieces).map(|b| (*b, Rgba::hex(0x7da6b4))).collect(),
             _ => Vec::new(),
         }

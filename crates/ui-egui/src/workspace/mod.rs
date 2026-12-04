@@ -1303,6 +1303,9 @@ impl Workspace {
         // On a phone the Visualize sheet takes two fifths of the width.
         let side_w = if self.compact && self.visualizing && self.drawings.is_none() {
             (full.width() * 0.4).max(Tokens::HISTORY_W)
+        } else if self.visualizing && self.drawings.is_none() {
+            // Visualization's column is a little wider than History (measured 286 vs 278 pt).
+            Tokens::HISTORY_W + 8.0
         } else {
             Tokens::HISTORY_W
         };

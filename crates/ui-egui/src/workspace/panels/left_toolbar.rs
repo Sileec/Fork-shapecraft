@@ -14,6 +14,10 @@ use crate::workspace::tools::Tool;
 const EXIT_SKETCHING: ToolDef =
     ToolDef { icon: Icon::Close, label: "Exit Sketching", sub: None, keys: "", action: Action::Ui(UiAction::ExitSketching), flyout: false };
 
+/// Visualization's only tool under Search: back to modeling (as observed).
+const EXIT_VISUALIZATION: ToolDef =
+    ToolDef { icon: Icon::Close, label: "Exit Visualization", sub: None, keys: "", action: Action::Ui(UiAction::Modeling), flyout: false };
+
 /// The contextual middle group of the toolbar, and the run-time sub-label of its first button.
 pub(in crate::workspace) fn context_tools(ws: &Workspace) -> (Vec<ToolDef>, Option<String>) {
     let mut v = Vec::new();
@@ -28,7 +32,7 @@ pub(in crate::workspace) fn context_tools(ws: &Workspace) -> (Vec<ToolDef>, Opti
         return (toolbar::CREATE_DRAWING.to_vec(), None);
     }
     if ws.visualizing {
-        return (Vec::new(), None);
+        return (vec![EXIT_VISUALIZATION], None);
     }
     if ws.session.active_sketch.is_some() && !ws.session.selection.iter().any(|p| matches!(p, Pick::Region { .. })) {
         v.push(EXIT_SKETCHING);

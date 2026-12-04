@@ -374,8 +374,12 @@ pub(crate) fn build(scene: &SceneInput, camera: &Camera, size: DVec2) -> Built {
 
     for pl in scene.doc.planes.iter().filter(|p| p.visible) {
         let pick = Pick::Plane { plane: pl.id };
+        let tint = scene.tints.iter().find(|(id, _)| *id == pl.id).map(|(_, t)| *t);
         let (fill, edge) = if scene.selection.contains(&pick) {
             (c.selected.with_alpha(60), c.selected)
+        } else if let Some(t) = tint {
+            // A tool's new plane before Done, in the tool's own colour.
+            (t, t.with_alpha(200))
         } else if scene.hover == Some(pick) {
             (c.plane_tile_hover, c.hover)
         } else {

@@ -318,6 +318,11 @@ fn sketch_dots(pen: &Pen, color: Color32, pts: &[(f32, f32)]) {
 }
 
 /// The icon colour and its grey (the reference's two tones), so dimmed icons dim both.
+/// The colour behind an icon, for the gaps cut into it: white on a lit tool's white cell (dark ink), else the button.
+fn cutout(color: Color32) -> Color32 {
+    if color.r().max(color.g()).max(color.b()) < 77 { Color32::WHITE } else { Tokens::button() }
+}
+
 fn two_tone(color: Color32) -> (Color32, Color32) {
     // Dark ink on a lit tool's white cell: the body mid grey under the dark ink, so the shape still reads (#83).
     if color.r().max(color.g()).max(color.b()) < 77 {
@@ -554,10 +559,10 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             let hatch = painter.with_clip_rect(body);
             for k in 0..8 {
                 let x = 1.0 + k as f32 * 3.4;
-                hatch.line_segment([pen.at(x, 20.0), pen.at(x + 9.0, 6.0)], Stroke::new(1.5 * pen.s, Tokens::button()));
+                hatch.line_segment([pen.at(x, 20.0), pen.at(x + 9.0, 6.0)], Stroke::new(1.5 * pen.s, cutout(color)));
             }
             pen.fill(&top, grey);
-            painter.add(Shape::rect_filled(Rect::from_min_max(pen.at(10.0, 6.5), pen.at(14.0, 19.5)), 0.0, Tokens::button()));
+            painter.add(Shape::rect_filled(Rect::from_min_max(pen.at(10.0, 6.5), pen.at(14.0, 19.5)), 0.0, cutout(color)));
         }
         // A tape measure, its tape run out to the right (as observed).
         Measure => {
@@ -565,7 +570,7 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             painter.add(Shape::rect_filled(Rect::from_min_max(pen.at(8.0, 13.5), pen.at(21.5, 18.5)), 1.0 * pen.s, light));
             for k in 0..5 {
                 let x = 11.0 + k as f32 * 2.3;
-                pen.with(Tokens::button()).line(&[(x, 13.5), (x, 15.3)]);
+                pen.with(cutout(color)).line(&[(x, 13.5), (x, 15.3)]);
             }
             painter.circle_filled(pen.at(8.5, 11.5), 6.5 * pen.s, grey);
             painter.circle_filled(pen.at(8.5, 11.5), 2.0 * pen.s, light);
@@ -607,7 +612,7 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
                 ));
             }
             painter.circle_filled(c, 6.5 * pen.s, color);
-            painter.circle_filled(c, 2.6 * pen.s, Tokens::button());
+            painter.circle_filled(c, 2.6 * pen.s, cutout(color));
         }
         // A dashed square with an X (as observed).
         DeselectAll => {
@@ -943,7 +948,7 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
         Extrude => {
             let (light, _) = two_tone(color);
             pen.fill(&hexagon(12.0, 12.5, 10.0), light);
-            arrow(&pen, (12.0, 17.0), (12.0, 7.5), Tokens::button());
+            arrow(&pen, (12.0, 17.0), (12.0, 7.5), cutout(color));
         }
         // A thin slab with an arrow up and one down (s16-005, Sides ▸ Symmetric).
         ExtrudeSymmetric => {
@@ -1048,7 +1053,7 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             let (light, grey) = two_tone(color);
             pen.fill(&hexagon(9.5, 10.0, 7.0), grey);
             pen.fill(&hexagon(14.0, 14.5, 7.0), light);
-            arrow(&pen, (14.0, 19.0), (14.0, 11.5), Tokens::button());
+            arrow(&pen, (14.0, 19.0), (14.0, 11.5), cutout(color));
         }
         // A flat slab, white on top, with an arrow up off it (as observed).
         OffsetFace => {
@@ -1533,7 +1538,7 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             // A white badge with a dark plus at the lower right.
             let c = pen.at(17.5, 17.5);
             painter.circle_filled(c, 5.0 * pen.s, color);
-            let ink = Stroke::new(1.6 * pen.s, Tokens::button());
+            let ink = Stroke::new(1.6 * pen.s, cutout(color));
             painter.line_segment([c - vec2(2.6 * pen.s, 0.0), c + vec2(2.6 * pen.s, 0.0)], ink);
             painter.line_segment([c - vec2(0.0, 2.6 * pen.s), c + vec2(0.0, 2.6 * pen.s)], ink);
         }
@@ -1782,8 +1787,8 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             let grey = Color32::from_rgb((color.r() as f32 * 0.8) as u8, (color.g() as f32 * 0.8) as u8, (color.b() as f32 * 0.8) as u8);
             painter.add(Shape::rect_filled(Rect::from_min_max(pen.at(2.5, 7.5), pen.at(21.5, 19.5)), 2.2 * pen.s, grey));
             pen.fill(&[(8.0, 8.0), (9.5, 5.2), (14.5, 5.2), (16.0, 8.0)], grey);
-            painter.circle_stroke(pen.at(12.0, 13.4), 3.9 * pen.s, Stroke::new(1.3 * pen.s, Tokens::button()));
-            painter.circle_filled(pen.at(18.3, 10.2), 0.9 * pen.s, Tokens::button());
+            painter.circle_stroke(pen.at(12.0, 13.4), 3.9 * pen.s, Stroke::new(1.3 * pen.s, cutout(color)));
+            painter.circle_filled(pen.at(18.3, 10.2), 0.9 * pen.s, cutout(color));
         }
         // A dotted grid with a small eye at its lower right (as observed).
         ShotGrid => {

@@ -2397,6 +2397,10 @@ msgstr "退出截圖"
 msgid "Exit Sketching"
 msgstr "結束草圖"
 
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
+msgid "Exit Visualization"
+msgstr "結束視覺化"
+
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Expand All Folders"
 msgstr "展開所有資料夾"
@@ -4012,6 +4016,12 @@ msgstr "需要 Open CASCADE 核心（偏好設定 ▸ 高階）"
 #: crates/ui-egui/src/workspace/panels/right_column.rs
 msgid "Never"
 msgstr "從不"
+
+#: crates/doc/src/project.rs
+#: crates/shapr/src/lib.rs
+#: crates/ui-egui/src/folder_access.rs
+msgid "New"
+msgstr "新"
 
 #: crates/ui-egui/src/workspace/badges.rs
 #: crates/ui-egui/src/workspace/history.rs

@@ -2396,6 +2396,10 @@ msgstr ""
 msgid "Exit Sketching"
 msgstr ""
 
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
+msgid "Exit Visualization"
+msgstr ""
+
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Expand All Folders"
 msgstr ""
@@ -4010,6 +4014,12 @@ msgstr ""
 #: crates/ui-egui/src/workspace/panels/left_toolbar.rs
 #: crates/ui-egui/src/workspace/panels/right_column.rs
 msgid "Never"
+msgstr ""
+
+#: crates/doc/src/project.rs
+#: crates/shapr/src/lib.rs
+#: crates/ui-egui/src/folder_access.rs
+msgid "New"
 msgstr ""
 
 #: crates/ui-egui/src/workspace/badges.rs

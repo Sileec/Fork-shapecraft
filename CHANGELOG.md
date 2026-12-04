@@ -2,6 +2,25 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
+## 0.13.26-alpha
+**Visualization's panel laid out the way it should be, two new PLA materials, a way back to modeling, and clearer
+Section View, Midplane and face Scale previews.**
+### New
+- **Visualization ▸ Exit Visualization** under Search takes you back to modeling.
+- **Two PLA materials** in Plastic: Colored PLA - Side and Colored PLA - Top/Bottom Layer, tagged New. Long material
+  names wrap onto a second line.
+### Changed
+- **Visualization's panel**: a little wider, its tabs, search field, Used Materials row and material tiles sized and
+  spaced like the rest of the app; environment cards taller; the Camera tab's sliders have a bigger knob, a thicker
+  track and a wider value box, with rules between their groups.
+- **History's column** is 2 pt wider.
+- **Section View, waiting for its plane**: bodies turn see-through so the origin's planes show inside, and faces
+  don't light up under the pointer.
+- **Plane - Midplane**: the new plane is green until you press Done.
+- **Scaling a face**: the face as it was stays light blue under the scaled preview.
+- **A running tool's icon** on its white button keeps its cut-outs (Section View, Measure and others no longer turn
+  into a dark blob).
+
 ## 0.13.25-alpha
 **Scale a single face into a taper, and icons, menus and highlights closer to how they should look.**
 ### New

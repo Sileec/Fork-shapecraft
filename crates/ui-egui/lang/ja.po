@@ -2397,6 +2397,10 @@ msgstr "スクリーンショットを終了"
 msgid "Exit Sketching"
 msgstr "スケッチを終了"
 
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
+msgid "Exit Visualization"
+msgstr "ビジュアライゼーションを終了"
+
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Expand All Folders"
 msgstr "すべてのフォルダを展開"
@@ -4012,6 +4016,12 @@ msgstr "Open CASCADEカーネルが必要です（環境設定 ▸ 詳細）"
 #: crates/ui-egui/src/workspace/panels/right_column.rs
 msgid "Never"
 msgstr "しない"
+
+#: crates/doc/src/project.rs
+#: crates/shapr/src/lib.rs
+#: crates/ui-egui/src/folder_access.rs
+msgid "New"
+msgstr "新規"
 
 #: crates/ui-egui/src/workspace/badges.rs
 #: crates/ui-egui/src/workspace/history.rs

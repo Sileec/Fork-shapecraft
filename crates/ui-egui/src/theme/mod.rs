@@ -120,7 +120,7 @@ impl Tokens {
     pub const TITLEBAR_H: f32 = 52.0;
     pub const GAP: f32 = 8.0;
     pub const SIDEBAR_W: f32 = 300.0;
-    pub const HISTORY_W: f32 = 280.0;
+    pub const HISTORY_W: f32 = 282.0;
     pub const PANEL_RADIUS: u8 = 10;
     pub const TOOL_RADIUS: u8 = 9;
     pub const CHIP_H: f32 = 36.0;

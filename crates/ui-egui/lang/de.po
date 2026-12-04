@@ -2397,6 +2397,10 @@ msgstr "Screenshot beenden"
 msgid "Exit Sketching"
 msgstr "Skizzieren beenden"
 
+#: crates/ui-egui/src/workspace/panels/left_toolbar.rs
+msgid "Exit Visualization"
+msgstr "Visualisierung beenden"
+
 #: crates/ui-egui/src/workspace/panels/items.rs
 msgid "Expand All Folders"
 msgstr "Alle Ordner aufklappen"
@@ -4012,6 +4016,12 @@ msgstr "Braucht den Open-CASCADE-Kern (Einstellungen ▸ Erweitert)"
 #: crates/ui-egui/src/workspace/panels/right_column.rs
 msgid "Never"
 msgstr "Nie"
+
+#: crates/doc/src/project.rs
+#: crates/shapr/src/lib.rs
+#: crates/ui-egui/src/folder_access.rs
+msgid "New"
+msgstr "Neu"
 
 #: crates/ui-egui/src/workspace/badges.rs
 #: crates/ui-egui/src/workspace/history.rs

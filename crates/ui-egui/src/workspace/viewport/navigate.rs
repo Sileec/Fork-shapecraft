@@ -173,7 +173,8 @@ impl Workspace {
         if self.section_pick.is_some() {
             let tile = self.tile_under(c);
             self.section_pick = Some(tile);
-            self.hover = if tile.is_none() { self.pick_at(c).map(|(p, _)| p).filter(|p| matches!(p, Pick::Face { .. })) } else { None };
+            // A face under the pointer doesn't light up meanwhile (as observed); a click on one still takes it.
+            self.hover = None;
             return;
         }
         match &mut self.tool {
