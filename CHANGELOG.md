@@ -3,51 +3,37 @@
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
 ## 0.13.27-alpha
-**Four more Visualization environments, curvature combs you can scale and thin out, redrawn tool icons, and a
-Midplane you can see.**
+**Scale a single face into a taper, Visualization's panel laid out properly with new materials and environments,
+curvature combs you can tune, and many icons redrawn.**
 ### New
+- **Scale a face (#121).** Pick one flat face and Scale it: the face grows or shrinks in place and the walls beside
+  it follow, so a cylinder's top becomes a funnel or cone and a box's top a frustum. Uniform or along one axis, with
+  its own History step. The face as it was stays light blue under the preview.
 - **Environments**: Bright Salon 1, Bright Salon 2, Dark Salon and Minimalistic. Projects saved before keep their
   own panoramas and backdrop colours.
-- **Display Modes ▸ Show Curvature Combs ▸ Scale and Density**: longer or shorter teeth, closer together or further
-  apart.
-### Changed
-- **Icons**: Extrude (a block rising off its base), Sweep (a thick pipe), Wrap & Emboss, Offset Face (a thicker
-  slab), Insert ▸ Project (a filled page) and Tools ▸ Primitives (a solid cube with ⊕) are redrawn.
-- **Plane - Midplane**: bodies turn see-through while it runs, and the new green plane shows through them.
-- **Fillet seen end-on**: the value sits past the handle's arrow instead of over it.
-
-## 0.13.26-alpha
-**Visualization's panel laid out the way it should be, two new PLA materials, a way back to modeling, and clearer
-Section View, Midplane and face Scale previews.**
-### New
-- **Visualization ▸ Exit Visualization** under Search takes you back to modeling.
 - **Two PLA materials** in Plastic: Colored PLA - Side and Colored PLA - Top/Bottom Layer, tagged New. Long material
   names wrap onto a second line.
+- **Display Modes ▸ Show Curvature Combs ▸ Scale and Density**: longer or shorter teeth, closer together or further
+  apart.
+- **Visualization ▸ Exit Visualization** under Search takes you back to modeling.
+- **Transform ▸ Pattern** opens Pattern - Linear and Pattern - Circular.
 ### Changed
 - **Visualization's panel**: a little wider, its tabs, search field, Used Materials row and material tiles sized and
   spaced like the rest of the app; environment cards taller; the Camera tab's sliders have a bigger knob, a thicker
   track and a wider value box, with rules between their groups.
-- **History's column** is 2 pt wider.
+- **Icons**: the sketch's Project, Fillet, Scale, Pattern - Circular and Rotate Around Axis have their own outline
+  icons; every plane and axis in Construct has its own; Chamfer and Tools ▸ Primitives have their own; Fillet, both
+  Patterns, Translate, Extrude, Sweep, Wrap & Emboss, Offset Face and Insert ▸ Project are redrawn. A running tool's
+  icon on its white button keeps its cut-outs.
 - **Section View, waiting for its plane**: bodies turn see-through so the origin's planes show inside, and faces
   don't light up under the pointer.
-- **Plane - Midplane**: the new plane is green until you press Done.
-- **Scaling a face**: the face as it was stays light blue under the scaled preview.
-- **A running tool's icon** on its white button keeps its cut-outs (Section View, Measure and others no longer turn
-  into a dark blob).
-
-## 0.13.25-alpha
-**Scale a single face into a taper, and icons, menus and highlights closer to how they should look.**
-### New
-- **Scale a face (#121).** Pick one flat face and Scale it: the face grows or shrinks in place and the walls beside
-  it follow, so a cylinder's top becomes a funnel or cone and a box's top a frustum. Uniform or along one axis, with
-  its own History step.
-- **Transform ▸ Pattern** opens Pattern - Linear and Pattern - Circular.
-### Changed
+- **Plane - Midplane**: bodies turn see-through while it runs, and the new plane shows through them in green until
+  you press Done.
 - **Picked rows in Items** are blue while you're working in the list, and grey when you picked in the view.
-- **Icons**: the sketch's Project, Fillet, Scale, Pattern - Circular and Rotate Around Axis have their own outline
-  icons; every plane and axis in Construct has its own; Chamfer has its own; Fillet, both Patterns and Translate are
-  redrawn.
 - **Insert ▸ Create Variable** (was Variable). The "new" dot sits on Primitives.
+- **History's column** is 2 pt wider.
+- **Fillet seen end-on**: the value sits past the handle's arrow instead of over it.
+### Fixed
 - **A click between a tool's icon and its label** picks it (it used to close the menu).
 
 ## 0.13.24-alpha
