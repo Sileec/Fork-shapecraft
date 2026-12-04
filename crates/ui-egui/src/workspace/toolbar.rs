@@ -209,6 +209,8 @@ pub enum Category {
     Tools,
     /// Tools ▸ Primitives: Box, Sphere, Cone, Cylinder (a cascade of its own).
     Primitives,
+    /// Transform ▸ Pattern: Pattern - Linear, Pattern - Circular (a cascade of its own, as observed).
+    Pattern,
     /// The tools a short window cut from the contextual set (`Workspace::overflow`).
     Overflow,
 }
@@ -301,16 +303,16 @@ pub const SKETCHING: &[ToolDef] = &[
     t(Icon::Ellipse, "Ellipse", "", Tool(ToolKind::Ellipse)),
     tv(Icon::Polygon, "Polygon", "Pentagon", "G", Tool(ToolKind::Polygon)),
     tv(Icon::Slot, "Slot", "Center to Center", "", Tool(ToolKind::Slot)),
-    t(Icon::Project, "Project", "P", Tool(ToolKind::Project)),
+    t(Icon::SketchProject, "Project", "P", Tool(ToolKind::Project)),
     t(Icon::OffsetEdge, "Offset Edge", "O", Tool(ToolKind::OffsetEdge)),
     t(Icon::Extend, "Extend", "", Tool(ToolKind::Extend)),
-    t(Icon::Fillet, "Fillet", "", Tool(ToolKind::SketchFillet)),
+    t(Icon::SketchFillet, "Fillet", "", Tool(ToolKind::SketchFillet)),
     t(Icon::Text, "Text", "", Tool(ToolKind::Text)),
     t(Icon::SketchMove, "Move/Rotate", "M", Tool(ToolKind::Move)),
-    t(Icon::Scale, "Scale", "S", Tool(ToolKind::Scale)),
+    t(Icon::SketchScale, "Scale", "S", Tool(ToolKind::Scale)),
     t(Icon::SketchPattern, "Pattern - Linear", "", Tool(ToolKind::Pattern)),
-    t(Icon::PatternCircular, "Pattern - Circular", "", Tool(ToolKind::CircularPattern)),
-    t(Icon::RotateAxis, "Rotate Around Axis", "", Tool(ToolKind::RotateAxis)),
+    t(Icon::SketchPatternCircular, "Pattern - Circular", "", Tool(ToolKind::CircularPattern)),
+    t(Icon::SketchRotateAxis, "Rotate Around Axis", "", Tool(ToolKind::RotateAxis)),
     t(Icon::SketchMirror, "Mirror", "", Tool(ToolKind::Mirror)),
 ];
 
@@ -326,14 +328,14 @@ pub const SKETCH_ROW: ToolDef =
 pub const REGION: &[ToolDef] = &[
     t(Icon::Sketch, "Sketch", "", Tool(ToolKind::Sketch)),
     t(Icon::MoveRotate, "Move/Rotate", "M", Tool(ToolKind::Move)),
-    t(Icon::Scale, "Scale Sketch", "", Tool(ToolKind::Scale)),
+    t(Icon::SketchScale, "Scale Sketch", "", Tool(ToolKind::Scale)),
     t(Icon::SketchPattern, "Pattern - Linear", "", Tool(ToolKind::Pattern)),
-    t(Icon::PatternCircular, "Pattern - Circular", "", Tool(ToolKind::CircularPattern)),
+    t(Icon::SketchPatternCircular, "Pattern - Circular", "", Tool(ToolKind::CircularPattern)),
     t(Icon::Extrude, "Extrude", "E", Tool(ToolKind::Extrude)),
     t(Icon::Axis, "Axis - Perp. to Face", "", Command("axis_perp_face")),
     t(Icon::Plane, "Plane - Offset", "", Tool(ToolKind::OffsetPlane)),
     t(Icon::Text, "Text", "", Tool(ToolKind::Text)),
-    t(Icon::RotateAxis, "Rotate Around Axis", "", Tool(ToolKind::RotateAxis)),
+    t(Icon::SketchRotateAxis, "Rotate Around Axis", "", Tool(ToolKind::RotateAxis)),
     t(Icon::Mirror, "Mirror", "", Tool(ToolKind::Mirror)),
     t(Icon::Loft, "Loft", "", Tool(ToolKind::Loft)),
     t(Icon::SplitBody, "Split Body", "", Soon),
@@ -351,13 +353,13 @@ pub const REGION: &[ToolDef] = &[
 pub const CURVES_OUT: &[ToolDef] = &[
     t(Icon::Sketch, "Sketch", "", Tool(ToolKind::Sketch)),
     t(Icon::MoveRotate, "Move/Rotate", "M", Tool(ToolKind::Move)),
-    t(Icon::Scale, "Scale Sketch", "", Tool(ToolKind::Scale)),
+    t(Icon::SketchScale, "Scale Sketch", "", Tool(ToolKind::Scale)),
     t(Icon::SketchPattern, "Pattern - Linear", "", Tool(ToolKind::Pattern)),
-    t(Icon::PatternCircular, "Pattern - Circular", "", Tool(ToolKind::CircularPattern)),
+    t(Icon::SketchPatternCircular, "Pattern - Circular", "", Tool(ToolKind::CircularPattern)),
     t(Icon::OffsetEdge, "Offset Edge", "O", Tool(ToolKind::OffsetEdge)),
-    t(Icon::Fillet, "Fillet", "", Tool(ToolKind::SketchFillet)),
-    t(Icon::Plane, "Plane - On Curve at Point", "", Tool(ToolKind::PlaneCurve)),
-    t(Icon::RotateAxis, "Rotate Around Axis", "", Tool(ToolKind::RotateAxis)),
+    t(Icon::SketchFillet, "Fillet", "", Tool(ToolKind::SketchFillet)),
+    t(Icon::PlaneCurve, "Plane - On Curve at Point", "", Tool(ToolKind::PlaneCurve)),
+    t(Icon::SketchRotateAxis, "Rotate Around Axis", "", Tool(ToolKind::RotateAxis)),
     t(Icon::Mirror, "Mirror", "", Tool(ToolKind::Mirror)),
     t(Icon::SplitBody, "Split Body", "", Tool(ToolKind::SplitBody)),
     t(Icon::ProjectSketch, "Project as Sketch", "P", Tool(ToolKind::Project)),
@@ -369,15 +371,15 @@ pub const CURVES_OUT: &[ToolDef] = &[
 pub const CURVE_LINE_OUT: &[ToolDef] = &[
     t(Icon::Sketch, "Sketch", "", Tool(ToolKind::Sketch)),
     t(Icon::MoveRotate, "Move/Rotate", "M", Tool(ToolKind::Move)),
-    t(Icon::Scale, "Scale Sketch", "", Tool(ToolKind::Scale)),
+    t(Icon::SketchScale, "Scale Sketch", "", Tool(ToolKind::Scale)),
     t(Icon::SketchPattern, "Pattern - Linear", "", Tool(ToolKind::Pattern)),
-    t(Icon::PatternCircular, "Pattern - Circular", "", Tool(ToolKind::CircularPattern)),
+    t(Icon::SketchPatternCircular, "Pattern - Circular", "", Tool(ToolKind::CircularPattern)),
     t(Icon::OffsetEdge, "Offset Edge", "O", Tool(ToolKind::OffsetEdge)),
-    t(Icon::Fillet, "Fillet", "", Tool(ToolKind::SketchFillet)),
-    t(Icon::Axis, "Axis - Along Edge", "", Command("axis_along_edge")),
-    t(Icon::Plane, "Plane - On Curve at Point", "", Tool(ToolKind::PlaneCurve)),
-    t(Icon::Plane, "Plane - Through Edge", "", Tool(ToolKind::PlaneEdge)),
-    t(Icon::RotateAxis, "Rotate Around Axis", "", Tool(ToolKind::RotateAxis)),
+    t(Icon::SketchFillet, "Fillet", "", Tool(ToolKind::SketchFillet)),
+    t(Icon::AxisEdge, "Axis - Along Edge", "", Command("axis_along_edge")),
+    t(Icon::PlaneCurve, "Plane - On Curve at Point", "", Tool(ToolKind::PlaneCurve)),
+    t(Icon::PlaneEdge, "Plane - Through Edge", "", Tool(ToolKind::PlaneEdge)),
+    t(Icon::SketchRotateAxis, "Rotate Around Axis", "", Tool(ToolKind::RotateAxis)),
     t(Icon::Mirror, "Mirror", "", Tool(ToolKind::Mirror)),
     t(Icon::SplitBody, "Split Body", "", Tool(ToolKind::SplitBody)),
     t(Icon::ProjectSketch, "Project as Sketch", "P", Tool(ToolKind::Project)),
@@ -393,7 +395,7 @@ pub const FACE: &[ToolDef] = &[
     t(Icon::Align, "Align", "", Tool(ToolKind::Align)),
     t(Icon::OffsetFace, "Offset Face", "", Tool(ToolKind::OffsetFace)),
     t(Icon::Fillet, "Fillet", "F", Tool(ToolKind::Fillet)),
-    t(Icon::Fillet, "Chamfer", "", Tool(ToolKind::Chamfer)),
+    t(Icon::Chamfer, "Chamfer", "", Tool(ToolKind::Chamfer)),
     t(Icon::Extrude, "Extrude", "E", Tool(ToolKind::Extrude)),
     t(Icon::Shell, "Shell", "H", Tool(ToolKind::Shell)),
     t(Icon::Axis, "Axis - Perp. to Face", "", Command("axis_perp_face")),
@@ -427,11 +429,11 @@ pub const EDGE: &[ToolDef] = &[
     t(Icon::Scale, "Scale", "S", Tool(ToolKind::Scale)),
     t(Icon::Align, "Align", "", Tool(ToolKind::Align)),
     t(Icon::Fillet, "Fillet", "F", Tool(ToolKind::Fillet)),
-    t(Icon::Fillet, "Chamfer", "", Tool(ToolKind::Chamfer)),
+    t(Icon::Chamfer, "Chamfer", "", Tool(ToolKind::Chamfer)),
     t(Icon::OffsetEdge, "Offset Edge", "O", Tool(ToolKind::OffsetEdge)),
-    t(Icon::Axis, "Axis - Along Edge", "", Command("axis_along_edge")),
-    t(Icon::Plane, "Plane - On Curve at Point", "", Tool(ToolKind::PlaneCurve)),
-    t(Icon::Plane, "Plane - Through Edge", "", Tool(ToolKind::PlaneEdge)),
+    t(Icon::AxisEdge, "Axis - Along Edge", "", Command("axis_along_edge")),
+    t(Icon::PlaneCurve, "Plane - On Curve at Point", "", Tool(ToolKind::PlaneCurve)),
+    t(Icon::PlaneEdge, "Plane - Through Edge", "", Tool(ToolKind::PlaneEdge)),
     t(Icon::Translate, "Translate", "N", Tool(ToolKind::Translate)),
     t(Icon::RotateAxis, "Rotate Around Axis", "", Tool(ToolKind::RotateAxis)),
     t(Icon::ProjectSketch, "Project as Sketch", "P", Tool(ToolKind::Project)),
@@ -446,7 +448,7 @@ pub const BODY: &[ToolDef] = &[
     t(Icon::PatternCircular, "Pattern - Circular", "", Tool(ToolKind::CircularPattern)),
     t(Icon::Align, "Align", "", Tool(ToolKind::Align)),
     t(Icon::Fillet, "Fillet", "F", Tool(ToolKind::Fillet)),
-    t(Icon::Fillet, "Chamfer", "", Tool(ToolKind::Chamfer)),
+    t(Icon::Chamfer, "Chamfer", "", Tool(ToolKind::Chamfer)),
     t(Icon::Shell, "Shell", "H", Tool(ToolKind::Shell)),
     t(Icon::Visualize, "Visualize", "", U(UiAction::Visualization)),
     t(Icon::CreateDrawing, "Create Drawing", "", U(UiAction::CreateDrawing)),
@@ -470,7 +472,7 @@ pub const BODIES: &[ToolDef] = &[
     t(Icon::PatternCircular, "Pattern - Circular", "", Tool(ToolKind::CircularPattern)),
     t(Icon::Align, "Align", "", Tool(ToolKind::Align)),
     t(Icon::Fillet, "Fillet", "F", Tool(ToolKind::Fillet)),
-    t(Icon::Fillet, "Chamfer", "", Tool(ToolKind::Chamfer)),
+    t(Icon::Chamfer, "Chamfer", "", Tool(ToolKind::Chamfer)),
     t(Icon::Union, "Union", "⌘U", Tool(ToolKind::Union)),
     t(Icon::Subtract, "Subtract", "⌘B", Tool(ToolKind::Subtract)),
     t(Icon::Intersect, "Intersect", "⌘I", Tool(ToolKind::Intersect)),
@@ -526,8 +528,8 @@ pub const CURVED_FACE: &[ToolDef] = &[
     t(Icon::Align, "Align", "", Tool(ToolKind::Align)),
     t(Icon::OffsetFace, "Offset Face", "", Tool(ToolKind::OffsetFace)),
     t(Icon::Fillet, "Fillet", "F", Tool(ToolKind::Fillet)),
-    t(Icon::Fillet, "Chamfer", "", Tool(ToolKind::Chamfer)),
-    t(Icon::Axis, "Axis - Cylinder/Cone", "", Command("axis_cylinder")),
+    t(Icon::Chamfer, "Chamfer", "", Tool(ToolKind::Chamfer)),
+    t(Icon::AxisCyl, "Axis - Cylinder/Cone", "", Command("axis_cylinder")),
     t(Icon::Visualize, "Visualize", "", U(UiAction::Visualization)),
     // Only for a cylinder's wall or a hole; the column leaves it out for other curved faces.
     t(Icon::Thread, "Thread", "", Tool(ToolKind::Thread)),
@@ -550,7 +552,7 @@ pub const EDGES: &[ToolDef] = &[
     tv(Icon::Scale, "Scale", "Non-uniform", "S", Tool(ToolKind::ScaleNonUniform)),
     t(Icon::RotateAxis, "Rotate Around Axis", "", Tool(ToolKind::RotateAxis)),
     t(Icon::Fillet, "Fillet", "F", Tool(ToolKind::Fillet)),
-    t(Icon::Fillet, "Chamfer", "", Tool(ToolKind::Chamfer)),
+    t(Icon::Chamfer, "Chamfer", "", Tool(ToolKind::Chamfer)),
     t(Icon::Translate, "Translate", "N", Tool(ToolKind::Translate)),
     t(Icon::ProjectSketch, "Project as Sketch", "P", Tool(ToolKind::Project)),
     t(Icon::ProjectEdge, "Project as Edge", "", Tool(ToolKind::ProjectEdge)),
@@ -563,15 +565,15 @@ pub const FACES: &[ToolDef] = &[
     t(Icon::Scale, "Scale", "S", Tool(ToolKind::Scale)),
     t(Icon::OffsetFace, "Offset Face", "", Tool(ToolKind::OffsetFace)),
     t(Icon::Fillet, "Fillet", "F", Tool(ToolKind::Fillet)),
-    t(Icon::Fillet, "Chamfer", "", Tool(ToolKind::Chamfer)),
+    t(Icon::Chamfer, "Chamfer", "", Tool(ToolKind::Chamfer)),
     t(Icon::Extrude, "Extrude", "E", Tool(ToolKind::Extrude)),
     t(Icon::Shell, "Shell", "H", Tool(ToolKind::Shell)),
     t(Icon::Loft, "Loft", "", Tool(ToolKind::Loft)),
     t(Icon::Fill, "Fill (Beta)", "", Tool(ToolKind::Fill)),
     t(Icon::ReplaceFace, "Replace Face", "", Tool(ToolKind::ReplaceFace)),
     // Two flat faces only; left_toolbar.rs drops them otherwise.
-    t(Icon::Axis, "Axis - 2 Planes", "", Command("axis_2planes")),
-    t(Icon::Plane, "Plane - Midplane", "", U(UiAction::Midplane)),
+    t(Icon::AxisPlanes, "Axis - 2 Planes", "", Command("axis_2planes")),
+    t(Icon::PlaneMid, "Plane - Midplane", "", U(UiAction::Midplane)),
     t(Icon::Visualize, "Visualize", "", U(UiAction::Visualization)),
     t(Icon::Pattern, "Pattern - Linear", "", Tool(ToolKind::Pattern)),
     t(Icon::PatternCircular, "Pattern - Circular", "", Tool(ToolKind::CircularPattern)),
@@ -700,7 +702,7 @@ pub const DELETE: ToolDef = t(Icon::Delete, "Delete", "", Command("delete"));
 
 // Flyout contents as observed (screens 50–56).
 const INSERT: &[ToolDef] = &[
-    t(Icon::Variable, "Variable", "⇧⌘V", U(UiAction::Variables)),
+    t(Icon::Variable, "Create Variable", "⇧⌘V", U(UiAction::Variables)),
     t(Icon::DImage, "Image", "", U(UiAction::InsertImage)),
     t(Icon::FolderFilled, "File", "⇧⌘I", U(UiAction::InsertFile)),
     t(Icon::Merged, "Project", "⇧⌘P", U(UiAction::InsertProject)),
@@ -713,19 +715,19 @@ const CONSTRUCT: &[ToolDef] = &[
 
 const PLANES: &[ToolDef] = &[
     t(Icon::Plane, "Offset Plane", "", Tool(ToolKind::OffsetPlane)),
-    t(Icon::Plane, "Midplane", "", U(UiAction::Midplane)),
-    t(Icon::Plane, "Plane Through 3 Points", "", Tool(ToolKind::Plane3)),
-    t(Icon::Plane, "Plane on Curve at Point", "", Tool(ToolKind::PlaneCurve)),
-    t(Icon::Plane, "Plane Perpendicular to Edge at Point", "", Tool(ToolKind::PlanePerpEdge)),
-    t(Icon::Plane, "Plane Through Edge at Angle", "", Tool(ToolKind::PlaneEdge)),
-    t(Icon::Plane, "Plane Parallel to Face at Point", "", Tool(ToolKind::PlaneParFace)),
+    t(Icon::PlaneMid, "Midplane", "", U(UiAction::Midplane)),
+    t(Icon::Plane3, "Plane Through 3 Points", "", Tool(ToolKind::Plane3)),
+    t(Icon::PlaneCurve, "Plane on Curve at Point", "", Tool(ToolKind::PlaneCurve)),
+    t(Icon::PlanePerp, "Plane Perpendicular to Edge at Point", "", Tool(ToolKind::PlanePerpEdge)),
+    t(Icon::PlaneEdge, "Plane Through Edge at Angle", "", Tool(ToolKind::PlaneEdge)),
+    t(Icon::PlanePar, "Plane Parallel to Face at Point", "", Tool(ToolKind::PlaneParFace)),
 ];
 
 const AXES_SET: &[ToolDef] = &[
-    t(Icon::Axis, "Axis Through 2 Points", "", Tool(ToolKind::Axis2)),
-    t(Icon::Axis, "Axis Through 2 Planes", "", Command("axis_2planes")),
-    t(Icon::Axis, "Axis of Cylinder/Cone", "", Command("axis_cylinder")),
-    t(Icon::Axis, "Axis Along Edge", "", Command("axis_along_edge")),
+    t(Icon::Axis2, "Axis Through 2 Points", "", Tool(ToolKind::Axis2)),
+    t(Icon::AxisPlanes, "Axis Through 2 Planes", "", Command("axis_2planes")),
+    t(Icon::AxisCyl, "Axis of Cylinder/Cone", "", Command("axis_cylinder")),
+    t(Icon::AxisEdge, "Axis Along Edge", "", Command("axis_along_edge")),
     t(Icon::Axis, "Axis Perpendicular to Face at Point", "", Command("axis_perp_face")),
 ];
 
@@ -733,7 +735,7 @@ const TRANSFORM: &[ToolDef] = &[
     t(Icon::MoveRotate, "Move/Rotate", "M", Tool(ToolKind::Move)),
     t(Icon::Scale, "Scale", "S", Tool(ToolKind::Scale)),
     t(Icon::Translate, "Translate", "N", Tool(ToolKind::Translate)),
-    t(Icon::Pattern, "Pattern", "", Tool(ToolKind::Pattern)),
+    ToolDef { flyout: true, ..t(Icon::Pattern, "Pattern", "", Flyout(Category::Pattern)) },
     t(Icon::RotateAxis, "Rotate Around Axis", "", Tool(ToolKind::RotateAxis)),
     t(Icon::Align, "Align", "", Tool(ToolKind::Align)),
     t(Icon::Mirror, "Mirror", "", Tool(ToolKind::Mirror)),
@@ -743,7 +745,7 @@ const TRANSFORM: &[ToolDef] = &[
 const TOOLS: &[ToolDef] = &[
     t(Icon::OffsetFace, "Offset Face", "", Tool(ToolKind::OffsetFace)),
     t(Icon::Fillet, "Fillet", "F", Tool(ToolKind::Fillet)),
-    t(Icon::Fillet, "Chamfer", "", Tool(ToolKind::Chamfer)),
+    t(Icon::Chamfer, "Chamfer", "", Tool(ToolKind::Chamfer)),
     t(Icon::Extrude, "Extrude", "E", Tool(ToolKind::Extrude)),
     t(Icon::Shell, "Shell", "H", Tool(ToolKind::Shell)),
     t(Icon::Loft, "Loft", "", Tool(ToolKind::Loft)),
@@ -759,6 +761,12 @@ const TOOLS: &[ToolDef] = &[
     t(Icon::WrapEmboss, "Wrap & Emboss", "", Tool(ToolKind::WrapEmboss)),
     t(Icon::Thread, "Thread", "", Tool(ToolKind::Thread)),
     ToolDef { flyout: true, ..t(Icon::Body, "Primitives", "", Flyout(Category::Primitives)) },
+];
+
+/// Transform ▸ Pattern's cascade.
+const PATTERNS: &[ToolDef] = &[
+    t(Icon::Pattern, "Pattern - Linear", "", Tool(ToolKind::Pattern)),
+    t(Icon::PatternCircular, "Pattern - Circular", "", Tool(ToolKind::CircularPattern)),
 ];
 
 /// Tools ▸ Primitives' cascade.
@@ -781,6 +789,7 @@ pub fn flyout(cat: Category) -> &'static [ToolDef] {
         Category::Transform => TRANSFORM,
         Category::Tools => TOOLS,
         Category::Primitives => PRIMITIVES,
+        Category::Pattern => PATTERNS,
         Category::Overflow => &[],
     }
 }
@@ -788,7 +797,7 @@ pub fn flyout(cat: Category) -> &'static [ToolDef] {
 /// The toolbar entry with this label (tools, flyout items, the column's buttons), for custom keys of things that
 /// aren't registry commands.
 pub fn def_for_label(label: &str) -> Option<ToolDef> {
-    let sets: [&[ToolDef]; 23] = [
+    let sets: [&[ToolDef]; 24] = [
         SKETCHING,
         SKETCH_TAIL,
         REGION,
@@ -807,6 +816,7 @@ pub fn def_for_label(label: &str) -> Option<ToolDef> {
         TRANSFORM,
         TOOLS,
         PRIMITIVES,
+        PATTERNS,
         IDLE,
         TOP,
         DRAWINGS,
@@ -861,13 +871,13 @@ pub fn chip_with(ui: &Ui, anchor: Pos2, def: &ToolDef, sub_text: Option<&str>, l
 }
 
 #[allow(clippy::too_many_arguments)]
-/// Tools the reference marks as new with a small blue dot after the label (26.202: Fill (Beta), the sketch's
-/// Fillet), and the buttons that hold one (Tools; More when one went behind it).
+/// Tools marked as new with a small blue dot after the label (now Primitives alone; Fill (Beta) and the
+/// sketch's Fillet lost theirs), and the buttons that hold one (Tools; More when one went behind it).
 pub fn is_new(def: &ToolDef) -> bool {
     match def.action {
-        Action::Tool(ToolKind::Fill | ToolKind::SketchFillet) => true,
+        Action::Flyout(Category::Primitives) => true,
         Action::Flyout(Category::Overflow) => OVERFLOW_NEW.with(std::cell::Cell::get),
-        Action::Flyout(cat) => flyout(cat).iter().any(|d| matches!(d.action, Action::Tool(ToolKind::Fill | ToolKind::SketchFillet))),
+        Action::Flyout(cat) => flyout(cat).iter().any(|d| matches!(d.action, Action::Flyout(Category::Primitives))),
         _ => false,
     }
 }
@@ -1037,6 +1047,8 @@ pub fn group_full(
             let sub = subs.get(i).and_then(|s| s.as_deref()).or(def.sub);
             chip_full(ui, pos2(r.right() + 6.0, r.center().y), def, sub, false, disabled, hovered && !disabled, gear)
         });
+        // The gap between the button and its label takes clicks too (as observed: a click there picks the entry).
+        let chip_rect = chip_rect.map(|cr| cr.with_min_x(r.right()));
         if let Some(cr) = chip_rect {
             ui.ctx().data_mut(|d| d.insert_temp(chip_key, cr));
         }

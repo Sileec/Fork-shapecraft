@@ -188,7 +188,7 @@ impl Workspace {
         self.offsetting_region()
             // Scale on a region outside its sketch, waiting and once pulled.
             || self.session.active_sketch.is_none()
-                && matches!(&self.tool, Tool::Scale(t) if t.items.is_empty() && t.edge.is_none())
+                && matches!(&self.tool, Tool::Scale(t) if t.items.is_empty() && t.edge.is_none() && t.face.is_none())
                 && self.session.selection.iter().any(|p| matches!(p, Pick::Region { .. } | Pick::SketchEntity { .. }))
             || self.session.active_sketch.is_none()
                 && (matches!(self.tool, Tool::Await { kind: ToolKind::OffsetEdge | ToolKind::Trim, .. } | Tool::BodyEdgeOffset(_))

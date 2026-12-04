@@ -1646,6 +1646,10 @@ msgstr "Erstellen"
 msgid "Create Drawing"
 msgstr "Zeichnung erstellen"
 
+#: crates/ui-egui/src/workspace/toolbar.rs
+msgid "Create Variable"
+msgstr "Variable erstellen"
+
 #: crates/ui-egui/src/workspace/viewport/paint.rs
 msgid "Create {}…"
 msgstr "{} anlegen…"
@@ -6572,6 +6576,7 @@ msgid "Show Menu Button Labels:"
 msgstr "Tastenbeschriftungen zeigen:"
 
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Show Pinned Measurements"
 msgstr "Angeheftete Messungen zeigen"
 
@@ -7969,7 +7974,6 @@ msgstr "Hilfsmaterialien"
 msgid "Value"
 msgstr "Wert"
 
-#: crates/ui-egui/src/workspace/toolbar.rs
 msgid "Variable"
 msgstr "Variabel"
 

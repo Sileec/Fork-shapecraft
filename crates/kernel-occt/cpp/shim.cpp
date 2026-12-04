@@ -2209,6 +2209,35 @@ int sk_map_edge(const SkShape* s, uint32_t edge, const double* m, SkShape** out)
   });
 }
 
+// Moves, turns or scales a flat face whose edges are all straight: its corners go by `m` (as sk_map_edge) and the
+// faces beside it follow (flat where they stay flat, ruled where four corners no longer lie in a plane), so a box's
+// top scaled down makes a frustum. A round face (one closed edge) goes through sk_map_edge on its rim instead.
+int sk_map_face(const SkShape* s, uint32_t face, const double* m, SkShape** out) {
+  return guard([&] {
+    gp_Mat lin(m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]);
+    const gp_XYZ off(m[3], m[7], m[11]);
+    if (!(lin.Determinant() > 1e-12)) return fail("that would fold the face flat or inside out");
+    TopoDS_Shape sub;
+    if (!sub_shape(s->shape, 1, face, sub) || sub.ShapeType() != TopAbs_FACE) return fail("no such face");
+    const TopoDS_Face f = TopoDS::Face(sub);
+    if (BRepAdaptor_Surface(f, Standard_False).GetType() != GeomAbs_Plane) return fail("only a flat face scales on its own");
+    std::vector<std::pair<gp_Pnt, gp_Pnt>> moves;
+    TopTools_IndexedMapOfShape verts;
+    TopExp::MapShapes(f, TopAbs_VERTEX, verts);
+    for (int i = 1; i <= verts.Extent(); ++i) {
+      gp_XYZ p = BRep_Tool::Pnt(TopoDS::Vertex(verts(i))).XYZ();
+      gp_XYZ q = p;
+      q.Multiply(lin);
+      moves.emplace_back(gp_Pnt(p), gp_Pnt(q + off));
+    }
+    if (moves.empty()) return fail("only a flat face scales on its own");
+    const char* err = nullptr;
+    TopoDS_Shape r = move_vertices(s->shape, moves, err);
+    if (r.IsNull()) return fail(err ? err : "the faces beside it can't follow");
+    return put(out, r);
+  });
+}
+
 // Moves the given faces along their normals by `distance` (curved faces too); the neighbours stretch to follow.
 namespace {
 

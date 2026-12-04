@@ -1646,6 +1646,10 @@ msgstr "Vytvoriť"
 msgid "Create Drawing"
 msgstr "Vytvoriť výkres"
 
+#: crates/ui-egui/src/workspace/toolbar.rs
+msgid "Create Variable"
+msgstr "Vytvoriť premennú"
+
 #: crates/ui-egui/src/workspace/viewport/paint.rs
 msgid "Create {}…"
 msgstr "Vytvoriť {}…"
@@ -6572,6 +6576,7 @@ msgid "Show Menu Button Labels:"
 msgstr "Zobrazovať popisy tlačidiel menu:"
 
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Show Pinned Measurements"
 msgstr "Zobraziť pripnuté merania"
 
@@ -7969,7 +7974,6 @@ msgstr "Pomocné"
 msgid "Value"
 msgstr "Hodnota"
 
-#: crates/ui-egui/src/workspace/toolbar.rs
 msgid "Variable"
 msgstr "Premenlivé"
 

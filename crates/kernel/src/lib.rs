@@ -555,6 +555,13 @@ pub trait Kernel: Send + Sync {
         self.map_edge(shape, edge, glam::DMat3::from_diagonal(factors), center - center * factors)
     }
 
+    /// Moves, turns or scales one flat face whose edges are all straight by x' = linear·x + offset; the faces beside it
+    /// follow (a box's top scaled down makes a frustum). A round face goes through [`Kernel::map_edge`] on its rim.
+    fn map_face(&self, shape: &Shape, face: u32, linear: glam::DMat3, offset: DVec3) -> Result<Shape> {
+        let _ = (shape, face, linear, offset);
+        Err(KernelError::InvalidInput("this kernel can't move a face on its own".into()))
+    }
+
     /// Moves faces along their normals (planar or curved); neighbouring faces stretch to follow.
     fn offset_faces(&self, shape: &Shape, faces: &[u32], distance: f64) -> Result<Shape>;
 

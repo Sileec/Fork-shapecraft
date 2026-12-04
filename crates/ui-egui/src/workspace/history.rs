@@ -470,7 +470,7 @@ fn extrude_result(step: &HistoryStep) -> &'static str {
 }
 
 pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
-    super::panels::panel(ui, r, ws.glass());
+    let _ = super::panels::panel(ui, r, ws.glass());
     let p = ui.painter().clone();
     // The footer (as the Items one): a rule 42 above the foot and a New Group button. It groups
     // the steps ⌘/⇧-clicked; with none, it says how (ours keeps no empty groups).

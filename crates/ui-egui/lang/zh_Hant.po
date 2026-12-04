@@ -1646,6 +1646,10 @@ msgstr "建立"
 msgid "Create Drawing"
 msgstr "建立工程圖"
 
+#: crates/ui-egui/src/workspace/toolbar.rs
+msgid "Create Variable"
+msgstr "建立變數"
+
 #: crates/ui-egui/src/workspace/viewport/paint.rs
 msgid "Create {}…"
 msgstr "建立 {}…"
@@ -6572,6 +6576,7 @@ msgid "Show Menu Button Labels:"
 msgstr "顯示按鈕標籤："
 
 #: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/workspace/panels/right_popover.rs
 msgid "Show Pinned Measurements"
 msgstr "顯示固定的測量"
 
@@ -7969,7 +7974,6 @@ msgstr "實用"
 msgid "Value"
 msgstr "值"
 
-#: crates/ui-egui/src/workspace/toolbar.rs
 msgid "Variable"
 msgstr "可變"
 

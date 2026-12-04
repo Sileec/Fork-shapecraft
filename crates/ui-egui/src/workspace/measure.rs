@@ -323,7 +323,7 @@ pub fn card(ws: &mut Workspace, ui: &mut Ui) {
     let view = ws.view_rect;
     let h = (view.height() - 120.0).clamp(240.0, 540.0);
     let r = Rect::from_min_max(pos2(view.right() - 8.0 - 300.0, view.bottom() - 8.0 - h), pos2(view.right() - 8.0, view.bottom() - 8.0));
-    super::panels::panel(ui, r, ws.glass());
+    let _ = super::panels::panel(ui, r, ws.glass());
     let p = ui.painter().clone();
     // Close (x) at the top left.
     let close = pos2(r.left() + 14.0, r.top() + 13.0);

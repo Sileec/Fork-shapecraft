@@ -347,7 +347,7 @@ pub(super) fn sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     if let Some(t) = ws.tutorial.as_deref_mut() {
         t.spots.remove("color");
     }
-    super::panels::panel(ui, r, ws.glass());
+    let _ = super::panels::panel(ui, r, ws.glass());
     super::decals::drag_frame(ws, ui);
     ws.paint_decal_handle(ui);
     if ws.vis_tab == 2 && ws.decal_sel.is_none() && !ws.env_settings && ws.session.selection.is_empty() {

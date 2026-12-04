@@ -453,6 +453,7 @@ mod tests {
             Category::Transform,
             Category::Tools,
             Category::Primitives,
+            Category::Pattern,
         ] {
             for d in toolbar::flyout(c).iter().filter(|d| matches!(d.action, Action::Command(_))) {
                 for pick in 0..5 {

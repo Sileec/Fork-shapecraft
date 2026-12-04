@@ -2,6 +2,21 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
+## 0.13.25-alpha
+**Scale a single face into a taper, and icons, menus and highlights closer to how they should look.**
+### New
+- **Scale a face (#121).** Pick one flat face and Scale it: the face grows or shrinks in place and the walls beside
+  it follow, so a cylinder's top becomes a funnel or cone and a box's top a frustum. Uniform or along one axis, with
+  its own History step.
+- **Transform ▸ Pattern** opens Pattern - Linear and Pattern - Circular.
+### Changed
+- **Picked rows in Items** are blue while you're working in the list, and grey when you picked in the view.
+- **Icons**: the sketch's Project, Fillet, Scale, Pattern - Circular and Rotate Around Axis have their own outline
+  icons; every plane and axis in Construct has its own; Chamfer has its own; Fillet, both Patterns and Translate are
+  redrawn.
+- **Insert ▸ Create Variable** (was Variable). The "new" dot sits on Primitives.
+- **A click between a tool's icon and its label** picks it (it used to close the menu).
+
 ## 0.13.24-alpha
 **Primitives with an arrow for every size, a Result badge and face snapping; curvature combs; Fractional inches and
 grids that step in round inches or feet; and menus, popovers and panels closer to how they should look.**

@@ -246,7 +246,7 @@ fn pick<T: PartialEq + Clone>(
 /// The Properties sidebar: the sheet settings that drive the drawing (and the rest shown as they are).
 pub(super) fn properties(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
     // A sidebar like the others (it takes the pointer, so the sheet under it doesn't).
-    super::panels::panel(ui, r, None);
+    let _ = super::panels::panel(ui, r, None);
     let p = ui.painter().clone();
     p.text(pos2(r.center().x, r.top() + 18.0), Align2::CENTER_CENTER, crate::i18n::tr("Properties"), theme::body(12.0), Tokens::text_dim());
     let Some(id) = ws.drawings.as_ref().map(|d| d.id) else { return };

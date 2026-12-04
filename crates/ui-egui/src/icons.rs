@@ -72,6 +72,22 @@ pub enum Icon {
     /// The Fillet card's Corner: Rolling Ball (three rounds blending into one ball) and Setback (cut back corners).
     CornerRolling,
     CornerSetback,
+    /// Chamfer: a block with a flat bevel and an arrow into it (as observed).
+    Chamfer,
+    /// Construct ▸ Plane's own icons (as observed): a light plane with what makes it, between two outlines
+    /// (Midplane), on three points, crossed by a curve, pierced by an edge, through an edge, over a face.
+    PlaneMid,
+    Plane3,
+    PlaneCurve,
+    PlanePerp,
+    PlaneEdge,
+    PlanePar,
+    /// Construct ▸ Axis's own icons (as observed): a dashed line through two points, between two plates, through a
+    /// cylinder, along a wire cube's edge.
+    Axis2,
+    AxisPlanes,
+    AxisCyl,
+    AxisEdge,
     Shell,
     Scale,
     ScaleFree,
@@ -112,6 +128,14 @@ pub enum Icon {
     SketchMove,
     SketchMirror,
     SketchPattern,
+    /// The sketch column's own outline icons (as observed): Project (a wire cube with the face it casts), Fillet (a
+    /// square with one corner rounded), Scale (a square inside a frame), Pattern - Circular (squares on a curve) and
+    /// Rotate Around Axis (a shape and its turned copy with a curved arrow).
+    SketchProject,
+    SketchFillet,
+    SketchScale,
+    SketchPatternCircular,
+    SketchRotateAxis,
     /// The Drawings toolbar (as observed, 115).
     DViews,
     /// The Measure card and modes (as observed, L24): area (hatched square), volume (cylinder), length, distance,
@@ -350,35 +374,6 @@ fn cube(pen: &Pen, cx: f32, cy: f32, r: f32) {
     pen.closed(&top);
     pen.line(&[(cx - r * 0.87, cy - h), (cx - r * 0.87, cy + h), (cx, cy + r), (cx + r * 0.87, cy + h), (cx + r * 0.87, cy - h)]);
     pen.line(&[(cx, cy), (cx, cy + r)]);
-}
-
-/// Three tones for solid, lit icons (top, left, right faces), scaled by the icon color's brightness so
-/// dimmed icons dim too.
-fn tones(color: Color32) -> [Color32; 3] {
-    let k = color.r().max(color.g()).max(color.b()) as f32 / 255.0;
-    // Dark ink (a lit tool's white cell): scaling the light tones down left three near-blacks, one blob (#83). The
-    // facets stay apart there: a near-black top over mid-grey sides.
-    if k < 0.3 {
-        let g = |v: u8| Color32::from_rgb(v, v, v);
-        return [g(0x2c), g(0x80), g(0x6e)];
-    }
-    let t = |v: u8| {
-        let v = (v as f32 * k) as u8;
-        Color32::from_rgb(v, v, (v as f32 * 1.01).min(255.0) as u8)
-    };
-    [t(0xf4), t(0xc2), t(0x8c)]
-}
-
-/// A solid isometric box centred at (cx, cy) with half-width r and height h (in grid units).
-fn solid_box(pen: &Pen, cx: f32, cy: f32, r: f32, h: f32, tone: [Color32; 3]) {
-    let w = r * 0.87;
-    let q = r * 0.5;
-    let top = [(cx, cy - h / 2.0 - q), (cx + w, cy - h / 2.0), (cx, cy - h / 2.0 + q), (cx - w, cy - h / 2.0)];
-    let left = [(cx - w, cy - h / 2.0), (cx, cy - h / 2.0 + q), (cx, cy + h / 2.0 + q), (cx - w, cy + h / 2.0)];
-    let right = [(cx, cy - h / 2.0 + q), (cx + w, cy - h / 2.0), (cx + w, cy + h / 2.0), (cx, cy + h / 2.0 + q)];
-    pen.fill(&left, tone[1]);
-    pen.fill(&right, tone[2]);
-    pen.fill(&top, tone[0]);
 }
 
 /// A short white arrow from a to b (grid units), drawn over solid icons.
@@ -700,6 +695,109 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
                 thin.line(&[(12.0, y), (12.0, y + 1.8)]);
             }
         }
+        PlaneMid | Plane3 | PlaneCurve | PlanePerp | PlaneEdge | PlanePar => {
+            let (light, grey) = two_tone(color);
+            let dark = theme::c(0x2a2a2c);
+            let diamond = |cx: f32, cy: f32, rx: f32, ry: f32| [(cx, cy - ry), (cx + rx, cy), (cx, cy + ry), (cx - rx, cy)];
+            let t = pen.thin();
+            match icon {
+                PlaneMid => {
+                    t.with(grey).closed(&diamond(12.0, 7.0, 7.0, 3.6));
+                    pen.fill(&diamond(12.0, 12.0, 8.0, 4.2), light);
+                    t.with(grey).line(&[(4.5, 15.5), (12.0, 19.3), (19.5, 15.5)]);
+                }
+                Plane3 => {
+                    pen.fill(&diamond(12.0, 12.5, 7.5, 4.0), light);
+                    for (x, y) in [(4.0, 12.5), (20.0, 12.5), (12.0, 8.0)] {
+                        painter.circle_filled(pen.at(x, y), 1.7 * pen.s, light);
+                        painter.circle_stroke(pen.at(x, y), 1.7 * pen.s, Stroke::new(0.8 * pen.s, dark));
+                    }
+                }
+                PlaneCurve => {
+                    pen.fill(&diamond(12.0, 14.0, 8.5, 4.5), light);
+                    let l = pen.with(light);
+                    let pts: Vec<(f32, f32)> = (0..=16)
+                        .map(|i| {
+                            let u = i as f32 / 16.0;
+                            (4.0 + 15.0 * u, 20.5 - 15.0 * u.powf(0.6) + 3.0 * (u * std::f32::consts::PI).sin() * (1.0 - u))
+                        })
+                        .collect();
+                    l.line(&pts[..6]);
+                    l.line(&pts[9..]);
+                    painter.circle_stroke(pen.at(12.0, 13.5), 1.6 * pen.s, Stroke::new(1.0 * pen.s, dark));
+                    l.line(&[pts[6], pts[9]]);
+                }
+                PlanePerp => {
+                    pen.fill(&diamond(12.0, 14.5, 8.5, 4.5), light);
+                    pen.with(light).line(&[(12.0, 4.0), (12.0, 14.0)]);
+                    painter.circle_filled(pen.at(12.0, 14.5), 1.5 * pen.s, dark);
+                    pen.with(dark).thin().line(&[(12.0, 9.8), (12.0, 13.5)]);
+                }
+                PlaneEdge => {
+                    pen.fill(&diamond(12.0, 12.0, 8.5, 4.5), light);
+                    let l = pen.with(light);
+                    l.line(&[(3.5, 18.0), (6.5, 16.2)]);
+                    l.line(&[(17.5, 7.8), (20.5, 6.0)]);
+                    t.with(dark).line(&[(8.5, 15.0), (15.5, 9.0)]);
+                }
+                _ => {
+                    t.with(grey).closed(&diamond(12.0, 15.0, 8.0, 4.2));
+                    pen.fill(&diamond(12.0, 10.0, 8.0, 4.2), light);
+                    painter.circle_stroke(pen.at(12.0, 9.6), 1.6 * pen.s, Stroke::new(1.1 * pen.s, dark));
+                }
+            }
+        }
+        SketchProject => {
+            let (light, grey) = two_tone(color);
+            let t = pen.thin();
+            let g = t.with(grey);
+            let c = (9.0f32, 12.0f32);
+            let h = hexagon(c.0, c.1, 6.5);
+            g.closed(&h);
+            for k in [1usize, 3, 5] {
+                g.line(&[c, h[k]]);
+            }
+            let l = t.with(light);
+            l.closed(&[(15.0, 13.0), (20.0, 10.0), (20.0, 16.5), (15.0, 19.5)]);
+        }
+        SketchFillet => {
+            let (light, grey) = two_tone(color);
+            let t = pen.thin();
+            let g = t.with(grey);
+            g.line(&[(12.0, 5.0), (5.0, 5.0), (5.0, 19.0), (19.0, 19.0), (19.0, 12.0)]);
+            t.with(light).arc(12.0, 12.0, 7.0, -90.0, 0.0);
+            for (x, y) in [(12.0, 5.0), (19.0, 12.0)] {
+                painter.circle_filled(pen.at(x, y), 1.6 * pen.s, light);
+            }
+        }
+        SketchScale => {
+            let (light, grey) = two_tone(color);
+            let r = |x0: f32, y0: f32, x1: f32, y1: f32| Rect::from_min_max(pen.at(x0, y0), pen.at(x1, y1));
+            let w = (pen.s * 1.25).max(0.9);
+            painter.rect_stroke(r(3.0, 6.0, 21.0, 18.0), 3.0 * pen.s, Stroke::new(w, grey), egui::StrokeKind::Middle);
+            painter.rect_stroke(r(8.0, 8.0, 16.0, 16.0), 1.5 * pen.s, Stroke::new(w, light), egui::StrokeKind::Middle);
+            painter.circle_filled(pen.at(12.0, 12.0), 1.0 * pen.s, light);
+        }
+        SketchPatternCircular => {
+            let (light, grey) = two_tone(color);
+            let dark = theme::c(0x2a2a2c);
+            painter.add(Shape::rect_filled(Rect::from_min_max(pen.at(3.5, 3.5), pen.at(9.5, 9.5)), 1.4 * pen.s, light));
+            painter.circle_filled(pen.at(6.5, 6.5), 1.3 * pen.s, dark);
+            pen.fill(&[(14.0, 8.0), (18.0, 12.0), (14.0, 16.0), (10.0, 12.0)], grey);
+            painter.circle_filled(pen.at(14.0, 12.0), 1.3 * pen.s, dark);
+            painter.add(Shape::rect_filled(Rect::from_min_max(pen.at(14.5, 14.5), pen.at(20.5, 20.5)), 1.4 * pen.s, grey));
+            painter.circle_filled(pen.at(17.5, 17.5), 1.3 * pen.s, dark);
+        }
+        SketchRotateAxis => {
+            let (light, grey) = two_tone(color);
+            let t = pen.thin();
+            t.with(grey).closed(&[(4.0, 5.0), (9.5, 7.0), (9.5, 14.0), (4.0, 12.0)]);
+            let l = t.with(light);
+            l.closed(&[(7.0, 7.5), (12.5, 5.5), (12.5, 12.5), (7.0, 14.5)]);
+            l.arc(13.5, 14.0, 5.5, -70.0, 150.0);
+            let tip = (13.5 + 5.5 * 150f32.to_radians().cos(), 14.0 + 5.5 * 150f32.to_radians().sin());
+            l.line(&[(tip.0 + 2.6, tip.1 - 0.6), tip, (tip.0 + 1.2, tip.1 + 2.4)]);
+        }
         // Sketch Pattern: four rounded squares with a point in each.
         SketchPattern => {
             let (_, grey) = two_tone(color);
@@ -740,12 +838,15 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             blue.arc(12.0, 14.0, 4.5, 180.0, 360.0);
             blue.line(&[(7.5, 14.0), (7.5, 16.0), (16.5, 16.0), (16.5, 14.0)]);
         }
+        // A white block with a point in it and two grey copies turned round beside and below it (as observed).
         PatternCircular => {
-            let t = tones(color);
-            for k in 0..4 {
-                let a = (k as f32 * 90.0 - 45.0).to_radians();
-                solid_box(&pen, 12.0 + 6.5 * a.cos(), 12.5 + 6.5 * a.sin(), 3.2, 3.0, t);
-            }
+            let (light, grey) = two_tone(color);
+            pen.fill(&hexagon(16.5, 10.5, 5.2), grey);
+            pen.fill(&hexagon(15.0, 18.0, 5.2), grey);
+            let h = hexagon(9.0, 9.5, 6.6);
+            pen.fill(&h, light);
+            Pen { p: painter, o, s: pen.s, stroke: Stroke::new(1.3 * pen.s, gap()) }.closed(&h);
+            pen.with(gap()).dot(9.0, 9.5, 1.3);
         }
         // An arch and a smaller one inside it (as observed).
         OffsetEdge => {
@@ -780,12 +881,18 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             pen.fill(&hexagon(15.0, 14.0, 7.0), light);
             arrow(&pen, (7.0, 9.5), (12.0, 13.0), light);
         }
-        // Two blocks, one behind the other (as observed).
+        // One block split in four: the first white with a point in it, the copies grey to its right and below
+        // (as observed).
         Pattern => {
             let (light, grey) = two_tone(color);
-            pen.fill(&hexagon(15.0, 9.5, 6.5), grey);
-            pen.fill(&hexagon(10.0, 14.5, 6.5), light);
-            pen.with(Tokens::button()).dot(10.0, 11.5, 1.2);
+            pen.fill(&hexagon(12.5, 12.5, 10.0), grey);
+            let cut = Pen { p: painter, o, s: pen.s, stroke: Stroke::new(1.4 * pen.s, gap()) };
+            cut.line(&[(15.6, 2.0), (15.6, 23.0)]);
+            cut.line(&[(2.0, 14.6), (12.0, 19.6), (23.0, 14.1)]);
+            let h = hexagon(10.0, 10.5, 6.3);
+            pen.fill(&h, light);
+            cut.closed(&h);
+            pen.with(gap()).dot(10.0, 10.5, 1.3);
         }
         // A line over a curved sheet it lands on (as observed).
         ProjectSketch => {
@@ -862,12 +969,20 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             pen.fill(&[(6.0, 6.0), (10.5, 6.0), (10.5, 18.0), (6.0, 18.0)], light);
             pen.fill(&[(13.5, 6.0), (18.0, 6.0), (18.0, 18.0), (13.5, 18.0)], light);
         }
-        // A grey block with a light rounded-off edge across its top (as observed).
+        // A grey block with a light rounded-off edge across it and an arrow out of the round (as observed).
         Fillet => {
             let (light, grey) = two_tone(color);
             pen.fill(&hexagon(12.0, 12.0, 10.8), grey);
             pen.fill(&[(7.0, 6.5), (12.8, 3.4), (19.6, 7.6), (13.6, 11.6)], light);
             pen.fill(&[(7.0, 6.5), (13.6, 11.6), (13.0, 15.0), (6.0, 10.0)], light);
+            arrow(&pen, (11.0, 10.5), (16.5, 7.0), grey);
+        }
+        // A grey block with a flat light bevel across its corner and an arrow into it (as observed).
+        Chamfer => {
+            let (light, grey) = two_tone(color);
+            pen.fill(&hexagon(12.0, 12.0, 10.8), grey);
+            pen.fill(&[(8.0, 6.0), (16.0, 2.6), (21.0, 6.0), (21.0, 13.5), (13.5, 17.5), (8.0, 13.0)], light);
+            arrow(&pen, (20.5, 5.0), (14.5, 10.0), grey);
         }
         // A block with its top edge rounded; a white radius from the round's centre (Radius) or across it (Chordal).
         FilletRadius | FilletChord => {
@@ -1051,6 +1166,53 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             w.line(&[(13.0, 11.6), (21.0, 8.2)]);
             w.dot(12.3, 12.0, 1.3);
         }
+        Axis2 | AxisPlanes | AxisCyl | AxisEdge => {
+            let (light, grey) = two_tone(color);
+            // The axis: white dashes from bottom left to top right.
+            let dashes = |from: f32, to: f32| {
+                let w = Pen { p: painter, o, s: pen.s, stroke: Stroke::new(1.5 * pen.s, light) };
+                let (a, b) = ((3.0f32, 17.0f32), (21.0f32, 7.0f32));
+                let n = 7;
+                for k in 0..n {
+                    let t0 = from + (to - from) * k as f32 / n as f32;
+                    let t1 = t0 + (to - from) / n as f32 * 0.55;
+                    w.line(&[(a.0 + (b.0 - a.0) * t0, a.1 + (b.1 - a.1) * t0), (a.0 + (b.0 - a.0) * t1, a.1 + (b.1 - a.1) * t1)]);
+                }
+            };
+            match icon {
+                Axis2 => {
+                    dashes(0.0, 1.0);
+                    for t in [0.3f32, 0.7] {
+                        pen.with(light).dot(3.0 + 18.0 * t, 17.0 - 10.0 * t, 1.6);
+                    }
+                }
+                AxisPlanes => {
+                    pen.fill(&[(5.0, 12.0), (14.0, 7.0), (19.0, 9.5), (10.0, 14.5)], grey);
+                    pen.fill(&[(5.0, 14.5), (14.0, 9.5), (19.0, 12.0), (10.0, 17.0)], light);
+                    dashes(0.0, 1.0);
+                }
+                AxisCyl => {
+                    let n = 20;
+                    let mut body: Vec<(f32, f32)> = (0..=n)
+                        .map(|i| {
+                            let a = (90.0 + 180.0 * i as f32 / n as f32).to_radians();
+                            (9.0 + 2.2 * a.cos(), 14.0 + 4.2 * a.sin())
+                        })
+                        .collect();
+                    body.extend((0..=n).map(|i| {
+                        let a = (270.0 + 180.0 * i as f32 / n as f32).to_radians();
+                        (15.5 + 2.2 * a.cos(), 10.5 + 4.2 * a.sin())
+                    }));
+                    pen.fill(&body, grey);
+                    dashes(0.0, 0.3);
+                    dashes(0.72, 1.0);
+                }
+                _ => {
+                    cube(&pen.thin().with(grey), 12.0, 12.5, 7.5);
+                    dashes(0.0, 1.0);
+                }
+            }
+        }
         // A white plate over a grey block (as observed).
         Plane => {
             let (light, grey) = two_tone(color);
@@ -1074,6 +1236,14 @@ fn paint_dark(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             body.extend(ell(17.5, 0.0, 180.0));
             pen.fill(&body, grey);
             pen.fill(&ell(8.0, 0.0, 360.0), light);
+            // The hole down its middle (as observed: a tube).
+            let hole: Vec<(f32, f32)> = (0..=n)
+                .map(|i| {
+                    let a = (360.0 * i as f32 / n as f32).to_radians();
+                    (9.5 + 2.6 * a.cos(), 8.0 + 1.1 * a.sin())
+                })
+                .collect();
+            pen.fill(&hole, grey);
             arrow(&pen, (13.5, 14.0), (21.5, 14.0), light);
         }
         // A grey block and a white arrow turning round a point (as observed).

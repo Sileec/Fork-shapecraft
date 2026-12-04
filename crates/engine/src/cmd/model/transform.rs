@@ -417,6 +417,35 @@ pub(super) fn scale(s: &mut Session, p: &Params) -> Result<Value> {
             * DAffine2::from_translation(-center);
         return sketch_xform(s, sel, &[m], p.bool_or("copy", false), false);
     }
+    // One flat face: it scales in place about its own middle and the faces beside it follow, so a cylinder's top
+    // grown makes a funnel and a box's top shrunk makes a frustum. Picked, or named with "body" + "face".
+    let face = if p.has("face") {
+        Some((p.id("body")?, p.f64("face")?.clamp(0.0, u32::MAX as f64) as u32))
+    } else if p.has("items") || p.has("edge") {
+        None
+    } else {
+        match s.selection.as_slice() {
+            [Pick::Face { body, face }] if !s.doc.body(*body).is_some_and(|b| b.is_mesh()) => Some((*body, *face)),
+            _ => None,
+        }
+    };
+    if let Some((body, face)) = face {
+        let b = s.doc.body(body).ok_or_else(|| EngineError::BadParams(format!("no body {}", body.0)))?;
+        let shape = b.shape.clone();
+        if s.kernel.face_plane(&shape, face)?.is_none() {
+            return Err(EngineError::NotAvailable("only a flat face scales on its own".into()));
+        }
+        let center = if p.has("center") { p.vec3("center")? } else { s.kernel.measure(&shape, SubShape::Face(face))?.1 };
+        let edges = s.kernel.face_edges(&shape, face)?;
+        let scaled = match edges.as_slice() {
+            // A round face: its rim scales and the cap goes with it.
+            [rim] => s.kernel.scale_edge(&shape, *rim, center, factors)?,
+            _ => s.kernel.map_face(&shape, face, glam::DMat3::from_diagonal(factors), center - center * factors)?,
+        };
+        set_body_shape(s, body, scaled)?;
+        s.selection.clear();
+        return Ok(json!({ "scaled": 1, "body": body.0, "copies": [] }));
+    }
     // One closed edge (a rim): it scales on its own; its flat face goes with it and the face beside it follows
     // Picked, or named with "body" + "edge".
     let edge = if p.has("edge") {

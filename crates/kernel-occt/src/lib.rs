@@ -594,6 +594,16 @@ impl Kernel for OcctKernel {
         shape_out("move edge", |out| unsafe { ffi::sk_map_edge(s, edge, m.as_ptr(), out) })
     }
 
+    fn map_face(&self, shape: &Shape, face: u32, linear: shapecraft_kernel::DMat3, offset: DVec3) -> Result<Shape> {
+        finite("move face", &linear.to_cols_array())?;
+        finite("move face", &offset.to_array())?;
+        let r = linear.transpose().to_cols_array();
+        let m = [r[0], r[1], r[2], offset.x, r[3], r[4], r[5], offset.y, r[6], r[7], r[8], offset.z];
+        let s = raw(shape)?;
+        // SAFETY: `m` holds the 12 values the shim reads.
+        shape_out("move face", |out| unsafe { ffi::sk_map_face(s, face, m.as_ptr(), out) })
+    }
+
     fn offset_faces(&self, shape: &Shape, faces: &[u32], distance: f64) -> Result<Shape> {
         finite("offset", &[distance])?;
         if faces.is_empty() || distance == 0.0 {

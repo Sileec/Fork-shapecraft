@@ -4,8 +4,12 @@ use egui::{Align2, Color32, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use serde_json::json;
 use shapecraft_doc::Pick;
 
-/// A picked row's fill (measured, the window focused) and how far the fills sit in from the panel's sides.
+/// A picked row's fill (measured, the window focused) and how far the fills sit in from the panel's sides. Bright
+/// blue while the list has the focus (a row was clicked); grey once the pick came from the view: a whole item
+/// #454548, a face, edge or region of it #373639 (measured).
 const PICKED_FILL: Color32 = Color32::from_rgb(0x38, 0x70, 0xff);
+const PICKED_FILL_AWAY: Color32 = Color32::from_rgb(0x45, 0x45, 0x48);
+const PART_FILL_AWAY: Color32 = Color32::from_rgb(0x37, 0x36, 0x39);
 const FILL_INSET: f32 = 8.0;
 
 use super::left_toolbar::tool_mode;
@@ -28,7 +32,7 @@ pub(in crate::workspace) fn icon_button(ui: &mut Ui, r: Rect, icon: Icon, id: &s
 }
 
 pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Rect) {
-    panel(ui, r, ws.glass());
+    let list_focused = panel(ui, r, ws.glass());
     let p = ui.painter().clone();
     let touch = crate::tablet::touch_ui();
     // Rows: 44 pt on a touch screen (iPad, measured), as tall as a finger needs.
@@ -333,9 +337,9 @@ pub(in crate::workspace) fn items_sidebar(ws: &mut Workspace, ui: &mut Ui, r: Re
         // A picked row fills bright blue, and a folder on the way to a picked row a dim blue: the whole containing
         // chain lights up, at any depth. Painted once the rows below are known, so neighbours join into one block.
         let fill = if whole || folder_full {
-            Some(PICKED_FILL)
+            Some(if list_focused { PICKED_FILL } else { PICKED_FILL_AWAY })
         } else if part {
-            Some(theme::c(0x292e3e))
+            Some(if list_focused { theme::c(0x292e3e) } else { PART_FILL_AWAY })
         } else if contains_picked {
             Some(theme::c(0x2b3b66))
         } else {

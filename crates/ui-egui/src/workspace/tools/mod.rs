@@ -872,6 +872,8 @@ pub struct ScaleTool {
     pub items: Vec<ItemId>,
     /// One picked rim (closed edge) scaled on its own, about its center.
     pub edge: Option<(ItemId, u32)>,
+    /// One picked flat face scaled in place (#121): the faces beside it follow (a funnel from a cylinder's top).
+    pub face: Option<(ItemId, u32)>,
     pub pivot: DVec3,
     /// The selection's half size per axis: pulling a hammer this far (in mm) doubles that axis.
     pub half: [f64; 3],

@@ -106,7 +106,8 @@ const GLASS: f32 = 0.35;
 
 /// A sidebar: frosted glass over the 3D view (`glass` is the blurred view and the rect it covers), and it takes
 /// the pointer so clicks and scrolls on it never reach the view underneath.
-pub(super) fn panel(ui: &Ui, r: Rect, glass: Option<(egui::TextureId, Rect)>) {
+/// Paints a sidebar's plate and rim; true when it has the focus (it was clicked in last).
+pub(super) fn panel(ui: &Ui, r: Rect, glass: Option<(egui::TextureId, Rect)>) -> bool {
     let _ = ui.interact(r, ui.scope_id().with(("panel", r.left() as i32)), Sense::click_and_drag());
     // A soft shadow around it: 13 levels darker at the edge, gone 22 px out over the light view (s23, L-idle);
     // the same shadow is a level or two over the dark one.
@@ -144,4 +145,5 @@ pub(super) fn panel(ui: &Ui, r: Rect, glass: Option<(egui::TextureId, Rect)>) {
     let focused = ui.ctx().data(|d| d.get_temp::<egui::Id>(key)) == Some(side);
     let rim = if focused { Stroke::new(1.0, Tokens::accent()) } else { Stroke::new(1.0, Tokens::panel_border()) };
     ui.painter().rect_stroke(r, radius(Tokens::PANEL_RADIUS), rim, StrokeKind::Inside);
+    focused
 }

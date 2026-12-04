@@ -417,6 +417,46 @@ fn scale_on_a_picked_rim_tapers_the_body() {
     assert!((bb.max.x - 6.0).abs() < 1e-2 && (bb.max.y - 4.0).abs() < 1e-2, "{bb:?}");
 }
 
+/// #121: Scale on a picked flat face scales it in place and the walls follow: a cylinder's top grown makes a funnel,
+/// a box's top shrunk makes a frustum. The body's other faces stay.
+#[test]
+fn scale_on_a_picked_face_tapers_the_body() {
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("circle", &json!({"center": [0, 0], "radius": 4})).unwrap();
+    s.execute("exit_sketching", &json!({})).unwrap();
+    s.execute("extrude", &json!({"sketch": 1, "region": 0, "distance": 10})).unwrap();
+    let b = s.doc.bodies[0].id;
+    let top = |s: &crate::Session| {
+        let shape = s.doc.bodies[0].shape.clone();
+        (0..s.kernel.face_count(&shape).unwrap())
+            .find(|f| s.kernel.measure(&shape, shapecraft_kernel::SubShape::Face(*f)).unwrap().1.z > 9.9)
+            .unwrap()
+    };
+    let f = top(&s);
+    s.execute("select", &json!({"picks": [{"kind": "face", "body": b.0, "face": f}]})).unwrap();
+    s.execute("scale", &json!({"factor": 2})).unwrap();
+    let frustum = std::f64::consts::PI * 10.0 / 3.0 * (16.0 + 32.0 + 64.0);
+    assert!((volume(&mut s) / frustum - 1.0).abs() < 1e-3, "{}", volume(&mut s));
+    assert_eq!(s.doc.history.last().unwrap().label, "Scale 01");
+    // Undone, the step's own words do it again (as History replays it).
+    s.execute("undo", &json!({})).unwrap();
+    s.execute("scale", &json!({"body": b.0, "face": f, "factor": 2})).unwrap();
+    assert!((volume(&mut s) / frustum - 1.0).abs() < 1e-3);
+
+    // A box 10 × 10 × 10: its top shrunk to half is a frustum of squares 10 and 5.
+    let mut s = session();
+    s.execute("primitive", &json!({"kind": "box", "at": [5, 5, 0], "length": 10, "width": 10, "height": 10})).unwrap();
+    let b = s.doc.bodies[0].id;
+    let f = top(&s);
+    s.execute("select", &json!({"picks": [{"kind": "face", "body": b.0, "face": f}]})).unwrap();
+    s.execute("scale", &json!({"factors": [0.5, 0.5, 1]})).unwrap();
+    let want = 10.0 / 3.0 * (100.0 + 50.0 + 25.0);
+    assert!((volume(&mut s) / want - 1.0).abs() < 1e-3, "{}", volume(&mut s));
+    let bb = s.kernel.bounds(&s.doc.bodies[0].shape).unwrap();
+    assert!((bb.max.z - 10.0).abs() < 1e-6 && (bb.max.x - 10.0).abs() < 1e-6, "{bb:?}");
+}
+
 /// A picked construction plane scales (its shown size), turns about a construction axis, gives an axis through its middle
 /// and is what bodies mirror across, following it when it moves.
 #[test]

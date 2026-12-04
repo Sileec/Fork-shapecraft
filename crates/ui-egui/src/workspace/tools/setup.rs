@@ -790,6 +790,32 @@ pub(super) fn selected_planes_bounds(s: &Session) -> Option<(Vec<ItemId>, DVec3,
 
 /// One picked edge a tool can work on by itself: a rim (closed) or a straight edge; with its middle and half size
 /// per axis.
+/// One picked flat face of a solid (not a mesh): it, its middle and its half size per axis (from its triangles).
+fn picked_flat_face(s: &Session) -> Option<((ItemId, u32), DVec3, [f64; 3])> {
+    let [Pick::Face { body, face }] = s.selection.as_slice() else { return None };
+    let b = s.doc.body(*body)?;
+    if b.is_mesh() || !matches!(s.kernel.face_plane(&b.shape, *face), Ok(Some(_))) {
+        return None;
+    }
+    let m = &b.mesh;
+    let pts: Vec<DVec3> = m
+        .triangle_faces
+        .iter()
+        .enumerate()
+        .filter(|(_, f)| **f == *face)
+        .flat_map(|(t, _)| m.indices.get(t * 3..t * 3 + 3).unwrap_or(&[]).iter())
+        .filter_map(|i| m.positions.get(*i as usize))
+        .map(|q| v3(*q))
+        .collect();
+    let min = pts.iter().fold(DVec3::splat(f64::INFINITY), |a, q| a.min(*q));
+    let max = pts.iter().fold(DVec3::splat(f64::NEG_INFINITY), |a, q| a.max(*q));
+    if pts.is_empty() || !min.is_finite() || !max.is_finite() {
+        return None;
+    }
+    let center = s.kernel.measure(&b.shape, shapecraft_kernel::SubShape::Face(*face)).ok().map(|m| m.1).unwrap_or((min + max) / 2.0);
+    Some(((*body, *face), center, ((max - min) / 2.0).max(DVec3::splat(1e-3)).to_array()))
+}
+
 fn picked_edge(s: &Session) -> Option<((ItemId, u32), DVec3, [f64; 3])> {
     picked_rim(s).or_else(|| {
         let [Pick::Edge { body, edge }] = s.selection.as_slice() else { return None };
@@ -1021,10 +1047,27 @@ pub(crate) fn first_scale_handle(uniform: bool) -> Handle {
 impl ScaleTool {
     /// Picked bodies, or (with none) picked sketch curves: the gizmo sits in the middle of what it scales.
     pub fn from_selection(s: &Session, uniform: bool) -> Option<Self> {
+        if let Some((face, pivot, half)) = picked_flat_face(s) {
+            return Some(Self {
+                items: Vec::new(),
+                edge: None,
+                face: Some(face),
+                pivot,
+                half,
+                uniform,
+                handle: first_scale_handle(uniform),
+                factor: 1.0,
+                dragging: None,
+                relocating: false,
+                snapped: false,
+                copy: false,
+            });
+        }
         if let Some((edge, pivot, half)) = picked_edge(s) {
             return Some(Self {
                 items: Vec::new(),
                 edge: Some(edge),
+                face: None,
                 pivot,
                 half,
                 uniform,
@@ -1046,6 +1089,7 @@ impl ScaleTool {
         Some(Self {
             items,
             edge: None,
+            face: None,
             pivot,
             half,
             uniform,
@@ -1089,6 +1133,10 @@ impl ScaleTool {
         if let Some((body, edge)) = self.edge {
             v["body"] = json!(body.0);
             v["edge"] = json!(edge);
+        }
+        if let Some((body, face)) = self.face {
+            v["body"] = json!(body.0);
+            v["face"] = json!(face);
         }
         with_items(&mut v, &self.items);
         ("scale", v)
