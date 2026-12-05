@@ -455,3 +455,27 @@ fn history_groups_hold_steps_through_rebuilds() {
     assert_eq!(s.doc.bodies.len(), 1);
     assert!(s.execute("group_steps", &json!({"steps": []})).is_err());
 }
+
+#[test]
+fn a_step_shows_what_it_added_and_what_it_took() {
+    // #118: a block extruded onto a body is what that step added; a shell is what it took away.
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("rectangle", &json!({"corner": [0, 0], "opposite": [20, 20]})).unwrap();
+    s.execute("extrude", &json!({"sketch": s.active_sketch.unwrap().0, "region": 0, "distance": 10, "result": "new"})).unwrap();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("rectangle", &json!({"corner": [5, 5], "opposite": [9, 8]})).unwrap();
+    s.execute("extrude", &json!({"sketch": s.active_sketch.unwrap().0, "region": 0, "distance": 15, "result": "union"})).unwrap();
+    s.rebuild_bodies().unwrap();
+    let step = s.all_steps().len() - 1;
+    let bounds = |ms: &[std::sync::Arc<shapecraft_kernel::Mesh>]| {
+        ms.iter().flat_map(|m| m.positions.iter()).fold(([f32::MAX; 3], [f32::MIN; 3]), |(lo, hi), p| {
+            ([lo[0].min(p[0]), lo[1].min(p[1]), lo[2].min(p[2])], [hi[0].max(p[0]), hi[1].max(p[1]), hi[2].max(p[2])])
+        })
+    };
+    let added = s.step_added(step).expect("kept");
+    let (lo, hi) = bounds(&added);
+    assert!(lo.iter().zip([5.0, 5.0, 10.0]).all(|(a, b)| (a - b).abs() < 1e-3), "only the part above the box: {lo:?}");
+    assert!(hi.iter().zip([9.0, 8.0, 15.0]).all(|(a, b)| (a - b).abs() < 1e-3), "{hi:?}");
+    assert!(s.step_removed(step).unwrap().is_empty(), "the block took nothing");
+}

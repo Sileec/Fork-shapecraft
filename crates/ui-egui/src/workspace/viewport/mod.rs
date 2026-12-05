@@ -261,10 +261,12 @@ impl Workspace {
             },
             show_axes: self.view_opts.axes,
             show_edges: self.view_opts.edges,
-            show_hidden_edges: self.view_opts.hidden_edges,
+            // A History step under the pointer: the model goes see-through, its hidden edges showing, so what the
+            // step made shows wherever it is (#118).
+            show_hidden_edges: self.view_opts.hidden_edges || self.step_hovered(),
             show_decals: self.view_opts.decals,
             grid,
-            display: self.display,
+            display: if self.step_hovered() { shapecraft_render::DisplayMode::XRay } else { self.display },
             section: self.section.map(|s| (s.origin(), s.normal)),
             presentation: self.visualized_look(),
             backdrop: Rgba::hex(super::visual::backdrop(&self.session.doc.visual)),

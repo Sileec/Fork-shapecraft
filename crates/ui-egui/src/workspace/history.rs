@@ -100,7 +100,10 @@ pub(crate) fn step_look(s: &shapecraft_engine::Session, step: usize) -> Option<S
     let removed = s.step_removed(step)?;
     let gone: Vec<[glam::DVec3; 3]> = removed.iter().flat_map(|m| triangles(m).map(|(_, t)| t)).collect();
     if gone.is_empty() {
-        return None;
+        // Nothing taken: what it added to a body already there (a block joined on) is what goes green, not the
+        // whole body (#118).
+        let made: Vec<[glam::DVec3; 3]> = s.step_added(step)?.iter().flat_map(|m| triangles(m).map(|(_, t)| t)).collect();
+        return (!made.is_empty()).then_some(StepLook { made, gone });
     }
     let (lo, hi) =
         gone.iter().flatten().fold((glam::DVec3::splat(f64::MAX), glam::DVec3::splat(f64::MIN)), |(l, h), p| (l.min(*p), h.max(*p)));

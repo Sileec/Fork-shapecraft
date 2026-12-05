@@ -1016,6 +1016,16 @@ impl Session {
     /// chamfer's sliver, a cut's hole). Moves and copies take nothing away; `None` when the models after each step
     /// aren't kept for this history as it is, or a body is too big to work out quickly.
     pub fn step_removed(&self, index: usize) -> Option<Vec<std::sync::Arc<shapecraft_kernel::Mesh>>> {
+        self.step_change(index, false)
+    }
+
+    /// What the step at `index` added to the bodies that were there before it (an extrude joined on: the new
+    /// block), as after minus before; as [`Session::step_removed`] otherwise.
+    pub fn step_added(&self, index: usize) -> Option<Vec<std::sync::Arc<shapecraft_kernel::Mesh>>> {
+        self.step_change(index, true)
+    }
+
+    fn step_change(&self, index: usize, added: bool) -> Option<Vec<std::sync::Arc<shapecraft_kernel::Mesh>>> {
         const MOVES: &[&str] = &["move", "rotate", "translate", "scale", "align", "mirror", "pattern", "circular_pattern", "transform"];
         let steps = &self.doc.history;
         if index == 0 || index >= steps.len() || self.replayed.len() <= index {
@@ -1041,7 +1051,8 @@ impl Session {
             if b.mesh.indices.len() > 600_000 {
                 return None;
             }
-            let Ok(gone) = self.kernel.boolean(shapecraft_kernel::BoolOp::Subtract, &b.shape, &a.shape) else { continue };
+            let (from, take) = if added { (&a.shape, &b.shape) } else { (&b.shape, &a.shape) };
+            let Ok(gone) = self.kernel.boolean(shapecraft_kernel::BoolOp::Subtract, from, take) else { continue };
             if let Ok(m) = self.kernel.tessellate(&gone, shapecraft_doc::project::deflection())
                 && !m.indices.is_empty()
             {

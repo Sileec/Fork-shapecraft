@@ -3,7 +3,11 @@
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
 ## 0.13.33-alpha
-**Tangent arcs and circles keep their sizes.**
+**Tangent arcs and circles keep their sizes; History shows each step through the model.**
+### Changed
+- **Hovering a History step shows the model see-through,** its hidden edges drawn, with what the step made in
+  green. A step that added to a body (a block extruded onto it) colors only what it added. Thanks
+  [@jon-daemon](https://github.com/jon-daemon) (#118).
 ### Fixed
 - **An arc made tangent to a circle ends where it touches it,** and its ends stay there when its radius changes.
 - **A picked arc's radius can be typed:** click the "R" value beside it.
