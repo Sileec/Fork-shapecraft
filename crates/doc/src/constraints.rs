@@ -422,6 +422,14 @@ fn curve_of(es: &[SketchEntity], el: Element) -> Option<(DVec2, f64)> {
     }
 }
 
+/// An arc's end nearer to touching the curve `(c, r)` (the one the tangent attaches), if `el` is an arc.
+fn arc_end_near(es: &[SketchEntity], el: Element, (c, r): (DVec2, f64)) -> Option<DVec2> {
+    let Element::Curve { entity } = el else { return None };
+    let SketchEntity::Arc { a, b, .. } = es.get(entity as usize)? else { return None };
+    let gap = |p: &DVec2| (p.distance(c) - r).abs();
+    Some(if gap(a) <= gap(b) { *a } else { *b })
+}
+
 fn cross(a: DVec2, b: DVec2) -> f64 {
     a.x * b.y - a.y * b.x
 }
@@ -498,7 +506,16 @@ pub fn residuals(es: &[SketchEntity], c: &Constraint) -> Option<Vec<f64>> {
                 let (c1, r1) = curve_of(es, a)?;
                 let (c2, r2) = curve_of(es, b)?;
                 let d = c1.distance(c2);
-                vec![if inside { d - (r1 - r2).abs() } else { d - (r1 + r2) }]
+                let mut out = vec![if inside { d - (r1 - r2).abs() } else { d - (r1 + r2) }];
+                // An arc touching a circle ends where it touches (#124): its end nearer the other curve sits on the
+                // line through both centers (the touching point lies there), so a new radius keeps it attached.
+                if let Some((end, (p, q))) =
+                    arc_end_near(es, a, (c2, r2)).map(|e| (e, (c1, c2))).or_else(|| arc_end_near(es, b, (c1, r1)).map(|e| (e, (c2, c1))))
+                    && d > 1e-9
+                {
+                    out.push(line_distance(end, (p, q)));
+                }
+                out
             }
         },
         Constraint::Symmetric { a, b, axis } => {

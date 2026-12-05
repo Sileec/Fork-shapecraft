@@ -145,7 +145,7 @@ impl Workspace {
             // radius shows too (dashed spokes to both ends while the end is still moving).
             (Tool::Arc { a: Some(a), b }, Some(pl), Some(c)) => {
                 if let Some((p, mid, q)) = self.arc_preview(*a, *b, c) {
-                    self.paint_arc_dims(&painter, &pl, p, mid, q, b.is_none(), typed, true);
+                    self.paint_arc_dims(&painter, &pl, p, mid, q, b.is_none(), typed, true, Some(None));
                 }
             }
             // 26.200: an offset dimension lying in the sketch plane, its label in a black box on the dimension line
@@ -1312,7 +1312,17 @@ impl Workspace {
                     && sketch == sk.id
                     && let Some(SketchEntity::Arc { a, mid, b }) = sk.entities.get(entity as usize)
                 {
-                    self.paint_arc_dims(&painter, &sk.plane, *a, *mid, *b, false, None, false);
+                    // Its radius as a field while it's being typed; none when a kept radius shows instead.
+                    let radius = if driven.contains(&(sketch, entity)) {
+                        None
+                    } else if editing
+                        .is_some_and(|e| e.sketch == sketch && e.entity == entity && e.kind == super::dimensions::DimKind::Radius)
+                    {
+                        Some(Some(typed.unwrap_or("")))
+                    } else {
+                        Some(None)
+                    };
+                    self.paint_arc_dims(&painter, &sk.plane, *a, *mid, *b, false, None, false, radius);
                 }
             }
         }

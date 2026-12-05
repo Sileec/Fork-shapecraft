@@ -2,6 +2,14 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
+## 0.13.33-alpha
+**Tangent arcs and circles keep their sizes.**
+### Fixed
+- **An arc made tangent to a circle ends where it touches it,** and its ends stay there when its radius changes.
+- **A picked arc's radius can be typed:** click the "R" value beside it.
+- **A circle tangent to other circles keeps the diameter you type** instead of jumping to another size. Thanks
+  [@Fura123](https://github.com/Fura123) (#124).
+
 ## 0.13.32-alpha
 **History steps opened on the canvas behave again.**
 ### Fixed

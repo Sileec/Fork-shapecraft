@@ -66,6 +66,8 @@ pub(super) const DASHED_RADIUS: f32 = -3.0;
 
 /// `Dim::line` offset meaning "a diameter across from the first point to the second".
 pub(super) const DIAMETER: f32 = -2.0;
+/// An arc's radius, drawn by its own leader with the angle (`paint_arc_dims`).
+pub(super) const ARC_LEADER: f32 = -4.0;
 
 /// A circle's diameter as 26.200 shows it (s11-060/061): a dashed line across, arrowheads at the rim, the value
 /// turned along it a little past the middle toward `b` (boxed while live).

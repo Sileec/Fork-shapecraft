@@ -978,3 +978,33 @@ fn a_tangent_line_ends_where_it_touches_the_circle() {
     let foot = *a + d * (*center - *a).dot(d) / d.length_squared();
     assert!(foot.distance(*b) < 1e-5, "and touches it there: {foot} {b}");
 }
+
+#[test]
+fn a_tangent_arc_ends_on_the_circles_it_touches() {
+    // #124: an arc made tangent to two locked circles ends at the touching points, and keeps them through a new
+    // radius.
+    use shapecraft_doc::SketchEntity as E;
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("circle", &json!({"center": [0, 0], "radius": 10})).unwrap();
+    s.execute("circle", &json!({"center": [77, 0], "radius": 17.5})).unwrap();
+    s.execute("constrain", &json!({"kind": "lock", "entities": [0]})).unwrap();
+    s.execute("constrain", &json!({"kind": "lock", "entities": [1]})).unwrap();
+    s.execute("arc", &json!({"a": [-3, 13], "mid": [40, 28], "b": [80, 20]})).unwrap();
+    s.execute("constrain", &json!({"kind": "tangent", "entities": [2, 0]})).unwrap();
+    s.execute("constrain", &json!({"kind": "tangent", "entities": [2, 1]})).unwrap();
+    let check = |s: &Session, r: Option<f64>| {
+        let es = &s.active_sketch().unwrap().entities;
+        let E::Arc { a, b, .. } = es[2] else { panic!() };
+        let (c, radius) = shapecraft_doc::constraints::curve(&es[2]).unwrap();
+        assert!((a.length() - 10.0).abs() < 1e-5, "the start is on the small circle: {a}");
+        assert!((b.distance(glam::DVec2::new(77.0, 0.0)) - 17.5).abs() < 1e-5, "the end is on the big one: {b}");
+        assert!((c.distance(glam::DVec2::ZERO) - (radius - 10.0)).abs() < 1e-5, "and touches it: {c} {radius}");
+        if let Some(r) = r {
+            assert!((radius - r).abs() < 1e-5, "radius {radius}");
+        }
+    };
+    check(&s, None);
+    s.execute("constrain", &json!({"kind": "radius", "entities": [2], "value": 60})).unwrap();
+    check(&s, Some(60.0));
+}

@@ -8,8 +8,8 @@ use shapecraft_doc::constraints::Element;
 use shapecraft_doc::{ItemId, Pick, SketchEntity, SketchPlane, format_length};
 
 use super::paint::{
-    DASHED_RADIUS, DIAMETER, RADIAL, angle_dim, diameter_dim, dim_label_pos, leader_dim, sketch_dimension, sketch_dimension_label,
-    value_field,
+    ARC_LEADER, DASHED_RADIUS, DIAMETER, RADIAL, angle_dim, diameter_dim, dim_label_pos, leader_dim, sketch_dimension,
+    sketch_dimension_label, value_field,
 };
 use crate::theme;
 use crate::workspace::Workspace;
@@ -112,6 +112,7 @@ impl Workspace {
         spokes: bool,
         typed: Option<&str>,
         live: bool,
+        radius: Option<Option<&str>>,
     ) {
         let Some((c, r)) = shapecraft_doc::circle_through(a, mid, b) else { return };
         let units = self.session.doc.units;
@@ -174,23 +175,43 @@ impl Workspace {
                 painter.add(egui::Shape::convex_polygon(vec![sb, sb - u * 9.0 + pp * 3.5, sb - u * 9.0 - pp * 3.5], white, Stroke::NONE));
                 sketch_dimension_label(painter, sc + (sb - sc) * 0.5 - pp * 10.0, u, &rtext, false);
             }
-        } else {
-            // A leader from outside the start of the curve, pointing in at it.
-            let t = t0 + span * 0.08;
-            if let (Some(tip), Some(out)) = (s(at(t, r)), s(at(t, r + off * 1.6))) {
-                let u = (tip - out).normalized();
-                let pp = vec2(-u.y, u.x);
-                painter.line_segment([out, tip], Stroke::new(1.0, white));
-                painter.add(egui::Shape::convex_polygon(
-                    vec![tip, tip - u * 9.0 + pp * 3.5, tip - u * 9.0 - pp * 3.5],
-                    white,
-                    Stroke::NONE,
-                ));
+        } else if let Some(field) = radius
+            && let Some((tip, out, label)) = self.arc_leader(pl, a, mid, b, rtext.chars().count())
+        {
+            // A leader from outside the start of the curve, pointing in at it; its value is what a click edits (#124).
+            let u = (tip - out).normalized();
+            let pp = vec2(-u.y, u.x);
+            painter.line_segment([out, tip], Stroke::new(1.0, white));
+            painter.add(egui::Shape::convex_polygon(vec![tip, tip - u * 9.0 + pp * 3.5, tip - u * 9.0 - pp * 3.5], white, Stroke::NONE));
+            if let Some(t) = field {
+                value_field(painter, label, t);
+            } else {
                 let g = painter.layout_no_wrap(rtext, theme::mono(12.0), white);
-                let anchor = if u.x > 0.0 { out - vec2(g.size().x + 4.0, g.size().y / 2.0) } else { out + vec2(4.0, -g.size().y / 2.0) };
-                painter.galley(anchor, g, white);
+                painter.galley(label - g.size() / 2.0, g, white);
             }
         }
+    }
+
+    /// A placed arc's radius leader: (its tip on the arc near the start, its outer end, the center of its "R …" text
+    /// of `chars` characters).
+    pub(super) fn arc_leader(&self, pl: &SketchPlane, a: DVec2, mid: DVec2, b: DVec2, chars: usize) -> Option<(Pos2, Pos2, Pos2)> {
+        let (c, r) = shapecraft_doc::circle_through(a, mid, b)?;
+        let pts = shapecraft_doc::arc_points(a, mid, b, 48);
+        let t0 = (a - c).to_angle();
+        let p1 = pts.get(1).copied().unwrap_or(b);
+        let dir = ((p1 - c).to_angle() - t0).sin().signum();
+        let tau = std::f64::consts::TAU;
+        let ccw = ((b - c).to_angle() - t0).rem_euclid(tau);
+        let span = if dir >= 0.0 { ccw } else { -(tau - ccw) };
+        let off = self.camera.world_per_pixel(self.size().y) * 45.0;
+        let t = t0 + span * 0.08;
+        let s = |rr: f64| self.to_screen(pl.to_world(c + DVec2::from_angle(t) * rr));
+        let (tip, out) = (s(r)?, s(r + off * 1.6)?);
+        let u = (tip - out).normalized();
+        // Mono 12 px: about 7.2 px a character.
+        let half = chars as f32 * 3.6;
+        let label = if u.x > 0.0 { out - vec2(half + 4.0, 0.0) } else { out + vec2(4.0 + half, 0.0) };
+        Some((tip, out, label))
     }
 
     /// The sketches' driving dimensions as drawn: (sketch, element, kind, value, ends, dimension-line ends) — a
@@ -590,10 +611,25 @@ impl Workspace {
                         }
                     }
                 }
-                Some(
-                    SketchEntity::Arc { .. } | SketchEntity::Spline { .. } | SketchEntity::ControlSpline { .. } | SketchEntity::Text { .. },
-                )
-                | None => {}
+                // An arc: its radius, on the leader a picked arc shows (drawn with its angle; a click types a new
+                // one, #124).
+                Some(SketchEntity::Arc { a, mid, b }) => {
+                    if let Some((_, r)) = shapecraft_doc::circle_through(*a, *mid, *b) {
+                        let chars = format!("R {}", format_length(r, self.session.doc.units)).chars().count();
+                        if let Some((_, _, label)) = self.arc_leader(&sk.plane, *a, *mid, *b, chars) {
+                            out.push(Dim {
+                                sketch,
+                                entity,
+                                kind: DimKind::Radius,
+                                value: r,
+                                label,
+                                line: Some((label, label, ARC_LEADER)),
+                                prefix: "R ",
+                            });
+                        }
+                    }
+                }
+                Some(SketchEntity::Spline { .. } | SketchEntity::ControlSpline { .. } | SketchEntity::Text { .. }) | None => {}
             }
         }
         out
@@ -650,6 +686,16 @@ impl Workspace {
         let driven = self.session.doc.sketch(edit.sketch).is_some_and(|sk| {
             sk.constraints.iter().any(|c| matches!(c, shapecraft_doc::Constraint::Distance { a, .. } | shapecraft_doc::Constraint::Radius { a, .. } if a.entity() == edit.entity))
         });
+        // A circle held by other constraints (a tangent, say), or an arc: the typed size becomes a dimension the
+        // sketch is solved to, so the solve doesn't take it straight back (#124).
+        let held = matches!(e, SketchEntity::Arc { .. })
+            || (matches!(e, SketchEntity::Circle { .. })
+                && self.session.doc.sketch(edit.sketch).is_some_and(|sk| {
+                    sk.constraints
+                        .iter()
+                        .any(|c| !matches!(c, shapecraft_doc::Constraint::Lock { .. }) && c.entities().contains(&edit.entity))
+                }));
+        let driven = driven || (held && matches!(edit.kind, DimKind::Radius | DimKind::Diameter));
         if driven && v > 1e-9 && !matches!(edit.kind, DimKind::Width | DimKind::Height) {
             let (kind, value) = if edit.kind == DimKind::Diameter {
                 ("radius", v / 2.0)
@@ -719,4 +765,43 @@ impl Workspace {
 /// Degrees with up to four decimals ("120.9638°", "90°").
 pub(in crate::workspace) fn format_degrees(d: f64) -> String {
     shapecraft_doc::format_angle(d)
+}
+
+#[cfg(test)]
+mod tangent_tests {
+    use super::*;
+    use std::sync::Arc;
+
+    /// #124: a circle tangent to two locked circles takes a typed diameter and keeps it; an arc tangent to them
+    /// shows its radius and takes a new one, its ends staying on the circles.
+    #[test]
+    fn tangent_curves_take_a_typed_size() {
+        let mut s = shapecraft_engine::Session::new(Arc::new(shapecraft_kernel_occt::OcctKernel::new()), "Tangents");
+        s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+        s.execute("circle", &json!({"center": [0, 0], "radius": 10})).unwrap();
+        s.execute("circle", &json!({"center": [77, 0], "radius": 17.5})).unwrap();
+        for e in [0, 1] {
+            s.execute("constrain", &json!({"kind": "lock", "entities": [e]})).unwrap();
+        }
+        s.execute("circle", &json!({"center": [40, -30], "radius": 24})).unwrap();
+        s.execute("arc", &json!({"a": [-3, 13], "mid": [40, 28], "b": [80, 20]})).unwrap();
+        for (a, b) in [(2, 0), (2, 1), (3, 0), (3, 1)] {
+            s.execute("constrain", &json!({"kind": "tangent", "entities": [a, b]})).unwrap();
+        }
+        let sketch = s.active_sketch.unwrap();
+        let mut ws = crate::workspace::Workspace::new(s, crate::settings::Settings::default());
+        let edit = |entity, kind| DimEdit { sketch, entity, kind, other: None, pair: None };
+        let curve = |ws: &crate::workspace::Workspace, e: usize| {
+            shapecraft_doc::constraints::curve(&ws.session.active_sketch().unwrap().entities[e]).unwrap()
+        };
+        ws.apply_dim(edit(2, DimKind::Diameter), 60.0);
+        assert!((curve(&ws, 2).1 - 30.0).abs() < 1e-6, "the circle keeps the typed size: {:?}", curve(&ws, 2));
+        ws.session.selection = vec![Pick::SketchEntity { sketch, entity: 3 }];
+        let dims = ws.entity_dims();
+        assert!(dims.iter().any(|d| d.entity == 3 && d.kind == DimKind::Radius), "the arc shows its radius");
+        ws.apply_dim(edit(3, DimKind::Radius), 70.0);
+        assert!((curve(&ws, 3).1 - 70.0).abs() < 1e-6, "the arc takes it: {:?}", curve(&ws, 3));
+        let SketchEntity::Arc { a, b, .. } = ws.session.active_sketch().unwrap().entities[3] else { panic!() };
+        assert!((a.length() - 10.0).abs() < 1e-5 && (b.distance(DVec2::new(77.0, 0.0)) - 17.5).abs() < 1e-5, "{a} {b}");
+    }
 }
