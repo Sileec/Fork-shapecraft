@@ -994,6 +994,24 @@ impl Session {
         Some(self.replayed[index - 1].doc.clone())
     }
 
+    /// The model just before the step at `index`, as [`Session::model_before`], made again from the steps before it
+    /// when it isn't kept (a project just opened keeps none, #115). The models made on the way are kept for next time.
+    pub fn model_before_rebuilt(&mut self, index: usize) -> Option<shapecraft_doc::Document> {
+        if let Some(doc) = self.model_before(index) {
+            return Some(doc);
+        }
+        let steps = self.doc.history.clone();
+        if index == 0 || index >= steps.len() || self.editing_past() {
+            return None;
+        }
+        let mut fork = self.fork();
+        fork.replay(steps[..index].to_vec()).ok()?;
+        if fork.replayed.len() >= index {
+            self.replayed = fork.replayed.clone();
+        }
+        Some(fork.doc)
+    }
+
     /// What the step at `index` took away (#118): each body it changed, as it was before minus as it is after (a
     /// chamfer's sliver, a cut's hole). Moves and copies take nothing away; `None` when the models after each step
     /// aren't kept for this history as it is, or a body is too big to work out quickly.

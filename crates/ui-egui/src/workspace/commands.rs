@@ -190,6 +190,9 @@ impl Workspace {
     /// Recomputes the live result of the running tool when its value changed (at most every 30 ms).
     pub(super) fn update_preview(&mut self) {
         match &self.tool {
+            // A History step opened on the canvas shows the model as it is: each pull rebuilds it (#115), so a
+            // picture of the part from when the tool started would go stale.
+            _ if self.tool.opened_step().is_some() => self.cut_base = None,
             Tool::Extrude(_) | Tool::OffsetFace(_) if self.cut_base.is_none() && !self.is_live() => {
                 self.cut_base = Some(self.session.doc.clone())
             }

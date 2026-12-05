@@ -87,6 +87,9 @@ struct Snapshot {
     /// nothing to copy and nothing to restore. The full copy here was seconds of memcpy per click on projects with
     /// imported meshes.
     doc: Option<Document>,
+    /// The models kept after each step for that document (what History reads a step's "before" from): a rebuild's
+    /// cache belongs to the history it was made for, so it comes back with it.
+    replayed: Option<Arc<Vec<history::Replayed>>>,
     active_sketch: Option<ItemId>,
     /// What was selected at that point: undo and redo bring the selection back too, as observed.
     selection: Vec<Pick>,
@@ -231,6 +234,7 @@ impl Session {
             // Only a step that can change the document carries it; a read-only one (a pick, a query) would copy
             // the whole project for nothing.
             doc: spec.modifies.then(|| self.doc.clone()),
+            replayed: spec.modifies.then(|| self.replayed.clone()),
             active_sketch: self.active_sketch,
             selection: self.selection.clone(),
             label: spec.label.into(),
@@ -468,7 +472,7 @@ impl Session {
         }
         // The document can't change across a selection step: there is nothing to copy and nothing to restore — the
         // full clone here was seconds of memcpy per click on projects with imported meshes.
-        self.undo.push(Snapshot { doc: None, active_sketch: before_sketch, selection: before, label: "Selection".into() });
+        self.undo.push(Snapshot { doc: None, replayed: None, active_sketch: before_sketch, selection: before, label: "Selection".into() });
         if self.undo.len() > UNDO_LIMIT {
             self.undo.remove(0);
         }
@@ -497,6 +501,7 @@ impl Session {
         let Some(prev) = self.undo.pop() else { return false };
         let current = Snapshot {
             doc: prev.doc.is_some().then(|| self.doc.clone()),
+            replayed: prev.doc.is_some().then(|| self.replayed.clone()),
             active_sketch: self.active_sketch,
             selection: self.selection.clone(),
             label: prev.label.clone(),
@@ -504,6 +509,9 @@ impl Session {
         self.redo.push(current);
         if let Some(doc) = prev.doc {
             self.doc = doc;
+        }
+        if let Some(kept) = prev.replayed {
+            self.replayed = kept;
         }
         self.active_sketch = prev.active_sketch;
         self.selection = prev.selection;
@@ -517,6 +525,7 @@ impl Session {
         let Some(next) = self.redo.pop() else { return false };
         let current = Snapshot {
             doc: next.doc.is_some().then(|| self.doc.clone()),
+            replayed: next.doc.is_some().then(|| self.replayed.clone()),
             active_sketch: self.active_sketch,
             selection: self.selection.clone(),
             label: next.label.clone(),
@@ -524,6 +533,9 @@ impl Session {
         self.undo.push(current);
         if let Some(doc) = next.doc {
             self.doc = doc;
+        }
+        if let Some(kept) = next.replayed {
+            self.replayed = kept;
         }
         self.active_sketch = next.active_sketch;
         self.selection = next.selection;

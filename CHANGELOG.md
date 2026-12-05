@@ -2,6 +2,14 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
+## 0.13.32-alpha
+**History steps opened on the canvas behave again.**
+### Fixed
+- **A pulled Extrude step shows its new size.** With an Extrude step opened from History, the body now changes when
+  you let go of the arrow (or change the distance in its card), instead of staying as it was until you closed it.
+- **Fillet, Chamfer and Shell steps open with their arrows** in a project you just opened, and after cancelling an
+  edit of another step. Thanks [@jon-daemon](https://github.com/jon-daemon) (#115).
+
 ## 0.13.31-alpha
 **Shell works on bodies with small fillets, and new projects start in the units you last picked.**
 ### Changed

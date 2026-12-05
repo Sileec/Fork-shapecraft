@@ -1614,7 +1614,7 @@ fn apply(ws: &mut Workspace, source: Source, key: &'static str, value: Value) {
                     && let (Some(body), Some(edge), Some(doc)) = (
                         e.params.get("body").and_then(Value::as_u64),
                         e.params.get("edges").and_then(Value::as_array).and_then(|l| l.first()).and_then(Value::as_u64),
-                        ws.session.model_before(i),
+                        ws.session.model_before_rebuilt(i),
                     )
                     && let Some(b) = doc.body(shapecraft_doc::ItemId(body))
                     && let Some(k) = b.mesh.edge_ids.iter().position(|x| *x as u64 == edge)
@@ -1829,7 +1829,7 @@ fn step_tool(ws: &mut Workspace) {
         let (Some(body), Some(th), Some(doc)) = (
             params.get("body").and_then(Value::as_u64).map(shapecraft_doc::ItemId),
             params.get("thickness").and_then(Value::as_f64),
-            ws.session.model_before(i),
+            ws.session.model_before_rebuilt(i),
         ) else {
             return;
         };
@@ -1886,7 +1886,7 @@ fn fillet_step_tool(ws: &mut Workspace, i: usize, chamfer: bool, params: &Value)
         .map(|l| l.iter().filter_map(|v| v.as_u64().map(|n| n as u32)).collect())
         .unwrap_or_default();
     let size = params.get(if chamfer { "distance" } else { "radius" }).and_then(Value::as_f64);
-    let (Some(size), Some(doc)) = (size, ws.session.model_before(i)) else { return };
+    let (Some(size), Some(doc)) = (size, ws.session.model_before_rebuilt(i)) else { return };
     if edges.is_empty() {
         return;
     }
@@ -2051,6 +2051,62 @@ mod cut_tests {
             }
             assert!(matches!(ws.tool, Tool::Idle) && ws.history.open.is_none());
         }
+    }
+
+    /// #115 (follow-up): while an Extrude step is open, the view shows each pull as it lands, and after a Cancel the
+    /// next step opened (a Fillet) comes up on the canvas too.
+    #[test]
+    fn a_pulled_step_shows_and_the_next_step_still_opens() {
+        let mut s = shapecraft_engine::Session::new(Arc::new(shapecraft_kernel_occt::OcctKernel::new()), "Steps in a row");
+        s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+        s.execute("rectangle", &json!({"corner": [0, 0], "opposite": [20, 20]})).unwrap();
+        s.execute("extrude", &json!({"sketch": s.active_sketch.unwrap().0, "region": 0, "distance": 10, "result": "new"})).unwrap();
+        let body = s.doc.bodies[0].id;
+        s.execute("fillet", &json!({"body": body.0, "edges": [0], "radius": 2})).unwrap();
+        s.selection.clear();
+        let fillet = s.all_steps().len() - 1;
+        let extrude = fillet - 1;
+        let mut ws = Workspace::new(s, crate::settings::Settings::default());
+        let top = |d: &shapecraft_doc::Document| d.bodies[0].mesh.positions.iter().map(|p| p[2]).fold(f32::MIN, f32::max);
+        ws.open_history_step(extrude);
+        step_tool(&mut ws);
+        ws.update_preview();
+        let Tool::Extrude(t) = &ws.tool else { panic!("no extrude tool: {:?}", ws.tool) };
+        let t = ExtrudeTool { distance: 15.0, ..t.clone() };
+        ws.apply_extrude(&t);
+        ws.update_preview();
+        assert!((top(&ws.shown_doc()) - 15.0).abs() < 1e-4, "the view shows the pull: {}", top(&ws.shown_doc()));
+        ws.escape();
+        assert!((top(&ws.session.doc) - 10.0).abs() < 1e-4, "Cancel takes it back");
+        ws.open_history_step(fillet);
+        step_tool(&mut ws);
+        assert!(matches!(&ws.tool, Tool::Fillet(f) if f.step.map(|s| s.0) == Some(fillet)), "the fillet opens: {:?}", ws.tool);
+    }
+
+    /// #115: in a project just opened (nothing rebuilt yet this session), Fillet and Shell steps still come up on
+    /// the canvas with their arrows.
+    #[test]
+    fn steps_open_on_the_canvas_in_a_project_just_opened() {
+        let mut s = shapecraft_engine::Session::new(Arc::new(shapecraft_kernel_occt::OcctKernel::new()), "Opened");
+        s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+        s.execute("rectangle", &json!({"corner": [0, 0], "opposite": [20, 20]})).unwrap();
+        s.execute("extrude", &json!({"sketch": s.active_sketch.unwrap().0, "region": 0, "distance": 10, "result": "new"})).unwrap();
+        let body = s.doc.bodies[0].id;
+        s.execute("fillet", &json!({"body": body.0, "edges": [0], "radius": 2})).unwrap();
+        let top = (0..s.kernel.face_count(&s.doc.bodies[0].shape).unwrap())
+            .find(|&f| s.kernel.face_plane(&s.doc.bodies[0].shape, f).unwrap().is_some_and(|p| p.normal.z > 0.99))
+            .unwrap();
+        s.execute("shell", &json!({"body": body.0, "faces": [top], "thickness": 1})).unwrap();
+        let steps = s.all_steps().len();
+        let opened = shapecraft_engine::Session::with_document(s.kernel.clone(), s.doc.clone(), None);
+        let mut ws = Workspace::new(opened, crate::settings::Settings::default());
+        ws.open_history_step(steps - 2);
+        step_tool(&mut ws);
+        assert!(matches!(&ws.tool, Tool::Fillet(_)), "the fillet opens: {:?}", ws.tool);
+        ws.escape();
+        ws.open_history_step(steps - 1);
+        step_tool(&mut ws);
+        assert!(matches!(&ws.tool, Tool::Shell(_)), "the shell opens: {:?}", ws.tool);
     }
 
     /// A Fillet step opened from History comes up on the canvas too: its edges from the model before it, its radius;
