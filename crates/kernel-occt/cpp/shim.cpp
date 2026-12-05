@@ -1264,12 +1264,6 @@ int revolve_face(const TopoDS_Face& face, const double* axis, double angle, SkSh
   return put(out, mk.Shape());
 }
 
-}  // namespace
-
-extern "C" {
-
-// Hollows a solid, opening the given faces; thickness grows inwards. `round`: walls meeting at an inside corner are
-// joined by a rounded wall (arcs) instead of meeting sharp (faces extended to their intersection).
 // Round faces that bulge outwards with a radius no bigger than `wall` (fillets, rounded corners): offset inwards by
 // the wall they'd turn inside out, which is where OCCT's shell gives up. Cylinders, tori (by their tube) and spheres.
 std::vector<TopoDS_Face> tight_convex_faces(const TopoDS_Shape& shape, double wall) {
@@ -1366,6 +1360,12 @@ TopoDS_Shape shell_past_roundings(const TopoDS_Shape& shape, const std::vector<T
   return merged_result(cut);
 }
 
+}  // namespace
+
+extern "C" {
+
+// Hollows a solid, opening the given faces; thickness grows inwards. `round`: walls meeting at an inside corner are
+// joined by a rounded wall (arcs) instead of meeting sharp (faces extended to their intersection).
 int sk_shell(const SkShape* s, const uint32_t* faces, size_t n, double thickness, int round, SkShape** out) {
   return guard([&] {
     // A shell always takes material out; OCCT sometimes "succeeds" by handing the body back as it was.

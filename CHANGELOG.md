@@ -2,7 +2,7 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
-## 0.13.30-alpha
+## 0.13.31-alpha
 **Shell works on bodies with small fillets, and new projects start in the units you last picked.**
 ### Changed
 - **New projects start in the units you last picked** (Millimeter, Centimeter, Meter, Inch or Foot, from the
