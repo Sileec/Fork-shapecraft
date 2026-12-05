@@ -794,6 +794,9 @@ impl Workspace {
         if let Some((min, max)) = session.doc.bounds() {
             camera.fit(min, max);
             camera = Camera::standard(StandardView::Default, camera.target, camera.distance);
+        } else {
+            // An empty project starts on a grid of one of its units (1 mm, 1 in, 1 ft), as observed.
+            camera.distance *= session.doc.units.scale();
         }
         settings.apply_view(&mut camera);
         Self {

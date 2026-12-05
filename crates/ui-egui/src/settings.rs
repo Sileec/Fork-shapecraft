@@ -112,6 +112,9 @@ pub struct Settings {
     pub svg_resolution: f64,
     /// The in-app tutorials finished (their ids), ticked on their cards.
     pub tutorials_done: Vec<String>,
+    /// The units last picked in a project: new projects start in them (#123), as the units popover's choice carries
+    /// over. Empty = millimeters.
+    pub new_project_units: Option<shapecraft_doc::Units>,
     /// The projects screen shows the folders as a tree down its left side (Sort menu ▸ Folder Tree).
     pub home_tree: bool,
     /// Preferences ▸ ShapeCraft ▸ Updates: look for a new version at start and once a day, download it in the
@@ -228,6 +231,7 @@ impl Default for Settings {
             tool_variants: Default::default(),
             custom_keys: Vec::new(),
             tutorials_done: Vec::new(),
+            new_project_units: None,
             home_tree: false,
             update_check: true,
             update_download: true,

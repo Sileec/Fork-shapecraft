@@ -2,6 +2,17 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
+## 0.13.30-alpha
+**Shell works on bodies with small fillets, and new projects start in the units you last picked.**
+### Changed
+- **New projects start in the units you last picked** (Millimeter, Centimeter, Meter, Inch or Foot, from the
+  units button under the snapping magnet), and an empty project opens on a grid of one of those units (1 in, 1 ft).
+  Thanks [@Pinstriper](https://github.com/Pinstriper) (#123).
+### Fixed
+- **Shell no longer fails when the wall is thicker than the body's fillets** ("The walls don't fit at this
+  thickness."). Inside, those roundings become sharp corners, and the outside keeps them. Closed hollows (every face
+  picked) work the same way. Thanks [@Pinstriper](https://github.com/Pinstriper) (#122).
+
 ## 0.13.29-alpha
 **Fixes a freeze in Preferences.**
 ### Fixed

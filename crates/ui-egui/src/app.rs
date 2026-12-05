@@ -415,7 +415,8 @@ impl ShapeCraftApp {
     fn new_project(&mut self) {
         self.close_project();
         self.new_parent = None;
-        let session = Session::new(self.kernel.clone(), "Untitled Project");
+        let mut session = Session::new(self.kernel.clone(), "Untitled Project");
+        session.doc.units = self.settings.new_project_units.unwrap_or_default();
         self.ws = Some(Box::new(Workspace::new(session, self.settings.clone())));
         self.saved_generation = 0;
     }

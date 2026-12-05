@@ -1455,3 +1455,30 @@ fn a_bad_read_inside_the_kernel_is_an_error() {
         .collect();
     assert!(threads.into_iter().all(|t| t.join().unwrap()));
 }
+
+/// #122: a wall thicker than the body's fillets. Inside, a rounding smaller than the wall leaves a sharp corner, so the
+/// cavity is the plain box's: 34 × 24 × 17 open at the top (14 tall when closed).
+#[test]
+fn shell_thicker_than_the_fillets() {
+    let kk = k();
+    let b = kk.make_box(DVec3::ZERO, DVec3::new(40.0, 30.0, 20.0)).unwrap();
+    let ne = kk.edge_count(&b).unwrap();
+    let vertical: Vec<u32> = (0..ne)
+        .filter(|&e| matches!(kk.edge_curve(&b, e).unwrap(), EdgeCurve::Line { a, b } if (a - b).normalize().z.abs() > 0.99))
+        .collect();
+    let rounded =
+        [kk.fillet_edges(&b, &vertical, 1.0).unwrap(), kk.fillet_edges(&b, &vertical, 3.0).unwrap(), kk.fillet_all_edges(&b, 1.0).unwrap()];
+    for (i, f) in rounded.iter().enumerate() {
+        let outer = kk.mass_props(f).unwrap().volume;
+        let n = kk.face_count(f).unwrap();
+        let top = (0..n).find(|&j| kk.face_plane(f, j).unwrap().is_some_and(|p| p.normal.z > 0.99)).unwrap();
+        for round in [false, true] {
+            let s = kk.shell_corners(f, &[top], 3.0, round).unwrap_or_else(|e| panic!("body {i} round {round}: {e}"));
+            let v = kk.mass_props(&s).unwrap().volume;
+            assert!((v - (outer - 34.0 * 24.0 * 17.0)).abs() < 1e-2, "body {i} round {round}: {v}");
+        }
+        let closed = kk.shell_corners(f, &[], 3.0, false).unwrap_or_else(|e| panic!("body {i} closed: {e}"));
+        let v = kk.mass_props(&closed).unwrap().volume;
+        assert!((v - (outer - 34.0 * 24.0 * 14.0)).abs() < 1e-2, "body {i} closed: {v}");
+    }
+}

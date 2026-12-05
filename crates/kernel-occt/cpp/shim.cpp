@@ -1270,8 +1270,110 @@ extern "C" {
 
 // Hollows a solid, opening the given faces; thickness grows inwards. `round`: walls meeting at an inside corner are
 // joined by a rounded wall (arcs) instead of meeting sharp (faces extended to their intersection).
+// Round faces that bulge outwards with a radius no bigger than `wall` (fillets, rounded corners): offset inwards by
+// the wall they'd turn inside out, which is where OCCT's shell gives up. Cylinders, tori (by their tube) and spheres.
+std::vector<TopoDS_Face> tight_convex_faces(const TopoDS_Shape& shape, double wall) {
+  std::vector<TopoDS_Face> found;
+  for (TopExp_Explorer ex(shape, TopAbs_FACE); ex.More(); ex.Next()) {
+    TopoDS_Face f = TopoDS::Face(ex.Current());
+    BRepAdaptor_Surface sf(f);
+    double u = (sf.FirstUParameter() + sf.LastUParameter()) / 2.0, v = (sf.FirstVParameter() + sf.LastVParameter()) / 2.0;
+    if (!std::isfinite(u) || !std::isfinite(v)) continue;
+    BRepGProp_Face gf(f);
+    gp_Pnt p;
+    gp_Vec n;
+    gf.Normal(u, v, p, n);  // flipped for the face's orientation: points out of the material
+    if (n.Magnitude() <= 1e-12) continue;
+    gp_Pnt centre;
+    double r;
+    switch (sf.GetType()) {
+      case GeomAbs_Cylinder: {
+        gp_Ax1 ax = sf.Cylinder().Axis();
+        gp_Vec d(ax.Location(), p);
+        centre = ax.Location().Translated(gp_Vec(ax.Direction()) * d.Dot(gp_Vec(ax.Direction())));
+        r = sf.Cylinder().Radius();
+        break;
+      }
+      case GeomAbs_Torus: {
+        gp_Torus t = sf.Torus();
+        gp_Ax1 ax = t.Axis();
+        gp_Vec d(ax.Location(), p);
+        gp_Vec radial = d - gp_Vec(ax.Direction()) * d.Dot(gp_Vec(ax.Direction()));
+        if (radial.Magnitude() <= 1e-12) continue;
+        centre = ax.Location().Translated(radial.Normalized() * t.MajorRadius());
+        r = t.MinorRadius();
+        break;
+      }
+      case GeomAbs_Sphere:
+        centre = sf.Sphere().Location();
+        r = sf.Sphere().Radius();
+        break;
+      default:
+        continue;
+    }
+    if (r <= wall + 1e-7 && gp_Vec(centre, p).Dot(n) > 0.0) found.push_back(f);
+  }
+  return found;
+}
+
+// A shell thicker than some of the body's outside roundings (#122). Inside, a rounding smaller than the wall leaves
+// a sharp corner, exactly as if the body had none: so the cavity comes from a copy with those faces taken off (their
+// neighbours extended), shelled the plain way, and is cut out of the body as it is. Null when that can't be done.
+TopoDS_Shape shell_past_roundings(const TopoDS_Shape& shape, const std::vector<TopoDS_Face>& tight,
+                                  const TopTools_ListOfShape& open, double thickness, GeomAbs_JoinType join) {
+  if (tight.empty()) return TopoDS_Shape();
+  BRepAlgoAPI_Defeaturing df;
+  df.SetShape(shape);
+  for (const auto& f : tight) df.AddFaceToRemove(f);
+  df.SetRunParallel(Standard_False);
+  df.SetToFillHistory(Standard_True);
+  df.Build();
+  if (!df.IsDone() || df.HasErrors() || df.HasWarnings()) return TopoDS_Shape();
+  const TopoDS_Shape bare = df.Shape();
+  if (!BRepCheck_Analyzer(bare).IsValid()) return TopoDS_Shape();
+  TopoDS_Shape cavity;
+  if (open.IsEmpty()) {
+    BRepOffsetAPI_MakeOffsetShape off;
+    off.PerformByJoin(bare, -thickness, 1.0e-4, BRepOffset_Skin, Standard_False, Standard_False, join);
+    if (!off.IsDone()) return TopoDS_Shape();
+    TopExp_Explorer inner(off.Shape(), TopAbs_SHELL);
+    if (!inner.More()) return TopoDS_Shape();
+    BRepBuilderAPI_MakeSolid ms(TopoDS::Shell(inner.Current()));
+    if (!ms.IsDone()) return TopoDS_Shape();
+    TopoDS_Solid solid = ms.Solid();
+    BRepLib::OrientClosedSolid(solid);
+    cavity = solid;
+  } else {
+    // The opened faces as they are in the copy (a face that grew is a new face there).
+    TopTools_ListOfShape open_bare;
+    for (TopTools_ListIteratorOfListOfShape it(open); it.More(); it.Next()) {
+      if (df.IsDeleted(it.Value())) return TopoDS_Shape();
+      const TopTools_ListOfShape& now = df.Modified(it.Value());
+      if (now.IsEmpty()) open_bare.Append(it.Value());
+      else
+        for (TopTools_ListIteratorOfListOfShape m(now); m.More(); m.Next()) open_bare.Append(m.Value());
+    }
+    BRepOffsetAPI_MakeThickSolid mk;
+    mk.MakeThickSolidByJoin(bare, open_bare, -thickness, 1.0e-4, BRepOffset_Skin, Standard_False, Standard_False, join);
+    mk.Build();
+    if (!mk.IsDone() || mk.Shape().IsNull()) return TopoDS_Shape();
+    BRepAlgoAPI_Cut hollow(bare, mk.Shape());
+    if (!hollow.IsDone() || hollow.HasErrors()) return TopoDS_Shape();
+    cavity = hollow.Shape();
+  }
+  BRepAlgoAPI_Cut cut(shape, cavity);
+  if (!cut.IsDone() || cut.HasErrors()) return TopoDS_Shape();
+  return merged_result(cut);
+}
+
 int sk_shell(const SkShape* s, const uint32_t* faces, size_t n, double thickness, int round, SkShape** out) {
   return guard([&] {
+    // A shell always takes material out; OCCT sometimes "succeeds" by handing the body back as it was.
+    const double before = volume_of(s->shape);
+    auto accept = [&](const TopoDS_Shape& r) {
+      if (r.IsNull() || !(volume_of(r) < before * (1.0 - 1e-7))) return fail("shell failed (wall too thick?)");
+      return put_checked(out, r, s->shape, "shell failed (wall too thick?)");
+    };
     TopTools_IndexedMapOfShape map;
     TopExp::MapShapes(s->shape, TopAbs_FACE, map);
     TopTools_ListOfShape open;
@@ -1279,12 +1381,22 @@ int sk_shell(const SkShape* s, const uint32_t* faces, size_t n, double thickness
       if (faces[i] >= uint32_t(map.Extent())) return fail("no such face");
       open.Append(map(int(faces[i]) + 1));
     }
+    const GeomAbs_JoinType join = round ? GeomAbs_Arc : GeomAbs_Intersection;
+    // Outside roundings tighter than the wall turn inside out when offset, and OCCT's shell then fails or, worse,
+    // returns a wrong but valid-looking cavity: those bodies go the defeatured way first.
+    const std::vector<TopoDS_Face> tight = tight_convex_faces(s->shape, thickness);
+    if (!tight.empty()) {
+      try {
+        if (accept(shell_past_roundings(s->shape, tight, open, thickness, join)) == 0) return 0;
+      } catch (const Standard_Failure&) {
+        // The plain way below.
+      }
+    }
     if (n == 0) {
       // Nothing to open: a closed hollow, the outer skin plus the skin offset inwards as a void.
       TopExp_Explorer outer(s->shape, TopAbs_SHELL);
       if (!outer.More()) return fail("shell needs a solid");
       BRepOffsetAPI_MakeOffsetShape off;
-      const GeomAbs_JoinType join = round ? GeomAbs_Arc : GeomAbs_Intersection;
       off.PerformByJoin(s->shape, -thickness, 1.0e-4, BRepOffset_Skin, Standard_False, Standard_False, join);
       if (!off.IsDone()) return fail("shell failed (wall too thick?)");
       TopExp_Explorer inner(off.Shape(), TopAbs_SHELL);
@@ -1294,14 +1406,13 @@ int sk_shell(const SkShape* s, const uint32_t* faces, size_t n, double thickness
       if (!ms.IsDone()) return fail("shell failed (wall too thick?)");
       TopoDS_Solid solid = ms.Solid();
       BRepLib::OrientClosedSolid(solid);
-      return put_checked(out, solid, s->shape, "shell failed (wall too thick?)");
+      return accept(solid);
     }
     BRepOffsetAPI_MakeThickSolid mk;
-    mk.MakeThickSolidByJoin(s->shape, open, -thickness, 1.0e-4, BRepOffset_Skin, Standard_False, Standard_False,
-                            round ? GeomAbs_Arc : GeomAbs_Intersection);
+    mk.MakeThickSolidByJoin(s->shape, open, -thickness, 1.0e-4, BRepOffset_Skin, Standard_False, Standard_False, join);
     mk.Build();
     if (!mk.IsDone()) return fail("shell failed (wall too thick?)");
-    return put_checked(out, mk.Shape(), s->shape, "shell failed (wall too thick?)");
+    return accept(mk.Shape());
   });
 }
 

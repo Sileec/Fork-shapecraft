@@ -115,6 +115,9 @@ impl Workspace {
                     self.undo_flash = (!changed.is_empty()).then_some((changed, self.now));
                 }
                 self.remember(id);
+                if id == "set_units" {
+                    self.settings.new_project_units = Some(self.session.doc.units);
+                }
                 if matches!(id, "select" | "select_all") {
                     self.repredict();
                 }
@@ -465,5 +468,25 @@ mod undo_flash {
             let flashed = ws.undo_flash.as_ref().map(|f| f.0.len());
             assert_eq!(flashed, Some(1), "only the body that came back");
         }
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod units_carry_over {
+    use super::*;
+    use std::sync::Arc;
+
+    /// The units picked in a project are the ones the next new project starts in (#123).
+    #[test]
+    fn picked_units_are_remembered() {
+        let session = shapecraft_engine::Session::new(Arc::new(shapecraft_kernel_occt::OcctKernel::new()), "Units");
+        let mut ws = Workspace::new(session, crate::settings::Settings::default());
+        assert_eq!(ws.settings.new_project_units, None);
+        ws.run("set_units", serde_json::json!({ "units": "Inch" })).unwrap();
+        assert_eq!(ws.settings.new_project_units, Some(shapecraft_doc::Units::Inch));
+        // A refused choice leaves the remembered one alone.
+        assert!(ws.run("set_units", serde_json::json!({ "units": "Furlong" })).is_none());
+        assert_eq!(ws.settings.new_project_units, Some(shapecraft_doc::Units::Inch));
     }
 }
