@@ -91,7 +91,8 @@ result lists the changed bodies in `bodies`.
 - `text` is placed from the left end of its baseline.
 - `ui.camera` yaw 0 looks at the front; negative yaw swings toward +X; ±π is the back.
 - `sketch_fillet` with no `entities` and nothing picked rounds every corner in the sketch. Pass the entity ids a
-  `rectangle` returned to round just that one.
+  `rectangle` returned to round just that one. Its arcs are held tangent and equal: `fillet_radius {entity, radius}`
+  gives them all a new radius in the same corners.
 - Environments and materials show only in Visualize: `ui.toggle {"panel": "visualization"}` before capturing.
 - Body names count up and aren't reused, so tool bodies consumed by a boolean leave gaps ("Body 31" with 27
   bodies). Address bodies by `id`, not by name.
@@ -112,8 +113,9 @@ result lists the changed bodies in `bodies`.
 
 Every step keeps the commands it ran (parameters, selection, active sketch). `edit_step {step, params}` changes a
 step's parameters and rebuilds the model by replaying the history from an empty document; if any step fails,
-nothing changes. `edit_sketch_step {step}` opens a sketch as it was at its step (later steps are set aside in
-`future`); leaving the sketch replays them. `inspect` lists the step labels ("Sketch 01", "Extrusion 01").
+nothing changes. `edit_sketch_step {step}` opens a sketch at its step: the History ends there (later steps wait in
+`future`, and new curves go into the sketch's step) while the bodies stay as the whole history makes them, following
+each edit; leaving the sketch replays the later steps. `inspect` lists the step labels ("Sketch 01", "Extrusion 01").
 
 ## Variables
 

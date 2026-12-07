@@ -1008,3 +1008,67 @@ fn a_tangent_arc_ends_on_the_circles_it_touches() {
     s.execute("constrain", &json!({"kind": "radius", "entities": [2], "value": 60})).unwrap();
     check(&s, Some(60.0));
 }
+
+/// #125: a closed chain's offset goes inwards for a negative distance, filleted or not, and outwards for a positive.
+#[test]
+fn a_closed_chain_offsets_inwards_when_negative() {
+    use shapecraft_doc::SketchEntity;
+    let bounds = |ents: &[SketchEntity]| {
+        let pts: Vec<glam::DVec2> = ents.iter().flat_map(shapecraft_doc::constraints::points).collect();
+        let max = pts.iter().fold(f64::NEG_INFINITY, |m, p| m.max(p.x));
+        let min = pts.iter().fold(f64::INFINITY, |m, p| m.min(p.x));
+        (min, max)
+    };
+    for fillet in [false, true] {
+        for d in [-2.0, 2.0] {
+            let mut s = session();
+            s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+            s.execute("rectangle", &json!({"center": [0, 0], "size": [40, 30]})).unwrap();
+            if fillet {
+                s.execute("sketch_fillet", &json!({"entities": [0, 1, 2, 3], "radius": 3})).unwrap();
+            }
+            let n = s.active_sketch().unwrap().entities.len();
+            s.execute("offset_edge", &json!({"entities": (0..n).collect::<Vec<_>>(), "distance": d})).unwrap();
+            let ents = &s.active_sketch().unwrap().entities;
+            let (min, max) = bounds(&ents[n..]);
+            assert!((max - (20.0 + d)).abs() < 1e-6 && (min + 20.0 + d).abs() < 1e-6, "fillet {fillet}, {d}: {min} {max}");
+        }
+    }
+}
+
+/// #125: the four fillets of a rectangle take a new radius together, as observed: the sides stay straight on their
+/// lines and the outline keeps its size; the arcs stay tangent and equal.
+#[test]
+fn a_rectangles_fillets_take_a_new_radius_together() {
+    use shapecraft_doc::SketchEntity;
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("rectangle", &json!({"center": [0, 0], "size": [40, 30]})).unwrap();
+    s.execute("sketch_fillet", &json!({"entities": [0, 1, 2, 3], "radius": 3})).unwrap();
+    let held = s.active_sketch().unwrap().constraints.clone();
+    let sk = s.active_sketch().unwrap();
+    assert!(shapecraft_doc::constraints::error(&sk.entities, &held) < 1e-9, "every constraint holds after the fillet: {held:?}");
+    assert_eq!(held.iter().filter(|c| matches!(c, shapecraft_doc::Constraint::Tangent { .. })).count(), 8, "{held:?}");
+    assert_eq!(held.iter().filter(|c| matches!(c, shapecraft_doc::Constraint::Equal { .. })).count(), 3);
+    s.execute("fillet_radius", &json!({"entity": 4, "radius": 6})).unwrap();
+    let ents = s.active_sketch().unwrap().entities.clone();
+    for e in &ents {
+        match *e {
+            SketchEntity::Line { a, b } => {
+                assert!((a.x - b.x).abs() < 1e-9 || (a.y - b.y).abs() < 1e-9, "a side tilted: {e:?}");
+                assert!(a.x.abs().max(a.y.abs()) > 13.9 && (a.x.abs() - 20.0).abs().min((a.y.abs() - 15.0).abs()) < 1e-9, "{e:?}");
+            }
+            SketchEntity::Arc { .. } => {
+                let (_, r) = shapecraft_doc::constraints::curve(e).unwrap();
+                assert!((r - 6.0).abs() < 1e-9, "every fillet follows: {e:?}");
+            }
+            _ => {}
+        }
+    }
+    let pts: Vec<glam::DVec2> = ents.iter().flat_map(shapecraft_doc::constraints::points).collect();
+    let max_x = pts.iter().fold(f64::NEG_INFINITY, |m, p| m.max(p.x));
+    assert!((max_x - 20.0).abs() < 1e-9, "the outline keeps its size: {max_x}");
+    // Too big for the sides: refused, nothing changes.
+    assert!(s.execute("fillet_radius", &json!({"entity": 4, "radius": 16})).is_err());
+    assert!(s.execute("fillet_radius", &json!({"entity": 0, "radius": 1})).is_err(), "a line isn't a fillet");
+}

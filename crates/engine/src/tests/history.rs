@@ -120,10 +120,12 @@ fn editing_a_sketch_in_the_past_rebuilds_later_steps() {
 
     s.execute("edit_sketch_step", &json!({"step": 0})).unwrap();
     assert_eq!(s.active_sketch, Some(sketch));
-    assert!(s.doc.bodies.is_empty(), "back to just after the sketch");
+    // The model stays as it stands (#108, as observed): the extrusion is shown while its sketch is open.
+    assert_eq!(s.doc.bodies.len(), 1, "the later steps stay applied");
     assert_eq!(s.doc.future.len(), 1);
     s.execute("circle", &json!({"center": [10, 5], "radius": 2})).unwrap();
     assert_eq!(s.doc.history.len(), 1, "the new curve joins the sketch step");
+    assert!((volume(&mut s) - 1000.0).abs() > 1e-6, "the extrusion follows the sketch while it's open");
     s.execute("exit_sketching", &json!({})).unwrap();
     assert!(s.doc.future.is_empty());
     assert_eq!(s.doc.bodies.len(), 1, "the extrusion came back");
@@ -478,4 +480,33 @@ fn a_step_shows_what_it_added_and_what_it_took() {
     assert!(lo.iter().zip([5.0, 5.0, 10.0]).all(|(a, b)| (a - b).abs() < 1e-3), "only the part above the box: {lo:?}");
     assert!(hi.iter().zip([9.0, 8.0, 15.0]).all(|(a, b)| (a - b).abs() < 1e-3), "{hi:?}");
     assert!(s.step_removed(step).unwrap().is_empty(), "the block took nothing");
+}
+
+/// #108: a body moved after a sketch stays where it was moved while that sketch is open again (as observed: the
+/// later steps stay applied), and new curves still go into the sketch's own step.
+#[test]
+fn an_older_sketch_opens_with_the_later_moves_applied() {
+    let mut s = session();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("rectangle", &json!({"corner": [0, 0], "opposite": [10, 10]})).unwrap();
+    let base = s.active_sketch.unwrap();
+    s.execute("extrude", &json!({"sketch": base.0, "region": 0, "distance": 10})).unwrap();
+    s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+    s.execute("rectangle", &json!({"corner": [40, 0], "opposite": [60, 20]})).unwrap();
+    s.execute("exit_sketching", &json!({})).unwrap();
+    let body = s.doc.bodies[0].id;
+    s.execute("translate", &json!({"items": [body.0], "by": [0, 50, 0]})).unwrap();
+    let y = |s: &Session| s.doc.body(body).and_then(|b| b.mesh.bounds()).map(|b| b.0[1] as f64);
+    assert_eq!(y(&s).map(f64::round), Some(50.0));
+    let step = s.doc.history.iter().rposition(|h| h.kind == "sketch").unwrap();
+    s.execute("edit_sketch_step", &json!({"step": step})).unwrap();
+    assert_eq!(y(&s).map(f64::round), Some(50.0), "the body stays moved while the older sketch is open");
+    s.execute("line", &json!({"a": [40, 0], "b": [60, 20]})).unwrap();
+    assert_eq!(y(&s).map(f64::round), Some(50.0), "and after drawing in it");
+    assert_eq!(s.doc.history.len(), step + 1, "the line went into the sketch's step");
+    s.execute("exit_sketching", &json!({})).unwrap();
+    assert_eq!(y(&s).map(f64::round), Some(50.0));
+    assert!(s.doc.future.is_empty());
+    s.execute("undo", &json!({})).unwrap();
+    assert_eq!(y(&s).map(f64::round), Some(50.0), "undo back into the sketch keeps it moved too");
 }

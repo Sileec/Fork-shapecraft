@@ -682,6 +682,21 @@ impl Workspace {
             edit.kind = if (b - a).normalize_or_zero().dot(f.u).abs() > 0.5 { DimKind::Width } else { DimKind::Height };
         }
         let v = value.abs();
+        // A sketch fillet rounds the same corner with the new radius, and so do the fillets made with it: the sides
+        // stay on their lines (#125, as observed).
+        if matches!(e, SketchEntity::Arc { .. })
+            && matches!(edit.kind, DimKind::Radius | DimKind::Diameter)
+            && v > 1e-9
+            && self
+                .session
+                .doc
+                .sketch(edit.sketch)
+                .is_some_and(|sk| shapecraft_doc::sketch_ops::fillet_lines(&sk.entities, edit.entity as usize).is_some())
+        {
+            let r = if edit.kind == DimKind::Diameter { v / 2.0 } else { v };
+            let _ = self.run("fillet_radius", json!({ "sketch": edit.sketch.0, "entity": edit.entity, "radius": r }));
+            return;
+        }
         // A driving dimension takes the new value and the sketch is solved to it.
         let driven = self.session.doc.sketch(edit.sketch).is_some_and(|sk| {
             sk.constraints.iter().any(|c| matches!(c, shapecraft_doc::Constraint::Distance { a, .. } | shapecraft_doc::Constraint::Radius { a, .. } if a.entity() == edit.entity))

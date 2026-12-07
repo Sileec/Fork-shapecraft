@@ -1652,6 +1652,8 @@ impl Tool {
             Tool::Boolean(_) => false,
             Tool::OffsetFace(_) | Tool::Scale(_) | Tool::OffsetEdge(_) | Tool::OffsetPlane(_) => true,
             Tool::Thread(_) => true,
+            // A typed radius, once there's a corner to round (#125).
+            Tool::SketchFillet { corners, .. } => !corners.is_empty(),
             Tool::Mirror(_)
             | Tool::Loft(_)
             | Tool::Sweep(_)
@@ -1665,7 +1667,6 @@ impl Tool {
             | Tool::Text { .. }
             | Tool::Align { .. }
             | Tool::Translate { .. }
-            | Tool::SketchFillet { .. }
             | Tool::Onto(_) => false,
             Tool::Idle | Tool::PickPlane { .. } | Tool::Await { .. } => false,
         }

@@ -313,6 +313,17 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             run: sketch_fillet,
         },
         CommandSpec {
+            id: "fillet_radius",
+            label: "Fillet Radius",
+            menu: "",
+            shortcut: None,
+            help: "Give a sketch fillet (and the fillets made with it) a new radius, keeping the corners they round",
+            params: r#"{"entity": n, "radius": mm, "sketch": id?}  (the arc's lines stay on their lines; arcs held equal to it change too)"#,
+            modifies: true,
+            enabled: in_sketch,
+            run: fillet_radius,
+        },
+        CommandSpec {
             id: "offset_edge",
             label: "Offset Edge",
             menu: "Sketch/Offset Edge/Single",
@@ -1201,9 +1212,101 @@ fn sketch_fillet(s: &mut Session, p: &Params) -> Result<Value> {
     };
     let list =
         shapecraft_doc::sketch_ops::fillet_corners(&sketch.entities, &corners, r).map_err(|m| EngineError::NotAvailable(m.into()))?;
-    let added = list.len() - sketch.entities.len();
+    let first = sketch.entities.len();
+    let added = list.len() - first;
+    // The lines keep their numbers and the order of their ends, so their constraints still point at them; but the
+    // corners rounded off are no longer where two ends meet (#125: a Coincident left behind pulled the sides
+    // together, tilting them, at the next solve).
+    use shapecraft_doc::constraints::{Element, residuals};
+    let broke = |c: &Constraint| {
+        matches!(c, Constraint::Coincident { a: Element::Point { .. }, b: Element::Point { .. } })
+            && residuals(&sketch.entities, c).is_some_and(|r| r.iter().all(|v| v.abs() < 1e-9))
+            && residuals(&list, c).is_some_and(|r| r.iter().any(|v| v.abs() > 1e-9))
+    };
+    sketch.constraints.retain(|c| !broke(c));
     sketch.entities = list;
+    // As observed (#125): each arc's ends stay on its lines' ends and it's held tangent to both, and the arcs of one
+    // Fillet are held equal, so one radius changes them all.
+    let mut held = Vec::new();
+    for arc in first..sketch.entities.len() {
+        let curve = Element::Curve { entity: arc as u32 };
+        if let Some(lines) = shapecraft_doc::sketch_ops::fillet_lines(&sketch.entities, arc) {
+            let ends = shapecraft_doc::constraints::points(&sketch.entities[arc]);
+            for (line, _) in lines {
+                held.push(Constraint::Tangent { a: Element::Segment { entity: line as u32, index: 0 }, b: curve, inside: false });
+                let line_pts = shapecraft_doc::constraints::points(&sketch.entities[line]);
+                for (k, q) in ends.iter().take(2).enumerate() {
+                    if let Some(j) = line_pts.iter().position(|p| p.distance(*q) < 1e-9) {
+                        held.push(Constraint::Coincident {
+                            a: Element::Point { entity: line as u32, index: j as u32 },
+                            b: Element::Point { entity: arc as u32, index: k as u32 },
+                        });
+                    }
+                }
+            }
+        }
+        if arc > first {
+            held.push(Constraint::Equal { a: Element::Curve { entity: first as u32 }, b: curve });
+        }
+    }
+    sketch.constraints.extend(held);
     Ok(json!({ "sketch": id.0, "arcs": added }))
+}
+
+/// A new radius for a sketch fillet: the arc, and every arc held equal to it, rounds the same corner with it.
+fn fillet_radius(s: &mut Session, p: &Params) -> Result<Value> {
+    use shapecraft_doc::constraints::Element;
+    let id = target_sketch(s, p)?;
+    let entity = p.f64("entity")?;
+    let r = p.f64("radius")?;
+    if !(r.is_finite() && r > 1e-6 && r < 1e6) {
+        return Err(EngineError::BadParams("the fillet radius must be a positive number".into()));
+    }
+    let sketch = s.doc.sketch_mut(id).ok_or_else(|| EngineError::BadParams(format!("no sketch {}", id.0)))?;
+    let start = entity.max(0.0) as u32;
+    // The arcs held equal to it, one Equal after another.
+    let mut group = vec![start];
+    let mut k = 0;
+    while k < group.len() && group.len() <= 10_000 {
+        let at = group[k];
+        for c in &sketch.constraints {
+            if let Constraint::Equal { a: Element::Curve { entity: x }, b: Element::Curve { entity: y } } = *c {
+                for (from, to) in [(x, y), (y, x)] {
+                    if from == at && !group.contains(&to) {
+                        group.push(to);
+                    }
+                }
+            }
+        }
+        k += 1;
+    }
+    let mut list = sketch.entities.clone();
+    let mut changed = 0;
+    for &arc in &group {
+        match shapecraft_doc::sketch_ops::refillet(&list, arc as usize, r) {
+            Some(edits) => {
+                for (i, e) in edits {
+                    list[i] = e;
+                }
+                changed += 1;
+            }
+            None if arc == start => {
+                return Err(EngineError::NotAvailable("that isn't a fillet between two lines, or the radius doesn't fit them".into()));
+            }
+            // A fillet held equal that's no longer between two lines (one was deleted, say) is left as it is.
+            None if shapecraft_doc::sketch_ops::fillet_lines(&list, arc as usize).is_none() => {}
+            None => return Err(EngineError::NotAvailable("that radius doesn't fit the sides".into())),
+        }
+    }
+    sketch.entities = list;
+    for c in &mut sketch.constraints {
+        if let Constraint::Radius { a, value } = c
+            && group.contains(&a.entity())
+        {
+            *value = r;
+        }
+    }
+    Ok(json!({ "sketch": id.0, "arcs": changed }))
 }
 
 fn offset_edge(s: &mut Session, p: &Params) -> Result<Value> {

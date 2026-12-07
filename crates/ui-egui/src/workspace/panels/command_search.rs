@@ -31,6 +31,7 @@ fn searchable(id: &str) -> bool {
         "rename_step",
         "set_breakpoint",
         "set_entity",
+        "fillet_radius",
         "set_variable",
         "delete_variable",
         "save_view",

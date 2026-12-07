@@ -79,6 +79,8 @@ pub struct Session {
     pub progress: Option<Arc<progress::Progress>>,
     /// A sketch stays shown until every one of its regions has been used (off: until every curve has).
     pub keep_sketches: bool,
+    /// The steps after a sketch edited in the past took too long to replay for the bodies to follow each edit.
+    pub(crate) present_slow: bool,
 }
 
 #[derive(Clone)]
@@ -125,6 +127,7 @@ impl Session {
             replayed: Arc::new(Vec::new()),
             progress: None,
             keep_sketches: false,
+            present_slow: false,
         }
     }
 
@@ -165,6 +168,7 @@ impl Session {
             replayed: self.replayed.clone(),
             progress: None,
             keep_sketches: self.keep_sketches,
+            present_slow: false,
         }
     }
 
@@ -196,6 +200,7 @@ impl Session {
             replayed: self.replayed.clone(),
             progress: None,
             keep_sketches: self.keep_sketches,
+            present_slow: false,
         }
     }
 
@@ -274,6 +279,9 @@ impl Session {
                 if changed && !history::UNLOGGED.contains(&spec.id) {
                     let logged = self.log_params.take().unwrap_or_else(|| params.clone());
                     self.record(spec.id, spec.label, &logged, selection_before.clone(), before.active_sketch, refs);
+                    if self.active_sketch.is_some() {
+                        self.show_present();
+                    }
                 }
                 // Leaving a sketch edited in the past rebuilds the steps after it.
                 if self.editing_past() && self.active_sketch.is_none() {

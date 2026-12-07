@@ -646,7 +646,33 @@ impl Session {
         }
         self.active_sketch = Some(sketch);
         self.selection.clear();
+        self.present_slow = false;
+        self.show_present();
         Ok(sketch)
+    }
+
+    /// While a sketch is edited in the past, the bodies shown (and picked, and snapped to) are the model as it
+    /// stands with every step, not as it was at the sketch (#108: a mesh moved after the sketch jumped back while the
+    /// sketch was open). The History still ends at the sketch, so the edits go into its step; the bodies follow each
+    /// change, as observed (later moves stay applied while an older sketch is open). A project
+    /// whose later steps take long to replay keeps the last bodies shown until the sketch is left.
+    pub(crate) fn show_present(&mut self) {
+        if !self.editing_past() || self.replaying || self.present_slow {
+            return;
+        }
+        let started = std::time::Instant::now();
+        // The replay's cache isn't kept: some steps read the document as it stands (a sketch on a face takes its
+        // plane from its sketch, #112), which here is the model at the sketch, so what they made can differ from a
+        // real rebuild's.
+        let kept = (self.doc.clone(), self.active_sketch, self.selection.clone(), std::sync::Arc::clone(&self.replayed));
+        let made = self.rebuild(self.all_steps(), Strict::No);
+        let present = std::mem::take(&mut self.doc.bodies);
+        (self.doc, self.active_sketch, self.selection, self.replayed) = kept;
+        // (The id counter stays the sketch's: the later steps hand out their own ids again when they're replayed.)
+        if made.is_ok() {
+            self.doc.bodies = present;
+        }
+        self.present_slow = started.elapsed() > std::time::Duration::from_millis(1500);
     }
 
     /// Merge Modeling Steps, as observed (L17): the history becomes one "Merged Steps" step holding the model as it

@@ -2,6 +2,22 @@
 
 How versions are numbered: [`docs/versioning.md`](docs/versioning.md). Newest first.
 
+## 0.13.34-alpha
+**Sketch fillets take a typed radius and change together; offsets go inward; older sketches open on the model as it is.**
+### Changed
+- **An older sketch opens with the model as it stands.** Clicking the curves of a sketch made before later steps
+  (a move, say) no longer puts bodies back where they were when it was drawn: a moved part stays where you moved
+  it, so you can draw around it, and a body made from the sketch follows your edits while it's open. Thanks
+  [@hamzty](https://github.com/hamzty) (#108).
+- **The fillets of one Fillet change together.** Type a new radius on any of them and all of them follow; the sides
+  stay straight and the outline keeps its size.
+### Fixed
+- **Fillet in a sketch takes a typed radius** while it runs: type a number, or click the "R" value beside the
+  arrow.
+- **Changing a sketch fillet's radius afterwards no longer tilts the sides** it rounds.
+- **Offset Edge goes inward with a negative distance** on any closed outline, a filleted one too (it could go
+  outward either way). Thanks [@Fura123](https://github.com/Fura123) (#125).
+
 ## 0.13.33-alpha
 **Tangent arcs and circles keep their sizes; History shows each step through the model.**
 ### Changed

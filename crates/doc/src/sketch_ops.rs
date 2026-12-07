@@ -1050,8 +1050,9 @@ pub fn fillet_corners(entities: &[SketchEntity], corners: &[DVec2], r: f64) -> R
         let Some(bis) = (u + v).try_normalize() else { continue };
         let c = p + bis * (r / (theta / 2.0).sin());
         let mid = c - bis * r;
-        list[i] = SketchEntity::Line { a: pa, b: fa };
-        list[j] = SketchEntity::Line { a: pb, b: fb };
+        // Each line keeps its direction (constraints on its first or second point stay on the same end).
+        list[i] = moved_end(&list[i], p, pa);
+        list[j] = moved_end(&list[j], p, pb);
         list.push(SketchEntity::Arc { a: pa, mid, b: pb });
         done += 1;
     }
@@ -1059,6 +1060,74 @@ pub fn fillet_corners(entities: &[SketchEntity], corners: &[DVec2], r: f64) -> R
         return Err("no corner could be rounded with that radius");
     }
     Ok(list)
+}
+
+/// A line with its end at `from` moved to `to` (the other end and the order of the ends kept).
+fn moved_end(line: &SketchEntity, from: DVec2, to: DVec2) -> SketchEntity {
+    match *line {
+        SketchEntity::Line { a, b } if a.distance(from) <= b.distance(from) => SketchEntity::Line { a: to, b },
+        SketchEntity::Line { a, .. } => SketchEntity::Line { a, b: to },
+        ref other => other.clone(),
+    }
+}
+
+/// The lines a fillet arc rounds: for each of its ends, the line ending there that the arc is tangent to, with
+/// that line's far end. `None` when the arc isn't such a fillet.
+pub fn fillet_lines(entities: &[SketchEntity], arc: usize) -> Option<[(usize, DVec2); 2]> {
+    let SketchEntity::Arc { a, b, .. } = *entities.get(arc)? else { return None };
+    let (c, r) = crate::constraints::curve(&entities[arc])?;
+    let tol = 1e-6 * (1.0 + r + c.length());
+    let line_at = |p: DVec2| {
+        let found: Vec<(usize, DVec2)> = entities
+            .iter()
+            .enumerate()
+            .filter_map(|(i, e)| match *e {
+                SketchEntity::Line { a: la, b: lb } if la.distance(p) < tol => Some((i, lb)),
+                SketchEntity::Line { a: la, b: lb } if lb.distance(p) < tol => Some((i, la)),
+                _ => None,
+            })
+            // Tangent there: the radius to the end is square to the line.
+            .filter(|&(_, far)| (far - p).try_normalize().is_some_and(|d| d.dot((p - c) / r).abs() < 1e-6))
+            .collect();
+        match found[..] {
+            [one] => Some(one),
+            _ => None,
+        }
+    };
+    let (la, lb) = (line_at(a)?, line_at(b)?);
+    (la.0 != lb.0).then_some([la, lb])
+}
+
+/// A fillet arc made again with radius `r` in the same corner: the corner where its two lines would meet stays,
+/// the lines get longer or shorter to the new touching points, and the arc stays tangent to both (#125, as
+/// observed: the sides stay straight and the outline keeps its size). Returns the entities to replace, or `None`
+/// when the arc isn't a fillet between two lines or `r` doesn't fit them.
+pub fn refillet(entities: &[SketchEntity], arc: usize, r: f64) -> Option<Vec<(usize, SketchEntity)>> {
+    if !(r.is_finite() && r > 1e-9) {
+        return None;
+    }
+    let [(i, fa), (j, fb)] = fillet_lines(entities, arc)?;
+    let SketchEntity::Arc { a: pa, b: pb, .. } = entities[arc] else { return None };
+    // Where the two lines meet: fa + s (pa - fa) = fb + t (pb - fb).
+    let (da, db) = (pa - fa, pb - fb);
+    let den = da.perp_dot(db);
+    if den.abs() < 1e-12 * da.length() * db.length() {
+        return None;
+    }
+    let p = fa + da * ((fb - fa).perp_dot(db) / den);
+    let (u, v) = ((fa - p).try_normalize()?, (fb - p).try_normalize()?);
+    let theta = u.dot(v).clamp(-1.0, 1.0).acos();
+    if theta < 1e-3 || (std::f64::consts::PI - theta) < 1e-3 {
+        return None;
+    }
+    let t = r / (theta / 2.0).tan();
+    if t >= p.distance(fa) - 1e-9 || t >= p.distance(fb) - 1e-9 {
+        return None;
+    }
+    let (na, nb) = (p + u * t, p + v * t);
+    let bis = (u + v).try_normalize()?;
+    let mid = p + bis * (r / (theta / 2.0).sin()) - bis * r;
+    Some(vec![(i, moved_end(&entities[i], pa, na)), (j, moved_end(&entities[j], pb, nb)), (arc, SketchEntity::Arc { a: na, mid, b: nb })])
 }
 
 #[cfg(test)]
@@ -1078,6 +1147,28 @@ mod fillet_tests {
         assert!(a.distance(DVec2::new(2.0, 0.0)) < 1e-9 && b.distance(DVec2::new(0.0, 2.0)) < 1e-9);
         assert!(mid.distance(DVec2::splat(2.0) - DVec2::splat(2.0_f64.sqrt())) < 1e-9);
         assert!(fillet_corners(&l, &[DVec2::ZERO], 20.0).is_err());
+    }
+
+    /// #125: a fillet's radius changed later keeps the corner it rounds: the sides stay on their lines.
+    #[test]
+    fn a_fillet_takes_a_new_radius_in_the_same_corner() {
+        let l = vec![
+            SketchEntity::Line { a: DVec2::new(10.0, 0.0), b: DVec2::ZERO },
+            SketchEntity::Line { a: DVec2::ZERO, b: DVec2::new(0.0, 10.0) },
+        ];
+        let out = fillet_corners(&l, &[DVec2::ZERO], 2.0).unwrap();
+        let line = |e: &SketchEntity, a: (f64, f64), b: (f64, f64)| matches!(*e, SketchEntity::Line { a: p, b: q } if p.distance(DVec2::from(a)) < 1e-9 && q.distance(DVec2::from(b)) < 1e-9);
+        assert!(line(&out[0], (10.0, 0.0), (2.0, 0.0)), "keeps its direction: {:?}", out[0]);
+        let mut ents = out.clone();
+        for (k, e) in refillet(&out, 2, 5.0).unwrap() {
+            ents[k] = e;
+        }
+        assert!(line(&ents[0], (10.0, 0.0), (5.0, 0.0)), "{:?}", ents[0]);
+        assert!(line(&ents[1], (0.0, 5.0), (0.0, 10.0)), "{:?}", ents[1]);
+        let (c, r) = crate::constraints::curve(&ents[2]).unwrap();
+        assert!(c.distance(DVec2::splat(5.0)) < 1e-9 && (r - 5.0).abs() < 1e-9, "{c} {r}");
+        assert!(refillet(&out, 2, 20.0).is_none(), "too big for the sides");
+        assert!(refillet(&out, 0, 1.0).is_none(), "not an arc");
     }
 }
 

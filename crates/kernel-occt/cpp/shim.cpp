@@ -3708,6 +3708,19 @@ int sk_offset_curves(const double* plane, const int* kinds, const double* data, 
     if (!mw.IsDone()) return fail("the curves aren't one connected chain");
     TopoDS_Wire w = mw.Wire();
     gp_Pln pln(gp_Ax3(gp_Pnt(plane[0], plane[1], plane[2]), nd, xd));
+    // A closed chain: offset as the face it bounds, so a positive distance always goes outwards and a negative one
+    // inwards. A bare closed wire's offset side follows the order its curves were drawn in (#125: a filleted
+    // rectangle went outwards for both signs, a plain one inwards for both).
+    if (BRep_Tool::IsClosed(w)) {
+      BRepBuilderAPI_MakeFace bounded(pln, w, Standard_True);
+      if (bounded.IsDone()) {
+        ShapeFix_Face fix(bounded.Face());
+        fix.FixOrientationMode() = 1;
+        fix.Perform();
+        BRepOffsetAPI_MakeOffset mk(fix.Face(), GeomAbs_Intersection);
+        return offset_result(mk, distance, out);
+      }
+    }
     BRepBuilderAPI_MakeFace base(pln);
     if (!base.IsDone()) return fail("bad sketch plane");
     BRepOffsetAPI_MakeOffset mk;

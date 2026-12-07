@@ -366,3 +366,45 @@ mod edge_chain_tests {
         assert_eq!(params["edges"].as_array().unwrap().len(), 4);
     }
 }
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod sketch_fillet_tests {
+    use super::*;
+    use std::sync::Arc;
+
+    /// #125: Fillet in a sketch takes a typed radius once it has corners, and Return rounds them with it; a typed
+    /// radius on one of the arcs afterwards changes them all, keeping the sides straight.
+    #[test]
+    fn a_sketch_fillet_takes_a_typed_radius_and_its_arcs_change_together() {
+        let mut s = shapecraft_engine::Session::new(Arc::new(shapecraft_kernel_occt::OcctKernel::new()), "Fillet");
+        s.execute("sketch", &json!({"plane": "xy"})).unwrap();
+        s.execute("rectangle", &json!({"center": [0, 0], "size": [40, 30]})).unwrap();
+        let sketch = s.active_sketch.unwrap();
+        s.selection = (0..4).map(|entity| Pick::SketchEntity { sketch, entity }).collect();
+        let mut ws = Workspace::new(s, crate::settings::Settings::default());
+        ws.start_tool(ToolKind::SketchFillet);
+        assert!(ws.tool.takes_numbers(), "a radius can be typed while Fillet runs");
+        ws.numeric = Some("5".into());
+        ws.commit_tool();
+        let radius =
+            |ws: &Workspace, k: usize| shapecraft_doc::constraints::curve(&ws.session.active_sketch().unwrap().entities[k]).unwrap().1;
+        assert!((radius(&ws, 4) - 5.0).abs() < 1e-9, "the typed radius: {}", radius(&ws, 4));
+        let edit = crate::workspace::viewport::DimEdit {
+            sketch,
+            entity: 5,
+            kind: crate::workspace::viewport::DimKind::Radius,
+            other: None,
+            pair: None,
+        };
+        ws.apply_dim(edit, 2.0);
+        let ents = ws.session.active_sketch().unwrap().entities.clone();
+        for k in 4..8 {
+            assert!((radius(&ws, k) - 2.0).abs() < 1e-9, "arc {k}: {}", radius(&ws, k));
+        }
+        for e in &ents[..4] {
+            let shapecraft_doc::SketchEntity::Line { a, b } = *e else { panic!("{e:?}") };
+            assert!((a.x - b.x).abs() < 1e-9 || (a.y - b.y).abs() < 1e-9, "a side tilted: {e:?}");
+        }
+    }
+}
